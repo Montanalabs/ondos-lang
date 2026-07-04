@@ -1,9 +1,0 @@
-#!/usr/bin/env bash
-# eidos-native — DEPRECATED thin shim. The self-hosted, zero-Python toolchain is
-# now the self-contained `eidos` binary itself: `eidos check|compile|run <file>`.
-# This wrapper just forwards to it so old invocations keep working.
-set -euo pipefail
-ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-BIN="$ROOT/native-vm/target/release/eidos"
-[ -x "$BIN" ] || { echo "build the VM first: (cd native-vm && cargo build --release)" >&2; exit 1; }
-exec "$BIN" "$@"

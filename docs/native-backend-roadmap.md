@@ -122,15 +122,22 @@ checker across 282 programs** (82 corpus + 200 fuzzed), including the Gate-3 fix
 **check, compile, run** — runs as native binaries produced from Eidos source:
 
 ```
-native-codegen/bootstrap.sh              # Rust VM used ONCE to seed eidosc, then:
-native-codegen/check  app.do             #   checker3, native  -> SAFE / UNSAFE
+native-codegen/bootstrap.sh              # build the toolchain with cc only:
+native-codegen/check  app.do             #   checker, native  -> SAFE / UNSAFE
 native-codegen/eidosc app.do -o app      #   compile to a native executable
-./app                                    #   run, no VM
+./app                                    #   run
 ```
 
 Both `native-codegen/{eidosc,checker}.c` are checked in, so the whole toolchain
-builds from Eidos source with **just `cc`** — no Rust, no Python. (The Rust VM and
-Python reference remain in-repo as the differential oracle that guards every change.)
+builds from Eidos source with **just `cc`** — no Rust, no Python.
+
+> **Epilogue (removal).** The Rust VM and the Python reference implementation have
+> since been **removed** from the repo. The Rust VM had been the one-time seed that
+> produced the first `eidosc.c`; because `eidosc.c` is checked in and self-hosting,
+> `cc` alone now builds and reproduces the toolchain. The Python side had been a
+> development-time differential oracle. Both remain recoverable from git history if
+> a re-seed or independent cross-check is ever wanted; this document's earlier
+> references to "the Rust VM" describe how the native backend was originally built.
 
 ## Phase 4 — packaging + registry (IN PROGRESS)
 

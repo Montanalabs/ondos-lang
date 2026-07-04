@@ -1,0 +1,1 @@
+{"trace":[["emit",[[1,2,3]]],["emit",[{"a":1,"b":2}]],["emit",[{"$enum":"Wrap","payloads":[9]}]]]}

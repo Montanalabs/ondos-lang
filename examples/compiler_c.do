@@ -1,11 +1,9 @@
 # compiler_c.do — the native-backend driver: reads a program as trusted source
-# and emits its C translation (against native-codegen/runtime/eidos_rt.h). Run on
-# the Rust VM during the transition; the emitted C compiles to a standalone native
-# binary with no Rust VM and no Python:
+# and emits its C translation (against native-codegen/runtime/eidos_rt.h). Compiled
+# to a native binary (`eidosc`), it turns any Eidos program into standalone C:
 #
-#   eidos compile examples/compiler_c.do > compiler_c.bc.json          # one time
-#   eidos run-bytecode --input app.do --emit compiler_c.bc.json > app.c
-#   cc -I native-codegen/runtime app.c -o app && ./app                 # native run
+#   EIDOS_INPUT=app.do EIDOS_RAW_EMIT=1 eidosc > app.c
+#   cc -pthread -I native-codegen/runtime app.c -o app && ./app
 import codegen_c
 
 grant loadSource trusted

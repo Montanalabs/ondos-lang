@@ -1,27 +1,8 @@
-# Rust build artifacts
-/native-vm/target/
-/native-vm/fuzz/target/
-/native-vm/fuzz/corpus/
-/native-vm/fuzz/artifacts/
-
-# Python
-__pycache__/
-*.py[cod]
-*.egg-info/
-.eggs/
-.pytest_cache/
-build/
-dist/
-.venv/
-venv/
+# Native build outputs
+native-codegen/build/
+native-codegen/**/*.o
+native-codegen/**/a.out
 
 # OS / editor
 .DS_Store
 *.swp
-
-# Native-codegen build outputs
-native-codegen/**/*.o
-native-codegen/**/a.out
-
-# native-codegen build output
-native-codegen/build/

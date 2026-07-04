@@ -44,7 +44,7 @@ eidos-pkg publish    # copy this package's *.do + manifest into $EIDOS_REGISTRY/
 
 - **Local:** `eidos-pkg publish` writes all three (dir, tarball, index entry).
 - **Hosted:** serve a published registry directory with any static file server
-  (nginx, S3, GitHub Pages, `python -m http.server`). Clients set
+  (nginx, S3, GitHub Pages, …). Clients set
   `EIDOS_REGISTRY=https://…`; `eidos-pkg` fetches the index and version tarballs
   over HTTP (via `curl`, through the `runCmd` effect) and extracts them.
 
@@ -57,10 +57,10 @@ that too — and does not write a partial lockfile as success.
 ## Workflow
 
 ```
-eidos-pkg                 # read eidos.pkg -> install deps into eidos_modules/ + write eidos.lock
-eidos check   app.do      # prove injection-safe (native checker3)
-eidosc        app.do -o app   # compile to native (auto-resolves eidos_modules/)
-./app                     # run
+native-codegen/eidos-pkg              # install deps -> eidos_modules/ + eidos.lock
+native-codegen/check   app.do         # prove injection-safe (native checker)
+native-codegen/eidosc  app.do -o app  # compile to native (auto-resolves eidos_modules/)
+./app                                 # run
 ```
 
 - **`eidos_modules/`** — the installed dependency modules (like `node_modules`).
@@ -73,8 +73,7 @@ eidosc        app.do -o app   # compile to native (auto-resolves eidos_modules/)
   ```
 
 The drivers are in `native-codegen/`: `eidos-pkg`, `check`, `eidosc`. Build them
-once with `native-codegen/bootstrap.sh` (the Rust VM seeds the native compiler a
-single time; everything after is native).
+once with `native-codegen/bootstrap.sh` (`cc` only — no Rust, no Python).
 
 ## Status
 
