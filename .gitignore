@@ -6,3 +6,15 @@ native-codegen/**/a.out
 # OS / editor
 .DS_Store
 *.swp
+
+# Agent / assistant artifacts (keep session state + notes out of the repo)
+.claude/
+.cursor/
+.aider*
+.continue/
+.windsurf/
+CLAUDE.md
+AGENTS.md
+GEMINI.md
+*.session.md
+*.jsonl
