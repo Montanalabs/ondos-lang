@@ -31,17 +31,24 @@ eidos-pkg            # (= install) resolve + install deps into eidos_modules/ + 
 eidos-pkg publish    # copy this package's *.do + manifest into $EIDOS_REGISTRY/<name>/<version>/
 ```
 
-## Registry (file-based)
+## Registry (local **or** hosted over HTTP)
 
-`$EIDOS_REGISTRY` (default `~/.eidos/registry`) is the index. A published package
-version lives at:
+`$EIDOS_REGISTRY` is the index — either a local directory (default
+`~/.eidos/registry`) or an `http://…` URL. Both use the same layout, per package:
 
 ```
-$EIDOS_REGISTRY/<name>/<version>/*.do        # the package's modules
-$EIDOS_REGISTRY/<name>/<version>/eidos.pkg   # the package's OWN manifest (its deps)
+<registry>/<name>/index             # newline-separated available versions
+<registry>/<name>/<version>.tar.gz  # a tarball of that version's *.do + eidos.pkg
+<registry>/<name>/<version>/…        # (local only) the same files, unpacked
 ```
 
-`eidos-pkg` resolves each registry dep against this index, and reads each installed
+- **Local:** `eidos-pkg publish` writes all three (dir, tarball, index entry).
+- **Hosted:** serve a published registry directory with any static file server
+  (nginx, S3, GitHub Pages, `python -m http.server`). Clients set
+  `EIDOS_REGISTRY=https://…`; `eidos-pkg` fetches the index and version tarballs
+  over HTTP (via `curl`, through the `runCmd` effect) and extracts them.
+
+`eidos-pkg` resolves each registry dep against the index, and reads each installed
 package's `eidos.pkg` to install its dependencies **transitively** (deps-of-deps),
 deduplicating by name. If a package is required at two incompatible majors it
 reports a **conflict**; if no available version satisfies a request it reports
@@ -79,10 +86,13 @@ caret version resolution; a **file-based registry**; **transitive** resolution
 built on the runtime effects `readPath`/`writeFile`/`listDir`/`makeDir`/
 `fileExists`/`getEnv`/`runCmd`.
 
+Also done: a **hosted registry** — clients install over HTTP from a remote index +
+tarballs, verified against a live static server.
+
 **Next:**
-1. **A hosted registry** — replace the local `$EIDOS_REGISTRY` directory with a
-   remote index + package archives fetched over HTTP (a `curl`-backed fetch via
-   `runCmd`, or a dedicated network effect) and `publish` uploading to it.
+1. **Remote publish** — `publish` currently writes a local registry directory (which
+   you then host); pushing directly to a remote server needs an upload endpoint
+   (`curl -T` / an API).
 2. **Richer semver** — pre-release tags, ranges beyond caret, and a full solver for
    cross-package version unification (current solver is highest-compatible +
    conflict-report).

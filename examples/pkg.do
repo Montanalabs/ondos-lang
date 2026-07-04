@@ -43,6 +43,28 @@ fn pick_version(vers, i, req, best) {
   }
 }
 
+# --- registry access: local directory OR remote HTTP (curl) ---
+# A hosted registry serves, per package `<name>`:
+#     <registry>/<name>/index            newline-separated available versions
+#     <registry>/<name>/<version>.tar.gz a tarball of that version's *.do + eidos.pkg
+# A local registry is a directory with the same layout (plus <name>/<version>/ dirs).
+fn is_http(url) { return starts_with(url, "http") }
+fn fetch_versions(registry, name) {
+  if is_http(registry) { return split(trim(runCmd("curl -fsS " + registry + "/" + name + "/index")), "\n") }
+  else {
+    let idx = readPath(registry + "/" + name + "/index")
+    if idx == "" { return listDir(registry + "/" + name) } else { return split(trim(idx), "\n") }
+  }
+}
+# Ensure a resolved version's files are on disk; return the directory to read them from.
+fn pkg_dir(registry, name, version) {
+  if is_http(registry) {
+    let stage = "eidos_modules/.stage/" + name
+    runCmd("mkdir -p " + stage + " && curl -fsS -o " + stage + "/pkg.tgz " + registry + "/" + name + "/" + version + ".tar.gz && tar xzf " + stage + "/pkg.tgz -C " + stage)
+    return stage
+  } else { return registry + "/" + name + "/" + version }
+}
+
 # --- copy a package's *.do files into eidos_modules/ ---
 fn copy_do(files, i, srcdir) {
   if i >= len(files) { return 0 }
@@ -110,12 +132,11 @@ fn install_deps(deps, i, st, registry) {
             let st3 = install_deps(parse_deps(split(readPath(dest + "/eidos.pkg"), "\n"), 0, []), 0, st2, registry)
             return install_deps(deps, i + 1, st3, registry)
           } else {
-            let pkgdir = registry + "/" + d.name
-            let rv = pick_version(listDir(pkgdir), 0, d.val, "")
+            let rv = pick_version(fetch_versions(registry, d.name), 0, d.val, "")
             if rv == "" {
               return install_deps(deps, i + 1, PkgSt(names, vers, lock, err + "no version of " + d.name + " satisfies " + d.val + "\n"), registry)
             } else {
-              let vdir = pkgdir + "/" + rv
+              let vdir = pkg_dir(registry, d.name, rv)
               copy_do(listDir(vdir), 0, vdir)
               let st2 = PkgSt(append(names, d.name), append(vers, rv), lock + d.name + " " + rv + "\n", err)
               let st3 = install_deps(parse_deps(split(readPath(vdir + "/eidos.pkg"), "\n"), 0, []), 0, st2, registry)
@@ -156,7 +177,12 @@ if getEnv("EIDOS_PKG_CMD") == "publish" {
     runCmd("mkdir -p " + dest)
     copy_to(listDir("."), 0, ".", dest)
     writeFile(dest + "/eidos.pkg", readPath("eidos.pkg"))
-    privileged { emit("eidos-pkg: published " + pkg[1] + " " + pkg[2] + " to the registry") }
+    # also emit the HTTP-serveable form: a tarball + an index entry
+    runCmd("cd " + dest + " && tar czf ../" + pkg[2] + ".tar.gz *.do eidos.pkg")
+    let idxp = registry + "/" + pkg[1] + "/index"
+    let cur = readPath(idxp)
+    if contains(cur, pkg[2]) { writeFile(idxp, cur) } else { writeFile(idxp, cur + pkg[2] + "\n") }
+    privileged { emit("eidos-pkg: published " + pkg[1] + " " + pkg[2] + " (dir + tarball + index)") }
   } else { privileged { emit("eidos-pkg: publish needs a 'package <name> <version>' line") } }
 } else {
   let deps = parse_deps(split(readPath("eidos.pkg"), "\n"), 0, [])

@@ -155,8 +155,16 @@ subprocess effect; `dep <name> git <url> <rev>` clones + checks out + installs
 (transitively); `eidos-pkg publish` copies a package into the registry. Verified a
 full round-trip: publish `greetlib 2.1.0` → a project depending on `greetlib 2.0.0`
 resolves + installs it; a git dep (local repo, pinned SHA) clones + builds + runs.
-See [`package-manager.md`](package-manager.md). Remaining: a *hosted* (HTTP) registry,
-richer semver, and lockfile integrity hashes.
+See [`package-manager.md`](package-manager.md).
+
+**Increment 4 (DONE) — hosted registry over HTTP.** `$EIDOS_REGISTRY` may now be an
+`http://…` URL; `eidos-pkg` fetches a package's `index` and version `*.tar.gz`
+archives over HTTP (via `curl`/`runCmd`) and extracts them, with the same caret
+resolution + transitive install. `publish` writes the HTTP-serveable layout (index
++ tarball), so a published registry directory can be served by any static file
+server. Verified live: published two versions, served with a static HTTP server,
+and a client resolved `^1.0.0` → `1.2.0` and built against the HTTP-fetched dep.
+Remaining: direct remote *publish* (upload endpoint), richer semver, integrity hashes.
 
 ---
 
