@@ -1,0 +1,132 @@
+name: release
+
+# Build the self-contained `eidos` binary for every supported target, package a
+# checksummed archive per platform, and attach them to the GitHub Release for the
+# pushed tag (e.g. v0.1.0-preview).
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch: {}
+
+permissions:
+  contents: write   # needed to create/attach release assets
+
+jobs:
+  build:
+    name: build ${{ matrix.target }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            target: x86_64-unknown-linux-gnu
+            name: eidos-linux-x86_64
+          - os: ubuntu-24.04-arm
+            target: aarch64-unknown-linux-gnu
+            name: eidos-linux-aarch64
+          - os: macos-13
+            target: x86_64-apple-darwin
+            name: eidos-macos-x86_64
+          - os: macos-14
+            target: aarch64-apple-darwin
+            name: eidos-macos-aarch64
+          - os: windows-latest
+            target: x86_64-pc-windows-msvc
+            name: eidos-windows-x86_64
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust (stable, pinned target)
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+
+      - name: Cache cargo
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: native-vm
+
+      - name: Build release binary
+        working-directory: native-vm
+        run: cargo build --release --locked --target ${{ matrix.target }}
+
+      # Sanity: the freshly built binary must self-check the flagship agents.
+      - name: Smoke test
+        shell: bash
+        run: |
+          EXE=""; [ "${{ runner.os }}" = "Windows" ] && EXE=".exe"
+          BIN="native-vm/target/${{ matrix.target }}/release/eidos$EXE"
+          "$BIN" --version
+          test "$("$BIN" check examples/agent_safe.do)" = "SAFE"
+          # agent_unsafe must be REJECTED with exit 1 (don't let set -e abort here).
+          rc=0; "$BIN" check examples/agent_unsafe.do || rc=$?
+          test "$rc" -eq 1
+          "$BIN" bootstrap --verify
+
+      - name: Package (tar.gz, non-Windows)
+        if: runner.os != 'Windows'
+        shell: bash
+        run: |
+          mkdir -p dist
+          STAGE="${{ matrix.name }}"
+          mkdir "$STAGE"
+          cp "native-vm/target/${{ matrix.target }}/release/eidos" "$STAGE/"
+          cp README.md LICENSE "$STAGE/" 2>/dev/null || true
+          tar -czf "dist/${{ matrix.name }}.tar.gz" "$STAGE"
+          # Write checksums with BARE filenames so `shasum -c` works from within dist/.
+          ( cd dist && shasum -a 256 "${{ matrix.name }}.tar.gz" > "${{ matrix.name }}.tar.gz.sha256" )
+
+      - name: Package (zip, Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          $stage = "${{ matrix.name }}"
+          New-Item -ItemType Directory -Force -Path $stage | Out-Null
+          Copy-Item "native-vm/target/${{ matrix.target }}/release/eidos.exe" $stage
+          Copy-Item README.md,LICENSE $stage -ErrorAction SilentlyContinue
+          Compress-Archive -Path $stage -DestinationPath "dist/${{ matrix.name }}.zip"
+          (Get-FileHash "dist/${{ matrix.name }}.zip" -Algorithm SHA256).Hash.ToLower() + "  ${{ matrix.name }}.zip" `
+            | Out-File -Encoding ascii "dist/${{ matrix.name }}.zip.sha256"
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.name }}
+          path: dist/*
+
+  release:
+    name: publish release
+    needs: build
+    runs-on: ubuntu-latest
+    if: startsWith(github.ref, 'refs/tags/')
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      # Aggregate every per-platform checksum into one SHA256SUMS file.
+      - name: Aggregate checksums
+        run: |
+          cd dist
+          cat *.sha256 > SHA256SUMS || true
+          ls -la
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/*.tar.gz
+            dist/*.zip
+            dist/*.sha256
+            dist/SHA256SUMS
+          draft: true
+          prerelease: ${{ contains(github.ref_name, 'preview') || contains(github.ref_name, 'rc') || contains(github.ref_name, 'beta') }}
+          body: |
+            Preview release of the self-hosted `eidos` toolchain (checker + compiler + traced runtime).
+
+            **This is a preview and has not been externally audited.** See `docs/SECURITY.md`
+            and `docs/threat-model.md`. Verify downloads against `SHA256SUMS`.

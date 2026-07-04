@@ -1,0 +1,46 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "montanalabs-eidos"
+version = "0.1.0"
+description = "Eidos — a language where trust (taint) and capabilities are first-class in the type system, making prompt-injection unrepresentable."
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "Apache-2.0" }
+authors = [{ name = "Montana Labs", email = "info@montanalabs.ai" }]
+keywords = [
+  "eidos", "ai", "agents", "prompt-injection", "taint", "capabilities",
+  "type-system", "language", "compiler", "injection-safety", "llm",
+]
+dependencies = []   # stdlib only — the toolchain has no runtime dependencies
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Intended Audience :: Developers",
+  "License :: OSI Approved :: Apache Software License",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3 :: Only",
+  "Topic :: Software Development :: Compilers",
+  "Topic :: Security",
+]
+
+[project.urls]
+Homepage = "https://montanalabs.ai/eidos"
+Source = "https://github.com/Montanalabs/eidos"
+Issues = "https://github.com/Montanalabs/eidos/issues"
+
+[project.scripts]
+eidos = "eidos.cli:main"
+eidoc = "eidos.cli:eidoc_main"
+
+[tool.setuptools]
+packages = ["eidos"]
+
+[tool.setuptools.package-data]
+# Ship the blessed standard library (.do modules) inside the wheel so an
+# installed `eidos` can resolve `import lists` etc.
+eidos = ["stdlib/*.do"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

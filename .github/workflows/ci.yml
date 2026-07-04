@@ -1,0 +1,76 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request: {}
+  workflow_dispatch: {}
+
+jobs:
+  # ---- Native VM / self-hosted toolchain ----
+  native:
+    name: native toolchain (build, self-host, integration)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with: { workspaces: native-vm }
+
+      - name: Build + unit/integration tests
+        working-directory: native-vm
+        run: cargo test --release --locked
+
+      - name: Flagship agents self-check
+        shell: bash
+        run: |
+          BIN=native-vm/target/release/eidos
+          test "$($BIN check examples/agent_safe.do)" = "SAFE"
+          rc=0; $BIN check examples/agent_unsafe.do || rc=$?
+          test "$rc" -eq 1
+
+      - name: Self-hosting fixpoint (gen2 == gen3)
+        shell: bash
+        run: |
+          BIN=native-vm/target/release/eidos
+          $BIN compile examples/compiler.do > gen2.json
+          $BIN run-bytecode --input examples/compiler.do --emit gen2.json > gen3.json
+          diff -q gen2.json gen3.json
+
+      - name: Embedded bootstrap is reproducible
+        shell: bash
+        run: ./scripts/verify-bootstrap.sh
+
+  # ---- Python reference toolchain (differential oracle) ----
+  python:
+    name: python reference tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - name: Install package + pytest
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e .
+          python -m pip install pytest
+      - name: Run test suite
+        run: python -m pytest -q
+
+  # ---- Fuzz smoke (short; the deep runs happen out of band) ----
+  fuzz:
+    name: fuzz smoke (no new crashes)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@nightly
+      - uses: Swatinem/rust-cache@v2
+        with: { workspaces: native-vm }
+      - name: Install cargo-fuzz
+        run: cargo install cargo-fuzz --locked
+      - name: Fuzz vm_bytecode (90s)
+        working-directory: native-vm
+        run: cargo fuzz run vm_bytecode -- -max_total_time=90 -rss_limit_mb=4096
+      - name: Fuzz check_source (90s)
+        working-directory: native-vm
+        run: cargo fuzz run check_source -- -max_total_time=90 -rss_limit_mb=4096
