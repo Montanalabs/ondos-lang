@@ -12,14 +12,24 @@ Line-based, space-separated (trivially parseable by the Eidos-written resolver):
 
 ```
 package myapp 0.1.0
-dep mathx 1.2.0            # registry dep: ^1.2.0 (>=1.2.0, same major)
-dep utils path ../shared/utils   # path dep (vendored)
+dep mathx 1.2.0                       # registry dep: ^1.2.0 (>=1.2.0, same major)
+dep utils path ../shared/utils       # path dep (vendored)
+dep fastjson git <url> <rev>         # git dep: clone <url>, checkout <rev>
 ```
 
 - `package <name> <version>` — this project.
 - `dep <name> path <dir>` — a **path dependency**: every `*.do` file in `<dir>`.
 - `dep <name> <X.Y.Z>` — a **registry dependency**, caret-resolved: the highest
   available version with the same major that is `>= X.Y.Z`.
+- `dep <name> git <url> <rev>` — a **git dependency**: `git clone <url>` and
+  `checkout <rev>`, then install its `*.do` files (via the `runCmd` effect).
+
+## Commands
+
+```
+eidos-pkg            # (= install) resolve + install deps into eidos_modules/ + eidos.lock
+eidos-pkg publish    # copy this package's *.do + manifest into $EIDOS_REGISTRY/<name>/<version>/
+```
 
 ## Registry (file-based)
 
@@ -61,18 +71,19 @@ single time; everything after is native).
 
 ## Status
 
-**Done:** manifest parsing; **path** deps; **versioned/registry** deps with caret
-semantics; a **file-based registry**; **transitive** resolution (deps-of-deps) with
-dedup; **conflict** and no-satisfying-version detection; `eidos_modules/` install +
-`eidos.lock`; integration so `check`/`eidosc` resolve installed packages. The
-package manager is native and self-hosted (built on the runtime's filesystem
-effects `readPath`/`writeFile`/`listDir`/`makeDir`/`fileExists`/`getEnv`).
+**Done:** manifest parsing; **path**, **versioned/registry**, and **git** deps;
+caret version resolution; a **file-based registry**; **transitive** resolution
+(deps-of-deps) with dedup; **conflict** and no-satisfying-version detection;
+**`publish`**; `eidos_modules/` install + `eidos.lock`; integration so `check`/
+`eidosc` resolve installed packages. The package manager is native and self-hosted,
+built on the runtime effects `readPath`/`writeFile`/`listDir`/`makeDir`/
+`fileExists`/`getEnv`/`runCmd`.
 
 **Next:**
 1. **A hosted registry** — replace the local `$EIDOS_REGISTRY` directory with a
-   fetched index + package tarballs (needs a network effect in the runtime).
-2. **git deps** — `dep foo git <url> rev <sha>` (network/subprocess effect).
-3. **`publish`** — package + upload.
-4. **Richer semver** — pre-release tags, ranges beyond caret, a full solver for
+   remote index + package archives fetched over HTTP (a `curl`-backed fetch via
+   `runCmd`, or a dedicated network effect) and `publish` uploading to it.
+2. **Richer semver** — pre-release tags, ranges beyond caret, and a full solver for
    cross-package version unification (current solver is highest-compatible +
    conflict-report).
+3. **Integrity** — content hashes in the lockfile; verify on install.

@@ -160,7 +160,7 @@ fn is_builtin_c(nm) {
       or nm == "replace" or nm == "split" or nm == "loadSource"
       or nm == "abs" or nm == "min" or nm == "max" or nm == "mod" or nm == "concat"
       or nm == "writeFile" or nm == "listDir" or nm == "makeDir" or nm == "fileExists"
-      or nm == "readPath" or nm == "getEnv"
+      or nm == "readPath" or nm == "getEnv" or nm == "runCmd"
 }
 # A non-variant call in expression position: builtin, else a direct user-fn call
 # (name is a known function) or an indirect call through a value (a fn-valued var).

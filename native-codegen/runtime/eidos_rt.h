@@ -329,6 +329,20 @@ static Value ei_loadSource(Value name) {
     ei_die("loadSource: module not found"); return ei_unit();
 }
 
+/* runCmd(cmd): run a shell command, returning its stdout. A powerful effect used
+ * by the package manager to fetch git/registry dependencies (git, curl, tar). */
+static Value ei_runCmd(Value cmd) {
+    FILE *p = popen(_ei_cs(cmd), "r");
+    if (!p) ei_die("runCmd: cannot spawn command");
+    char *buf = (char *)malloc(4096); size_t cap = 4096, len = 0, n;
+    char chunk[2048];
+    while ((n = fread(chunk, 1, sizeof chunk, p)) > 0) {
+        if (len + n + 1 > cap) { cap = (len + n + 1) * 2; buf = (char *)realloc(buf, cap); }
+        memcpy(buf + len, chunk, n); len += n;
+    }
+    buf[len] = 0; pclose(p);
+    return ei_str(buf);
+}
 /* getEnv(name): the environment variable's value, or "" if unset. */
 static Value ei_getEnv(Value name) {
     const char *v = getenv(_ei_cs(name));

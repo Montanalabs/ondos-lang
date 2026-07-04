@@ -148,8 +148,15 @@ file-based registry (`$EIDOS_REGISTRY/<name>/<version>/`), caret version selecti
 detection — the semver logic and solver written in Eidos (added the `getEnv`
 effect). Verified: a project depending on `statlib 1.0.0` transitively pulls
 `mathx 1.2.0` (highest `^1.0.0`), builds, and runs; incompatible-major and
-no-match cases are reported as errors. See [`package-manager.md`](package-manager.md).
-Next: a hosted registry (network effect), git deps, `publish`.
+no-match cases are reported as errors.
+
+**Increment 3 (DONE) — git deps + publish (the network layer).** Added a `runCmd`
+subprocess effect; `dep <name> git <url> <rev>` clones + checks out + installs
+(transitively); `eidos-pkg publish` copies a package into the registry. Verified a
+full round-trip: publish `greetlib 2.1.0` → a project depending on `greetlib 2.0.0`
+resolves + installs it; a git dep (local repo, pinned SHA) clones + builds + runs.
+See [`package-manager.md`](package-manager.md). Remaining: a *hosted* (HTTP) registry,
+richer semver, and lockfile integrity hashes.
 
 ---
 

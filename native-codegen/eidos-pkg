@@ -10,5 +10,10 @@ PKG="$ROOT/native-codegen/build/eidos-pkg"
 [ -f eidos.pkg ] || { echo "eidos-pkg: no eidos.pkg in $(pwd)" >&2; exit 2; }
 # Registry: $EIDOS_REGISTRY (file-based index), default ~/.eidos/registry.
 : "${EIDOS_REGISTRY:=$HOME/.eidos/registry}"
-export EIDOS_REGISTRY
-"$PKG"   # reads eidos.pkg, installs into eidos_modules/, writes eidos.lock; prints a summary
+cmd="${1:-install}"
+case "$cmd" in
+  install|publish) EIDOS_PKG_CMD="$cmd" ;;
+  *) echo "usage: eidos-pkg [install|publish]" >&2; exit 2 ;;
+esac
+export EIDOS_REGISTRY EIDOS_PKG_CMD
+"$PKG"   # install: eidos.pkg -> eidos_modules/ + eidos.lock; publish: -> registry
