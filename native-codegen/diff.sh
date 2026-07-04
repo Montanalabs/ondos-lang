@@ -21,7 +21,7 @@ echo "building the Eidos->C compiler (compiler_c.do -> bytecode)..."
 
 pass=0; fail=0
 # Tolerant of individual failures (never abort the whole run under set -e).
-gen() { "$E" run-bytecode --input "$1" --emit "$BC" > "$C" 2>/dev/null && cc -O2 -I "$RT" "$C" -o "$BIN" 2>/dev/null; }
+gen() { "$E" run-bytecode --input "$1" --emit "$BC" > "$C" 2>/dev/null && cc -O2 -pthread -I "$RT" "$C" -o "$BIN" 2>/dev/null; }
 
 echo "== differential: native vs VM =="
 for f in native-codegen/tests/*.do; do

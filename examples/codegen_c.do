@@ -157,7 +157,8 @@ fn is_builtin_c(nm) {
       or nm == "keys" or nm == "values" or nm == "substring" or nm == "index_of"
       or nm == "contains" or nm == "starts_with" or nm == "ends_with"
       or nm == "to_upper" or nm == "to_lower" or nm == "trim"
-      or nm == "replace" or nm == "split"
+      or nm == "replace" or nm == "split" or nm == "loadSource"
+      or nm == "abs" or nm == "min" or nm == "max" or nm == "mod" or nm == "concat"
 }
 # A non-variant call in expression position: builtin, else a direct user-fn call
 # (name is a known function) or an indirect call through a value (a fn-valued var).
@@ -284,7 +285,9 @@ fn emit_program(ss) {
   let protos = gen_protos(ss, 0, "")
   let fns = gen_fndefs(ss, 0, "", cx)
   let body = gen_stmts(ss, 0, "", cx)
-  return "#include \"eidos_rt.h\"\n" + doms + protos + fns + "int main(void) {\n  ei_trace_start();\n" + body + "  ei_trace_end();\n  return 0;\n}\n"
+  return "#include \"eidos_rt.h\"\n" + doms + protos + fns
+       + "static void _ei_top(void) {\n" + body + "}\n"
+       + "int main(void) {\n  ei_trace_start();\n  ei_run_big_stack(_ei_top);\n  ei_trace_end();\n  return 0;\n}\n"
 }
 # --- module resolution (mirrors codegen.do's compile_resolved) ----------------
 # Transitively load each `import`ed module's source via loadSource, dedup by name,

@@ -15,6 +15,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <pthread.h>
 
 enum { EI_INT, EI_STR, EI_BOOL, EI_UNIT, EI_ENUM, EI_LIST, EI_REC, EI_MAP, EI_FN };
 typedef struct Value Value;
@@ -46,12 +47,22 @@ static Value ei_call(Value f, const Value *argv, int argc) {
 
 static void ei_die(const char *msg) { fprintf(stderr, "eidos: %s\n", msg); exit(3); }
 
+/* Stringify a value the way the VM's polymorphic `+` does (pystr): ints become
+ * their decimal text, so `"" + 42` == "42" (used pervasively for int->string). */
+static const char *_ei_pystr(Value v, char *tmp) {
+    switch (v.tag) {
+        case EI_STR:
+        case EI_ENUM: return v.s ? v.s : "";
+        case EI_INT:  snprintf(tmp, 32, "%ld", v.i); return tmp;
+        case EI_BOOL: return v.i ? "true" : "false";
+        default:      return "";
+    }
+}
 /* Arithmetic mirrors the VM: int ops on ints; `+` falls back to string concat. */
 static Value ei_add(Value a, Value b) {
     if (a.tag == EI_INT && b.tag == EI_INT) return ei_int(a.i + b.i);
-    /* string-concat fallback (matches the VM's polymorphic `+`) */
-    const char *l = a.tag == EI_STR ? a.s : "";
-    const char *r = b.tag == EI_STR ? b.s : "";
+    char ta[32], tb[32];
+    const char *l = _ei_pystr(a, ta), *r = _ei_pystr(b, tb);
     char *buf = (char *)malloc(strlen(l) + strlen(r) + 1);
     if (!buf) ei_die("out of memory");
     strcpy(buf, l); strcat(buf, r);
@@ -172,6 +183,22 @@ static Value ei_get_or(Value m, Value k, Value dflt) {
     for (int i = 0; i < m.n; i++) if (ei_val_eq(m.ka[i], k)) return m.a[i];
     return dflt;
 }
+static Value ei_abs(Value x) { if (x.tag != EI_INT) ei_die("abs expects an int"); return ei_int(x.i < 0 ? -x.i : x.i); }
+static Value ei_min(Value a, Value b) { if (a.tag != EI_INT || b.tag != EI_INT) ei_die("min expects ints"); return ei_int(a.i < b.i ? a.i : b.i); }
+static Value ei_max(Value a, Value b) { if (a.tag != EI_INT || b.tag != EI_INT) ei_die("max expects ints"); return ei_int(a.i > b.i ? a.i : b.i); }
+static Value ei_mod(Value a, Value b) {
+    if (a.tag != EI_INT || b.tag != EI_INT) ei_die("mod expects ints");
+    if (b.i == 0) ei_die("mod by zero");
+    long m = a.i % b.i; if (m != 0 && ((m < 0) != (b.i < 0))) m += b.i;   /* Python-style */
+    return ei_int(m);
+}
+static Value ei_concat(Value a, Value b) {
+    if (a.tag != EI_LIST || b.tag != EI_LIST) ei_die("concat expects two lists");
+    Value *buf = (Value *)malloc(sizeof(Value) * (a.n + b.n));
+    for (int i = 0; i < a.n; i++) buf[i] = a.a[i];
+    for (int i = 0; i < b.n; i++) buf[a.n + i] = b.a[i];
+    Value v = {EI_LIST, 0, 0}; v.n = a.n + b.n; v.a = buf; return v;
+}
 static Value ei_keys(Value m) {
     if (m.tag != EI_MAP) ei_die("keys expects a map");
     Value v = {EI_LIST, 0, 0}; v.n = m.n; v.a = _ei_dup(m.ka, m.n); return v;
@@ -264,6 +291,42 @@ static Value ei_extract(Value v, const char *const *domain, int n) {
     return ei_unit();
 }
 
+/* --- I/O effects (for the self-hosted toolchain running natively) --- */
+static Value ei_read_file(const char *path) {
+    FILE *f = fopen(path, "rb");
+    if (!f) return ei_unit();                        /* not found -> unit */
+    fseek(f, 0, SEEK_END); long n = ftell(f); fseek(f, 0, SEEK_SET);
+    char *buf = (char *)malloc(n + 1);
+    if (!buf || (long)fread(buf, 1, n, f) != n) { fclose(f); ei_die("read error"); }
+    buf[n] = 0; fclose(f); return ei_str(buf);
+}
+/* loadSource(name): "input.do" -> the file named by $EIDOS_INPUT; otherwise
+ * search $EIDOS_MODPATH (colon-separated dirs) then the cwd for <name>.do. This
+ * is what lets a compiled compiler read its input and its imported modules. */
+static Value ei_loadSource(Value name) {
+    const char *nm = _ei_cs(name);
+    char buf[2048];
+    if (strcmp(nm, "input.do") == 0) {
+        const char *ip = getenv("EIDOS_INPUT");
+        if (ip) { Value v = ei_read_file(ip); if (v.tag == EI_STR) return v; }
+        ei_die("loadSource: $EIDOS_INPUT unset or unreadable");
+    }
+    const char *path = getenv("EIDOS_MODPATH");
+    if (path) {
+        const char *p = path;
+        while (*p) {
+            const char *colon = strchr(p, ':');
+            int len = colon ? (int)(colon - p) : (int)strlen(p);
+            snprintf(buf, sizeof buf, "%.*s/%s.do", len, p, nm);
+            Value v = ei_read_file(buf); if (v.tag == EI_STR) return v;
+            if (!colon) break; p = colon + 1;
+        }
+    }
+    snprintf(buf, sizeof buf, "%s.do", nm);
+    Value v = ei_read_file(buf); if (v.tag == EI_STR) return v;
+    ei_die("loadSource: module not found"); return ei_unit();
+}
+
 /* Effect trace, byte-identical to the Rust VM's: {"trace":[["emit",[42]], ...]}.
  * Buffered and flushed only by ei_trace_end, so a mid-run fault (e.g. a rejected
  * extract calling ei_die) leaves stdout empty — matching the VM, which prints a
@@ -325,14 +388,36 @@ static void _ei_put_value(Value v) {
         default: _ei_puts("null");
     }
 }
-static void ei_trace_start(void) { _ei_puts("{\"trace\":["); _ei_first = 1; }
+/* Raw mode ($EIDOS_RAW_EMIT): a single `emit("...")` prints its string straight to
+ * stdout and no trace is produced — so a compiled compiler emits raw C. */
+static int _ei_raw_mode(void) { static int r = -1; if (r < 0) r = getenv("EIDOS_RAW_EMIT") ? 1 : 0; return r; }
+static void ei_trace_start(void) { if (_ei_raw_mode()) return; _ei_puts("{\"trace\":["); _ei_first = 1; }
 static void ei_effect(const char *name, int argc, Value *argv) {
+    if (_ei_raw_mode()) {
+        if (strcmp(name, "emit") == 0 && argc == 1 && argv[0].tag == EI_STR) fputs(argv[0].s, stdout);
+        return;
+    }
     if (!_ei_first) _ei_puts(",");
     _ei_first = 0;
     _ei_puts("["); _ei_put_str(name); _ei_puts(",[");
     for (int i = 0; i < argc; i++) { if (i) _ei_puts(","); _ei_put_value(argv[i]); }
     _ei_puts("]]");
 }
-static void ei_trace_end(void) { _ei_puts("]}"); fputs(_ei_buf, stdout); fputc('\n', stdout); }
+static void ei_trace_end(void) { if (_ei_raw_mode()) return; _ei_puts("]}"); fputs(_ei_buf, stdout); fputc('\n', stdout); }
+
+/* Run the program body on a thread with a 1 GB stack: Eidos functions recurse in
+ * C, and a large program (e.g. the compiler compiling its own source) nests
+ * deeply enough to overflow the default ~8 MB stack. Mirrors the Rust VM. */
+static void (*_ei_body_fn)(void);
+static void *_ei_body_entry(void *arg) { (void)arg; _ei_body_fn(); return 0; }
+static void ei_run_big_stack(void (*body)(void)) {
+    _ei_body_fn = body;
+    pthread_attr_t attr; pthread_attr_init(&attr);
+    if (pthread_attr_setstacksize(&attr, (size_t)1024 * 1024 * 1024) != 0) { body(); return; }
+    pthread_t t;
+    if (pthread_create(&t, &attr, _ei_body_entry, 0) != 0) { body(); return; }  /* fallback: inline */
+    pthread_join(t, 0);
+    pthread_attr_destroy(&attr);
+}
 
 #endif /* EIDOS_RT_H */

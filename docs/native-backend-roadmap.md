@@ -86,13 +86,33 @@ pre-existing, worked around in tests: no `else if`, and no immediate call-of-cal
 **Phase 2 is complete: the full language compiles to native code.** Next is
 Phase 3 — compiling the compiler itself.
 
-## Phase 3 — self-compile the compiler → drop Rust
+## Phase 3 — self-compile the compiler → drop Rust (DONE)
 
-Compile the Eidos compiler *itself* through `codegen_c.do` → a native `eidosc`
-binary. Bootstrap chain: Rust VM runs `codegen_c.do` once to emit the compiler's
-C → `cc` → native `eidosc`; thereafter `eidosc` compiles everything (including the
-next `eidosc`). At that point the **Rust VM is retired** — kept only as a
-reference oracle alongside Python, or removed.
+The Eidos compiler now compiles **itself** to native code. Prerequisite added to
+the runtime: real I/O effects — `ei_loadSource` (reads the input + imported modules
+from `$EIDOS_INPUT`/`$EIDOS_MODPATH`), a raw-emit mode (`$EIDOS_RAW_EMIT`) so a
+compiled compiler prints its C, and a **1 GB-stack thread** (`ei_run_big_stack`)
+so the deeply-recursive compiler doesn't overflow the C stack (mirrors the VM).
+Also completed the builtin set (`abs`/`min`/`max`/`mod`/`concat`) and fixed
+`ei_add`'s string fallback to stringify ints (`"" + 42 == "42"`) — a bug the
+self-compile surfaced.
+
+**Bootstrap (`native-codegen/bootstrap.sh`):** the Rust VM compiles
+`examples/compiler_c.do` (+ imports) to C **once** -> `cc` -> native `eidosc`.
+Thereafter `eidosc` compiles Eidos programs — and **rebuilds itself** — with no
+Rust VM and no Python. Verified: the **native self-hosting fixpoint** holds
+(`eidosc` recompiles the compiler to byte-identical C), `eidosc` compiles
+fib/factorial/tree_adt/HOFs/agent_safe matching the VM, and the flagship injection
+is rejected natively at `extract`.
+
+The generated compiler is checked in as **`native-codegen/eidosc.c`** — build it
+with just `cc -pthread -I runtime eidosc.c -o eidosc` (no Rust, no Python at all).
+Drive it with `native-codegen/eidosc <file.do> -o <out>`.
+
+**The Rust VM is retired for compile + run.** The one remaining VM user is the
+*checker* (`eidos check` runs checker3 on the VM). Since `checker3.do` is also
+Eidos, the natural finish (Phase 3b) is to compile it through `eidosc` -> a native
+`eidos check`, removing the VM entirely.
 
 ## Phase 4 — packaging + registry (separate track)
 

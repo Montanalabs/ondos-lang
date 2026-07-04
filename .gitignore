@@ -22,3 +22,6 @@ venv/
 # Native-codegen build outputs
 native-codegen/**/*.o
 native-codegen/**/a.out
+
+# native-codegen build output
+native-codegen/build/
