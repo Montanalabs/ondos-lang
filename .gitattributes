@@ -1,0 +1,11 @@
+# The compiler and checker are GENERATED from the Eidos sources (examples/*.do):
+# exclude them from GitHub's language stats and collapse them in diffs.
+native-codegen/eidosc.c   linguist-generated=true
+native-codegen/checker.c  linguist-generated=true
+
+# Eidos source uses the `.do` extension. GitHub's Linguist has no "Eidos" language
+# and maps `.do` to Stata (Stata scripts also use `.do`), and by default leaves most
+# of these files uncounted. Force them all to count so the language bar reflects a
+# `.do`-source project. (A true "Eidos" label requires a github/linguist submission.)
+*.do linguist-detectable=true
+*.do linguist-language=Stata
