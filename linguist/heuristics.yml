@@ -1,0 +1,19 @@
+# Merge into lib/linguist/heuristics.yml under `disambiguations:`.
+#
+# `.do` is shared with Stata. Eidos has very distinctive markers that never appear
+# in Stata do-files: capability grants, the quarantined/privileged trust blocks,
+# and the extract<T>/fetch<T> boundary forms. Match those -> Eidos; else -> Stata.
+#
+# If an `.do` disambiguation already exists in heuristics.yml, add the `Eidos`
+# rule as the FIRST rule of that block (leaving Stata as the fallback).
+disambiguations:
+  - extensions: ['.do']
+    rules:
+      - language: Eidos
+        pattern:
+          - '(?m)^\s*grant\s+\w'
+          - 'quarantined\s*\{'
+          - 'privileged\s*\{'
+          - '\bextract<'
+          - '\bfetch<'
+      - language: Stata

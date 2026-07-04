@@ -1,0 +1,12 @@
+# Add this block to lib/linguist/languages.yml (keep the file alphabetical — Eidos
+# sorts between "Edje Data Collection" and "Elixir"). Assign language_id with
+# `script/set-language-ids -f` in the linguist checkout (do not hand-pick it).
+Eidos:
+  type: programming
+  color: "#7B3FE4"
+  extensions:
+    - ".eidos"
+    - ".do"
+  tm_scope: source.eidos
+  ace_mode: text
+  language_id: 0   # PLACEHOLDER — assigned by script/set-language-ids

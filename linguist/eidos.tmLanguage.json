@@ -1,0 +1,76 @@
+{
+  "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
+  "name": "Eidos",
+  "scopeName": "source.eidos",
+  "fileTypes": ["eidos", "do"],
+  "patterns": [
+    { "include": "#comments" },
+    { "include": "#strings" },
+    { "include": "#trust" },
+    { "include": "#boundary" },
+    { "include": "#keywords" },
+    { "include": "#constants" },
+    { "include": "#types" },
+    { "include": "#numbers" },
+    { "include": "#calls" }
+  ],
+  "repository": {
+    "comments": {
+      "match": "#.*$",
+      "name": "comment.line.number-sign.eidos"
+    },
+    "strings": {
+      "name": "string.quoted.double.eidos",
+      "begin": "\"",
+      "end": "\"",
+      "patterns": [
+        { "match": "\\\\[nt\\\\\"]", "name": "constant.character.escape.eidos" }
+      ]
+    },
+    "trust": {
+      "comment": "The trust/consequence blocks — the heart of the language.",
+      "match": "\\b(quarantined|privileged|commit|using|allow|budget)\\b",
+      "name": "keyword.control.trust.eidos"
+    },
+    "boundary": {
+      "comment": "Taint sources and the extract<T> trust boundary.",
+      "patterns": [
+        {
+          "match": "\\b(fetch|extract)\\s*(<)\\s*([A-Za-z_][A-Za-z0-9_]*)\\s*(>)",
+          "captures": {
+            "1": { "name": "keyword.operator.boundary.eidos" },
+            "2": { "name": "punctuation.definition.generic.begin.eidos" },
+            "3": { "name": "entity.name.type.eidos" },
+            "4": { "name": "punctuation.definition.generic.end.eidos" }
+          }
+        },
+        { "match": "\\b(grant|confidence|cost|input|trusted|irreversible|reversible)\\b", "name": "storage.modifier.eidos" }
+      ]
+    },
+    "keywords": {
+      "patterns": [
+        { "match": "\\b(let|fn|type|import|return|match)\\b", "name": "keyword.declaration.eidos" },
+        { "match": "\\b(if|else|while)\\b", "name": "keyword.control.eidos" },
+        { "match": "\\b(and|or|not)\\b", "name": "keyword.operator.logical.eidos" },
+        { "match": "=>", "name": "keyword.operator.arrow.eidos" }
+      ]
+    },
+    "constants": {
+      "match": "\\b(true|false)\\b",
+      "name": "constant.language.boolean.eidos"
+    },
+    "types": {
+      "comment": "Capitalized names are closed-type variants / ADT constructors.",
+      "match": "\\b([A-Z][A-Za-z0-9_]*)\\b",
+      "name": "entity.name.type.eidos"
+    },
+    "numbers": {
+      "match": "\\b[0-9]+\\b",
+      "name": "constant.numeric.eidos"
+    },
+    "calls": {
+      "match": "\\b([a-z_][A-Za-z0-9_]*)\\s*(?=\\()",
+      "name": "entity.name.function.eidos"
+    }
+  }
+}
