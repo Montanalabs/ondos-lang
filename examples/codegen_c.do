@@ -86,7 +86,13 @@ fn c_binop(op) {
   if op == "+" { return "ei_add" }
   else { if op == "-" { return "ei_sub" }
   else { if op == "*" { return "ei_mul" }
-  else { return "ei_add" } } }   # comparisons are Phase 2
+  else { if op == "==" { return "ei_eq" }
+  else { if op == "!=" { return "ei_ne" }
+  else { if op == "<" { return "ei_lt" }
+  else { if op == "<=" { return "ei_le" }
+  else { if op == ">" { return "ei_gt" }
+  else { if op == ">=" { return "ei_ge" }
+  else { return "ei_add" } } } } } } } } }
 }
 fn gen_expr(nd, sinks) {
   match nd {
@@ -97,7 +103,19 @@ fn gen_expr(nd, sinks) {
       if is_variant(nm) { return "ei_enum(" + cstr(nm) + ")" }
       else { return "v_" + nm }
     }
-    Bin(op, l, r) => { return c_binop(op) + "(" + gen_expr(l, sinks) + ", " + gen_expr(r, sinks) + ")" }
+    Bin(op, l, r) => {
+      # `and`/`or` map to C &&/|| so short-circuit evaluation is preserved.
+      if op == "and" { return "ei_bool(ei_truthy(" + gen_expr(l, sinks) + ") && ei_truthy(" + gen_expr(r, sinks) + "))" }
+      else {
+        if op == "or" { return "ei_bool(ei_truthy(" + gen_expr(l, sinks) + ") || ei_truthy(" + gen_expr(r, sinks) + "))" }
+        else { return c_binop(op) + "(" + gen_expr(l, sinks) + ", " + gen_expr(r, sinks) + ")" }
+      }
+    }
+    Call(nm, ar) => {
+      # a user-defined function call in expression position -> direct C call
+      if is_variant(nm) { return "ei_unit() /* enum ctor Phase 2 */" }
+      else { return "f_" + nm + "(" + gen_arglist(ar, 0, sinks) + ")" }
+    }
     Fetch(src) => { return "ei_fetch(" + cstr(src) + ")" }
     Extract(ty, e, conf) => {
       return "ei_extract(" + gen_expr(e, sinks) + ", " + ty + "_domain, (int)(sizeof(" + ty + "_domain)/sizeof(*" + ty + "_domain)))"
@@ -120,7 +138,10 @@ fn gen_call_stmt(nm, ar, sinks) {
     else {
       return "  { Value _args[] = { " + gen_arglist(ar, 0, sinks) + " };\n    ei_effect(" + cstr(nm) + ", " + int_str(len(ar)) + ", _args); }\n"
     }
-  } else { return "  /* call " + nm + " (non-effect; Phase 2) */\n" }
+  } else {
+    if is_variant(nm) { return "  /* enum ctor stmt (Phase 2) */\n" }
+    else { return "  f_" + nm + "(" + gen_arglist(ar, 0, sinks) + ");\n" }   # user-fn call as a statement
+  }
 }
 
 # --- statements ---------------------------------------------------------------
@@ -133,11 +154,52 @@ fn gen_stmt(nd, sinks) {
     Let(nm, e) => { return "  Value v_" + nm + " = " + gen_expr(e, sinks) + ";\n" }
     Asgn(nm, e) => { return "  v_" + nm + " = " + gen_expr(e, sinks) + ";\n" }
     Call(nm, ar) => { return gen_call_stmt(nm, ar, sinks) }
+    Ret(e) => { return "  return " + gen_expr(e, sinks) + ";\n" }
+    If(c, tb, eb) => {
+      return "  if (ei_truthy(" + gen_expr(c, sinks) + ")) {\n" + gen_stmts(tb, 0, "", sinks) + "  } else {\n" + gen_stmts(eb, 0, "", sinks) + "  }\n"
+    }
+    While(c, wb) => {
+      return "  while (ei_truthy(" + gen_expr(c, sinks) + ")) {\n" + gen_stmts(wb, 0, "", sinks) + "  }\n"
+    }
     Quar(bd) => { return gen_stmts(bd, 0, "", sinks) }
     Priv(bd) => { return gen_stmts(bd, 0, "", sinks) }
     Commit(bd) => { return gen_stmts(bd, 0, "", sinks) }
     Using(caps, bd) => { return gen_stmts(bd, 0, "", sinks) }
-    _ => { return "" }   # grants / typedecls / imports / Phase-2 nodes: no code
+    _ => { return "" }   # FnDefs handled at program level; grants/typedecls/imports emit nothing
+  }
+}
+
+# --- functions ----------------------------------------------------------------
+# Each Eidos `fn f(a, b) { ... }` becomes `Value f_f(Value v_a, Value v_b)`. A
+# trailing `return ei_unit();` covers fall-through (a fn with no explicit return).
+fn params_join(ps, i) {
+  if i >= len(ps) { return "" }
+  else {
+    if i == 0 { return "Value v_" + ps[i] + params_join(ps, i + 1) }
+    else { return ", Value v_" + ps[i] + params_join(ps, i + 1) }
+  }
+}
+fn params_decl(ps) {
+  if len(ps) == 0 { return "void" } else { return params_join(ps, 0) }
+}
+fn gen_protos(ss, i, acc) {
+  if i >= len(ss) { return acc }
+  else {
+    match ss[i] {
+      FnDef(fname, ps, body) => { return gen_protos(ss, i + 1, acc + "Value f_" + fname + "(" + params_decl(ps) + ");\n") }
+      _ => { return gen_protos(ss, i + 1, acc) }
+    }
+  }
+}
+fn gen_fndefs(ss, i, acc, sinks) {
+  if i >= len(ss) { return acc }
+  else {
+    match ss[i] {
+      FnDef(fname, ps, body) => {
+        return gen_fndefs(ss, i + 1, acc + "Value f_" + fname + "(" + params_decl(ps) + ") {\n" + gen_stmts(body, 0, "", sinks) + "  return ei_unit();\n}\n", sinks)
+      }
+      _ => { return gen_fndefs(ss, i + 1, acc, sinks) }
+    }
   }
 }
 
@@ -145,8 +207,10 @@ fn gen_stmt(nd, sinks) {
 fn emit_program(ss) {
   let sinks = collect_sinks(ss, 0, [])
   let doms = emit_domains(ss, 0, "")
+  let protos = gen_protos(ss, 0, "")
+  let fns = gen_fndefs(ss, 0, "", sinks)
   let body = gen_stmts(ss, 0, "", sinks)
-  return "#include \"eidos_rt.h\"\n" + doms + "int main(void) {\n  ei_trace_start();\n" + body + "  ei_trace_end();\n  return 0;\n}\n"
+  return "#include \"eidos_rt.h\"\n" + doms + protos + fns + "int main(void) {\n  ei_trace_start();\n" + body + "  ei_trace_end();\n  return 0;\n}\n"
 }
 fn compile_c(src) {
   match parse_program(lex(src)) {

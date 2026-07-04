@@ -50,6 +50,33 @@ static int ei_truthy(Value v) {
     return (v.tag == EI_BOOL) ? (int)v.i : (v.tag == EI_INT ? v.i != 0 : 1);
 }
 
+/* Comparisons mirror the VM: == / != on any value; ordering on two ints
+ * (numeric) or two strings/enums (lexicographic). */
+static int ei_val_eq(Value a, Value b) {
+    if (a.tag != b.tag) return 0;
+    switch (a.tag) {
+        case EI_INT:
+        case EI_BOOL: return a.i == b.i;
+        case EI_STR:
+        case EI_ENUM: return strcmp(a.s ? a.s : "", b.s ? b.s : "") == 0;
+        case EI_UNIT: return 1;
+        default:      return 0;
+    }
+}
+static int ei_cmp(Value a, Value b) {
+    if (a.tag == EI_INT && b.tag == EI_INT) return a.i < b.i ? -1 : (a.i > b.i ? 1 : 0);
+    if ((a.tag == EI_STR || a.tag == EI_ENUM) && (b.tag == EI_STR || b.tag == EI_ENUM)) {
+        int c = strcmp(a.s ? a.s : "", b.s ? b.s : ""); return c < 0 ? -1 : (c > 0 ? 1 : 0);
+    }
+    ei_die("comparison requires two ints or two strings"); return 0;
+}
+static Value ei_eq(Value a, Value b) { return ei_bool(ei_val_eq(a, b)); }
+static Value ei_ne(Value a, Value b) { return ei_bool(!ei_val_eq(a, b)); }
+static Value ei_lt(Value a, Value b) { return ei_bool(ei_cmp(a, b) <  0); }
+static Value ei_le(Value a, Value b) { return ei_bool(ei_cmp(a, b) <= 0); }
+static Value ei_gt(Value a, Value b) { return ei_bool(ei_cmp(a, b) >  0); }
+static Value ei_ge(Value a, Value b) { return ei_bool(ei_cmp(a, b) >= 0); }
+
 /* fetch<src> — read an untrusted external value, sourced from $EIDOS_FETCH_<src>
  * (empty string if unset). The native analogue of the VM's `sources` channel. */
 static Value ei_fetch(const char *src) {

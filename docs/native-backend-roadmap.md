@@ -45,12 +45,24 @@ from `grant`s, and effect calls. `native-codegen/diff.sh` differential-tests eve
 flagship `extract` domain-clamp rejects an injection payload natively (exit 3).
 **All green.** Next: Phase 2.
 
-## Phase 2 — full language
+## Phase 2 — full language (IN PROGRESS)
 
-Functions → C functions; `if`/`while`/`match` → C control flow; records/lists/
-maps/enums → shim value types (needs a small heap/GC or arena in the shim);
-first-class function values → C function pointers; modules → linked translation
-units. Grow the differential corpus to the existing self-hosting test set.
+**Phase 2a — functions + control flow (DONE).** Each Eidos `fn f(a,b)` → a C
+function `Value f_f(Value v_a, Value v_b)` (prototypes emitted first for mutual
+recursion; a trailing `return ei_unit();` covers fall-through). `if`/`while` →
+C `if`/`while` guarded by `ei_truthy`; all binary operators including comparisons
+(`ei_eq`/`ei_lt`/…) and short-circuit `and`/`or` (mapped to C `&&`/`||`); user-fn
+calls in expression *and* statement position; effects inside functions. Differential
+harness (`native-codegen/tests/*.do`): **11/11 byte-identical to the VM** — fib,
+factorial, while-loop+mutation, mutual recursion, accumulator recursion, nested
+`if`, effects-in-functions, plus the flagship injection rejection. The native
+path stays gated by `eidos check` (checker3) exactly as the bytecode path.
+
+**Phase 2b — data (TODO).** Records/lists/maps/enums → shim value types (needs a
+small arena/heap in the runtime); `match` → C dispatch on the enum tag; first-class
+function values → C function pointers; builtins (`len`/`append`/string ops) → shim
+functions; modules → linked translation units. Grow the differential corpus to the
+existing self-hosting test set.
 
 ## Phase 3 — self-compile the compiler → drop Rust
 
