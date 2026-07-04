@@ -486,7 +486,9 @@ fn parse_postfix_tail(toks, i, node) {
 }
 fn parse_mul_tail(toks, i, l) {
   if tok_val(toks, i) == "*" {
-    match parse_atom(toks, i + 1) {
+    # right operand must also take postfix (.field / [idx]) — parse_postfix, not
+    # parse_atom — so `r.x * r.y` and `xs[0] * xs[1]` parse correctly.
+    match parse_postfix(toks, i + 1) {
       PR(r, p) => { return parse_mul_tail(toks, p, Bin("*", l, r)) }
     }
   } else { return PR(l, i) }

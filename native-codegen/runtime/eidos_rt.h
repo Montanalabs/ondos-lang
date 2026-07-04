@@ -16,9 +16,19 @@
 #include <stdlib.h>
 #include <string.h>
 
-enum { EI_INT, EI_STR, EI_BOOL, EI_UNIT, EI_ENUM };
-typedef struct { int tag; long i; const char *s; } Value;
+enum { EI_INT, EI_STR, EI_BOOL, EI_UNIT, EI_ENUM, EI_LIST, EI_REC, EI_MAP };
+typedef struct Value Value;
+struct Value {
+    int tag;
+    long i;               /* EI_INT / EI_BOOL */
+    const char *s;        /* EI_STR content / EI_ENUM tag */
+    int n;                /* element / field / payload / entry count */
+    Value *a;             /* LIST elems, ENUM payloads, REC field values, MAP values */
+    Value *ka;            /* MAP keys */
+    const char **fnames;  /* REC field names */
+};
 
+/* Scalars — the omitted compound fields (n/a/ka/fnames) zero-initialize. */
 static inline Value ei_int(long i)        { Value v = {EI_INT,  i, 0}; return v; }
 static inline Value ei_str(const char *s) { Value v = {EI_STR,  0, s}; return v; }
 static inline Value ei_bool(int b)        { Value v = {EI_BOOL, b, 0}; return v; }
@@ -77,6 +87,82 @@ static Value ei_le(Value a, Value b) { return ei_bool(ei_cmp(a, b) <= 0); }
 static Value ei_gt(Value a, Value b) { return ei_bool(ei_cmp(a, b) >  0); }
 static Value ei_ge(Value a, Value b) { return ei_bool(ei_cmp(a, b) >= 0); }
 
+/* --- compound values (heap-backed; arena-style: allocations are not freed, which
+ * is fine for terminating programs — a collector is a later refinement) --- */
+static Value *_ei_dup(const Value *src, int n) {
+    if (!n) return 0;
+    Value *p = (Value *)malloc(sizeof(Value) * n);
+    if (!p) ei_die("out of memory");
+    for (int i = 0; i < n; i++) p[i] = src[i];
+    return p;
+}
+static Value ei_list(const Value *elems, int n) {
+    Value v = {EI_LIST, 0, 0}; v.n = n; v.a = _ei_dup(elems, n); return v;
+}
+static Value ei_enumv(const char *tag, const Value *payloads, int n) {
+    Value v = {EI_ENUM, 0, tag}; v.n = n; v.a = _ei_dup(payloads, n); return v;
+}
+static Value ei_rec(const char *const *fnames, const Value *vals, int n) {
+    Value v = {EI_REC, 0, 0}; v.n = n; v.a = _ei_dup(vals, n);
+    if (n) { v.fnames = (const char **)malloc(sizeof(char *) * n);
+             for (int i = 0; i < n; i++) v.fnames[i] = fnames[i]; }
+    return v;
+}
+static Value ei_map(const Value *keys, const Value *vals, int n) {
+    Value v = {EI_MAP, 0, 0}; v.n = n; v.a = _ei_dup(vals, n); v.ka = _ei_dup(keys, n); return v;
+}
+static Value ei_field(Value r, const char *name) {
+    if (r.tag == EI_REC)
+        for (int i = 0; i < r.n; i++)
+            if (strcmp(r.fnames[i], name) == 0) return r.a[i];
+    ei_die("no such record field"); return ei_unit();
+}
+static Value ei_index(Value c, Value k) {
+    if (c.tag == EI_LIST) {
+        if (k.tag != EI_INT) ei_die("list index must be an int");
+        if (k.i < 0 || k.i >= c.n) ei_die("list index out of range");
+        return c.a[(int)k.i];
+    }
+    if (c.tag == EI_MAP) {
+        for (int i = 0; i < c.n; i++) if (ei_val_eq(c.ka[i], k)) return c.a[i];
+        ei_die("map key not found");
+    }
+    ei_die("only lists and maps can be indexed"); return ei_unit();
+}
+static const char *ei_enum_tag(Value v) {
+    if (v.tag == EI_ENUM) return v.s ? v.s : "";
+    ei_die("match scrutinee is not an enum value"); return "";
+}
+static Value ei_payload(Value v, int idx) {
+    if (v.tag == EI_ENUM && idx >= 0 && idx < v.n) return v.a[idx];
+    ei_die("enum payload out of range"); return ei_unit();
+}
+
+/* --- a starter set of builtins (grown as Phase 2b proceeds) --- */
+static Value ei_len(Value v) {
+    if (v.tag == EI_LIST || v.tag == EI_MAP) return ei_int(v.n);
+    if (v.tag == EI_STR) return ei_int((long)strlen(v.s ? v.s : ""));
+    ei_die("len expects a list, map, or string"); return ei_unit();
+}
+static Value ei_append(Value list, Value x) {
+    if (list.tag != EI_LIST) ei_die("append expects a list");
+    Value *buf = (Value *)malloc(sizeof(Value) * (list.n + 1));
+    if (!buf) ei_die("out of memory");
+    for (int i = 0; i < list.n; i++) buf[i] = list.a[i];
+    buf[list.n] = x;
+    Value v = {EI_LIST, 0, 0}; v.n = list.n + 1; v.a = buf; return v;
+}
+static Value ei_has_key(Value m, Value k) {
+    if (m.tag != EI_MAP) ei_die("has_key expects a map");
+    for (int i = 0; i < m.n; i++) if (ei_val_eq(m.ka[i], k)) return ei_bool(1);
+    return ei_bool(0);
+}
+static Value ei_get_or(Value m, Value k, Value dflt) {
+    if (m.tag != EI_MAP) ei_die("get_or expects a map");
+    for (int i = 0; i < m.n; i++) if (ei_val_eq(m.ka[i], k)) return m.a[i];
+    return dflt;
+}
+
 /* fetch<src> — read an untrusted external value, sourced from $EIDOS_FETCH_<src>
  * (empty string if unset). The native analogue of the VM's `sources` channel. */
 static Value ei_fetch(const char *src) {
@@ -128,9 +214,31 @@ static void _ei_put_value(Value v) {
     switch (v.tag) {
         case EI_INT:  snprintf(tmp, sizeof tmp, "%ld", v.i); _ei_puts(tmp); break;
         case EI_BOOL: _ei_puts(v.i ? "true" : "false"); break;
-        case EI_STR:
-        case EI_ENUM: _ei_put_str(v.s); break;
-        default:      _ei_puts("null");
+        case EI_STR:  _ei_put_str(v.s); break;
+        case EI_ENUM:
+            if (v.n == 0) { _ei_put_str(v.s); }   /* nullary variant -> its tag string */
+            else {
+                _ei_puts("{\"$enum\":"); _ei_put_str(v.s); _ei_puts(",\"payloads\":[");
+                for (int i = 0; i < v.n; i++) { if (i) _ei_puts(","); _ei_put_value(v.a[i]); }
+                _ei_puts("]}");
+            }
+            break;
+        case EI_LIST:
+            _ei_puts("[");
+            for (int i = 0; i < v.n; i++) { if (i) _ei_puts(","); _ei_put_value(v.a[i]); }
+            _ei_puts("]");
+            break;
+        case EI_REC:
+            _ei_puts("{");
+            for (int i = 0; i < v.n; i++) { if (i) _ei_puts(","); _ei_put_str(v.fnames[i]); _ei_puts(":"); _ei_put_value(v.a[i]); }
+            _ei_puts("}");
+            break;
+        case EI_MAP:
+            _ei_puts("{");
+            for (int i = 0; i < v.n; i++) { if (i) _ei_puts(","); _ei_put_value(v.ka[i]); _ei_puts(":"); _ei_put_value(v.a[i]); }
+            _ei_puts("}");
+            break;
+        default: _ei_puts("null");
     }
 }
 static void ei_trace_start(void) { _ei_puts("{\"trace\":["); _ei_first = 1; }

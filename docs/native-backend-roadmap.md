@@ -58,11 +58,20 @@ factorial, while-loop+mutation, mutual recursion, accumulator recursion, nested
 `if`, effects-in-functions, plus the flagship injection rejection. The native
 path stays gated by `eidos check` (checker3) exactly as the bytecode path.
 
-**Phase 2b — data (TODO).** Records/lists/maps/enums → shim value types (needs a
-small arena/heap in the runtime); `match` → C dispatch on the enum tag; first-class
-function values → C function pointers; builtins (`len`/`append`/string ops) → shim
-functions; modules → linked translation units. Grow the differential corpus to the
-existing self-hosting test set.
+**Phase 2b — data (DONE).** `Value` grew a heap side (arena-style): lists,
+records (field names + values), enums with payloads, and maps (Value keys). Codegen
+covers `ListLit`/`IndexAcc`, `RecLit`/`FieldAcc`, enum construction, `map{}`, and
+`match` lowered to a tag-dispatch `if/else` chain with `ei_payload` bindings.
+Builtins `len`/`append`/`has_key`/`get_or` wired to shim functions; the trace
+printer renders lists/records/enum-payloads/maps in the VM's exact JSON. **16/16
+differential** incl. a recursive Tree ADT (sum/depth), records, lists, maps, and
+compound-value emission. Also fixed a pre-existing `eidos_ast.do` parser bug
+(`parse_mul_tail` dropped postfix `.field`/`[idx]` on the right operand of `*`) —
+corrected for **both** backends; bootstrap regenerated and re-verified reproducible.
+
+**Phase 2c — the rest (TODO).** First-class function values → C function pointers;
+`import` resolution → linked translation units; the remaining builtins (string ops,
+more list/map ops). These are the prerequisites for Phase 3.
 
 ## Phase 3 — self-compile the compiler → drop Rust
 

@@ -112,9 +112,25 @@ fn gen_expr(nd, sinks) {
       }
     }
     Call(nm, ar) => {
-      # a user-defined function call in expression position -> direct C call
-      if is_variant(nm) { return "ei_unit() /* enum ctor Phase 2 */" }
-      else { return "f_" + nm + "(" + gen_arglist(ar, 0, sinks) + ")" }
+      if is_variant(nm) {
+        # enum construction with payloads (nullary variants arrive as VarRef)
+        if len(ar) == 0 { return "ei_enum(" + cstr(nm) + ")" }
+        else { return "ei_enumv(" + cstr(nm) + ", (Value[]){" + gen_arglist(ar, 0, sinks) + "}, " + int_str(len(ar)) + ")" }
+      } else { return gen_builtin_or_call(nm, ar, sinks) }
+    }
+    RecLit(fnames, fvals) => {
+      if len(fnames) == 0 { return "ei_rec(0, 0, 0)" }
+      else { return "ei_rec((const char*[]){" + quoted_join(fnames, 0) + "}, (Value[]){" + gen_arglist(fvals, 0, sinks) + "}, " + int_str(len(fnames)) + ")" }
+    }
+    FieldAcc(rec, fname) => { return "ei_field(" + gen_expr(rec, sinks) + ", " + cstr(fname) + ")" }
+    ListLit(elems) => {
+      if len(elems) == 0 { return "ei_list(0, 0)" }
+      else { return "ei_list((Value[]){" + gen_arglist(elems, 0, sinks) + "}, " + int_str(len(elems)) + ")" }
+    }
+    IndexAcc(cont, idx) => { return "ei_index(" + gen_expr(cont, sinks) + ", " + gen_expr(idx, sinks) + ")" }
+    MapLit(kexprs, vexprs) => {
+      if len(kexprs) == 0 { return "ei_map(0, 0, 0)" }
+      else { return "ei_map((Value[]){" + gen_arglist(kexprs, 0, sinks) + "}, (Value[]){" + gen_arglist(vexprs, 0, sinks) + "}, " + int_str(len(kexprs)) + ")" }
     }
     Fetch(src) => { return "ei_fetch(" + cstr(src) + ")" }
     Extract(ty, e, conf) => {
@@ -122,6 +138,15 @@ fn gen_expr(nd, sinks) {
     }
     _ => { return "ei_unit() /* expr Phase 2 */" }
   }
+}
+
+# builtins we have runtime support for; anything else is a user-fn call.
+fn gen_builtin_or_call(nm, ar, sinks) {
+  if nm == "len" { return "ei_len(" + gen_expr(ar[0], sinks) + ")" }
+  else { if nm == "append" { return "ei_append(" + gen_expr(ar[0], sinks) + ", " + gen_expr(ar[1], sinks) + ")" }
+  else { if nm == "has_key" { return "ei_has_key(" + gen_expr(ar[0], sinks) + ", " + gen_expr(ar[1], sinks) + ")" }
+  else { if nm == "get_or" { return "ei_get_or(" + gen_expr(ar[0], sinks) + ", " + gen_expr(ar[1], sinks) + ", " + gen_expr(ar[2], sinks) + ")" }
+  else { return "f_" + nm + "(" + gen_arglist(ar, 0, sinks) + ")" } } } }
 }
 
 # --- effect (sink) calls ------------------------------------------------------
@@ -161,12 +186,41 @@ fn gen_stmt(nd, sinks) {
     While(c, wb) => {
       return "  while (ei_truthy(" + gen_expr(c, sinks) + ")) {\n" + gen_stmts(wb, 0, "", sinks) + "  }\n"
     }
+    Match(scrut, arms) => { return gen_match(scrut, arms, sinks) }
     Quar(bd) => { return gen_stmts(bd, 0, "", sinks) }
     Priv(bd) => { return gen_stmts(bd, 0, "", sinks) }
     Commit(bd) => { return gen_stmts(bd, 0, "", sinks) }
     Using(caps, bd) => { return gen_stmts(bd, 0, "", sinks) }
     _ => { return "" }   # FnDefs handled at program level; grants/typedecls/imports emit nothing
   }
+}
+
+# --- match (lowered to a tag-dispatch if/else chain) --------------------------
+# arm = { pname, binds, body }. Payload vars bind via ei_payload(_m, idx). A `_`
+# arm is the else. Each match scopes its scrutinee as `_m` in its own C block, so
+# nested matches shadow safely.
+fn gen_binds(binds, i) {
+  if i >= len(binds) { return "" }
+  else { return "    Value v_" + binds[i] + " = ei_payload(_m, " + int_str(i) + ");\n" + gen_binds(binds, i + 1) }
+}
+fn gen_arm(arm, i, sinks) {
+  if arm.pname == "_" {
+    if i == 0 { return "  if (1) {\n" + gen_stmts(arm.body, 0, "", sinks) + "  }\n" }
+    else { return "  else {\n" + gen_stmts(arm.body, 0, "", sinks) + "  }\n" }
+  } else {
+    if i == 0 {
+      return "  if (strcmp(ei_enum_tag(_m), " + cstr(arm.pname) + ") == 0) {\n" + gen_binds(arm.binds, 0) + gen_stmts(arm.body, 0, "", sinks) + "  }\n"
+    } else {
+      return "  else if (strcmp(ei_enum_tag(_m), " + cstr(arm.pname) + ") == 0) {\n" + gen_binds(arm.binds, 0) + gen_stmts(arm.body, 0, "", sinks) + "  }\n"
+    }
+  }
+}
+fn gen_arms(arms, i, sinks) {
+  if i >= len(arms) { return "" }
+  else { return gen_arm(arms[i], i, sinks) + gen_arms(arms, i + 1, sinks) }
+}
+fn gen_match(scrut, arms, sinks) {
+  return "  { Value _m = " + gen_expr(scrut, sinks) + ";\n" + gen_arms(arms, 0, sinks) + "  }\n"
 }
 
 # --- functions ----------------------------------------------------------------
