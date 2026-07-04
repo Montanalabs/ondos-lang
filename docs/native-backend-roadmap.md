@@ -1,0 +1,71 @@
+# Native backend roadmap — retiring the Rust VM
+
+**Goal:** Eidos programs (and eventually the Eidos toolchain itself) compile to
+**standalone native executables**, so the ~2000-line Rust bytecode interpreter is
+retired. The end state: the only non-Eidos code is a tiny C runtime shim
+(`native-codegen/runtime/eidos_rt.h`, ~100 lines) plus the OS/libc — the same
+irreducible floor every compiled language sits on (Go's runtime is Go+asm, Rust's
+is Rust+C). Everything above the shim — program logic, compiler, checker, stdlib —
+is Eidos.
+
+**Target:** Eidos → **C** → native binary via the system `cc`. Chosen because it
+removes *both* Rust and Python in one move, a C compiler is the OS's own native
+toolchain (present everywhere, cross-compiles), and it is the classic provable
+bootstrapping path. (LLVM/Cranelift are alternatives but add a heavier, non-native
+dependency; C keeps the floor minimal. A direct-to-machine-code backend — own
+assembler/linker — is a later purism, not required to retire the VM.)
+
+## Phase 0 — prove the target (DONE)
+
+Hand-translate representative programs to C against the runtime shim; compile with
+`cc`; confirm the native binary's effect trace is **byte-identical** to the Rust
+VM, and that the **runtime `extract` domain-clamp** (the flagship injection
+defense) fires natively.
+
+- `native-codegen/runtime/eidos_rt.h` — tagged `Value`, VM-equivalent arithmetic,
+  `ei_extract` domain-clamp, and the `{"trace":[["name",[args]]]}` printer.
+- `native-codegen/proto/compute.c` — `compute.do` → `{"trace":[["emit",[42]]]}` ✓ identical.
+- `native-codegen/proto/agent_safe.c` — benign `fetch` runs; **injection payload
+  rejected at `extract` (exit 3)** — the safety property holds in native code ✓.
+
+**Result:** the path works, including defense in depth. The rest is automation.
+
+## Phase 1 — automated generator for the injection-safety subset
+
+Write `examples/codegen_c.do` (in **Eidos**, mirroring `codegen.do`): walk the
+`eidos_ast.do` AST and emit C instead of bytecode. Driver `compiler_c.do`:
+loadSource → lex → parse → gen_c → emit C. Run it on the Rust VM (transitional),
+`cc` the output, differential-test the trace vs. the VM.
+
+Cover the core: `let`, int/str/bool literals, arithmetic, `fetch`, `extract`
+(+ emitted closed-type domains), `quarantined`/`privileged`/`commit`, effect
+calls. Accept = every subset program's native trace matches the VM.
+
+## Phase 2 — full language
+
+Functions → C functions; `if`/`while`/`match` → C control flow; records/lists/
+maps/enums → shim value types (needs a small heap/GC or arena in the shim);
+first-class function values → C function pointers; modules → linked translation
+units. Grow the differential corpus to the existing self-hosting test set.
+
+## Phase 3 — self-compile the compiler → drop Rust
+
+Compile the Eidos compiler *itself* through `codegen_c.do` → a native `eidosc`
+binary. Bootstrap chain: Rust VM runs `codegen_c.do` once to emit the compiler's
+C → `cc` → native `eidosc`; thereafter `eidosc` compiles everything (including the
+next `eidosc`). At that point the **Rust VM is retired** — kept only as a
+reference oracle alongside Python, or removed.
+
+## Phase 4 — packaging + registry (separate track)
+
+`eidos` produces native binaries directly (`eidos build app.do -o app`). Then the
+package manager + registry (manifest, lockfile, resolver, hosted index) — an
+independent product, buildable in parallel.
+
+## Invariant (unchanged across every phase)
+
+Native codegen must preserve THE INVARIANT: tainted data crosses `extract` before
+any sink/effect/branch. Safety is proven at compile time by `checker3` (unchanged);
+the native runtime keeps the `extract` domain-clamp as defense in depth. Every
+phase gates on the differential trace test + the checker's verdict — the same
+discipline that got the VM path to zero laundering holes.
