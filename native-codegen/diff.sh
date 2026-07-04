@@ -20,14 +20,14 @@ echo "building the Eidos->C compiler (compiler_c.do -> bytecode)..."
 "$E" compile examples/compiler_c.do > "$BC"
 
 pass=0; fail=0
-gen() { "$E" run-bytecode --input "$1" --emit "$BC" > "$C"; cc -O2 -I "$RT" "$C" -o "$BIN"; }
+# Tolerant of individual failures (never abort the whole run under set -e).
+gen() { "$E" run-bytecode --input "$1" --emit "$BC" > "$C" 2>/dev/null && cc -O2 -I "$RT" "$C" -o "$BIN" 2>/dev/null; }
 
 echo "== differential: native vs VM =="
 for f in native-codegen/tests/*.do; do
-  vm="$("$E" run "$f" 2>/dev/null)"
-  gen "$f"
-  nat="$("$BIN" 2>/dev/null)"
-  if [ "$vm" = "$nat" ]; then echo "  ok   $(basename "$f")  -> $nat"; pass=$((pass+1))
+  vm="$("$E" run "$f" 2>/dev/null || true)"
+  if gen "$f"; then nat="$("$BIN" 2>/dev/null || true)"; else nat="(compile failed)"; fi
+  if [ -n "$vm" ] && [ "$vm" = "$nat" ]; then echo "  ok   $(basename "$f")  -> $nat"; pass=$((pass+1))
   else echo "  FAIL $(basename "$f")  vm=[$vm] native=[$nat]"; fail=$((fail+1)); fi
 done
 

@@ -16,16 +16,17 @@
 #include <stdlib.h>
 #include <string.h>
 
-enum { EI_INT, EI_STR, EI_BOOL, EI_UNIT, EI_ENUM, EI_LIST, EI_REC, EI_MAP };
+enum { EI_INT, EI_STR, EI_BOOL, EI_UNIT, EI_ENUM, EI_LIST, EI_REC, EI_MAP, EI_FN };
 typedef struct Value Value;
 struct Value {
     int tag;
     long i;               /* EI_INT / EI_BOOL */
-    const char *s;        /* EI_STR content / EI_ENUM tag */
+    const char *s;        /* EI_STR content / EI_ENUM tag / EI_FN name */
     int n;                /* element / field / payload / entry count */
     Value *a;             /* LIST elems, ENUM payloads, REC field values, MAP values */
     Value *ka;            /* MAP keys */
     const char **fnames;  /* REC field names */
+    void *fp;             /* EI_FN function pointer (uniform ABI: Value(*)(const Value*)) */
 };
 
 /* Scalars — the omitted compound fields (n/a/ka/fnames) zero-initialize. */
@@ -34,6 +35,14 @@ static inline Value ei_str(const char *s) { Value v = {EI_STR,  0, s}; return v;
 static inline Value ei_bool(int b)        { Value v = {EI_BOOL, b, 0}; return v; }
 static inline Value ei_unit(void)         { Value v = {EI_UNIT, 0, 0}; return v; }
 static inline Value ei_enum(const char *tag) { Value v = {EI_ENUM, 0, tag}; return v; }
+/* First-class function value: carries the name (for tracing) and the pointer.
+ * All generated functions share the uniform ABI `Value f(const Value *argv)`. */
+static inline Value ei_fn(const char *name, void *fp) { Value v = {EI_FN, 0, name}; v.fp = fp; return v; }
+static Value ei_call(Value f, const Value *argv, int argc) {
+    (void)argc;
+    if (f.tag != EI_FN) { fprintf(stderr, "eidos: indirect call of a non-function value\n"); exit(3); }
+    return ((Value (*)(const Value *))f.fp)(argv);
+}
 
 static void ei_die(const char *msg) { fprintf(stderr, "eidos: %s\n", msg); exit(3); }
 
@@ -70,6 +79,7 @@ static int ei_val_eq(Value a, Value b) {
         case EI_STR:
         case EI_ENUM: return strcmp(a.s ? a.s : "", b.s ? b.s : "") == 0;
         case EI_UNIT: return 1;
+        case EI_FN:   return a.fp == b.fp;
         default:      return 0;
     }
 }
@@ -162,6 +172,77 @@ static Value ei_get_or(Value m, Value k, Value dflt) {
     for (int i = 0; i < m.n; i++) if (ei_val_eq(m.ka[i], k)) return m.a[i];
     return dflt;
 }
+static Value ei_keys(Value m) {
+    if (m.tag != EI_MAP) ei_die("keys expects a map");
+    Value v = {EI_LIST, 0, 0}; v.n = m.n; v.a = _ei_dup(m.ka, m.n); return v;
+}
+static Value ei_values(Value m) {
+    if (m.tag != EI_MAP) ei_die("values expects a map");
+    Value v = {EI_LIST, 0, 0}; v.n = m.n; v.a = _ei_dup(m.a, m.n); return v;
+}
+
+/* --- string builtins (char-indexed, semantics matching the VM) --- */
+static const char *_ei_cs(Value s) { return s.s ? s.s : ""; }
+static Value ei_substring(Value s, Value a, Value b) {
+    if (s.tag != EI_STR) ei_die("substring expects a string");
+    long n = (long)strlen(_ei_cs(s));
+    long lo = a.i < 0 ? 0 : (a.i > n ? n : a.i);
+    long hi = b.i < lo ? lo : (b.i > n ? n : b.i);
+    long len = hi - lo;
+    char *buf = (char *)malloc(len + 1); memcpy(buf, _ei_cs(s) + lo, len); buf[len] = 0;
+    return ei_str(buf);
+}
+static Value ei_index_of(Value s, Value sub) {
+    const char *a = _ei_cs(s); const char *p = strstr(a, _ei_cs(sub));
+    return ei_int(p ? (long)(p - a) : -1);
+}
+static Value ei_contains(Value s, Value sub)     { return ei_bool(strstr(_ei_cs(s), _ei_cs(sub)) != 0); }
+static Value ei_starts_with(Value s, Value pre)  { return ei_bool(strncmp(_ei_cs(s), _ei_cs(pre), strlen(_ei_cs(pre))) == 0); }
+static Value ei_ends_with(Value s, Value suf) {
+    const char *a = _ei_cs(s), *b = _ei_cs(suf); size_t la = strlen(a), lb = strlen(b);
+    return ei_bool(lb <= la && strcmp(a + la - lb, b) == 0);
+}
+static Value ei_to_upper(Value s) {
+    const char *a = _ei_cs(s); size_t n = strlen(a); char *buf = (char *)malloc(n + 1);
+    for (size_t i = 0; i < n; i++) buf[i] = (a[i] >= 'a' && a[i] <= 'z') ? a[i] - 32 : a[i];
+    buf[n] = 0; return ei_str(buf);
+}
+static Value ei_to_lower(Value s) {
+    const char *a = _ei_cs(s); size_t n = strlen(a); char *buf = (char *)malloc(n + 1);
+    for (size_t i = 0; i < n; i++) buf[i] = (a[i] >= 'A' && a[i] <= 'Z') ? a[i] + 32 : a[i];
+    buf[n] = 0; return ei_str(buf);
+}
+static int _ei_isspace(char c) { return c == ' ' || c == '\t' || c == '\n' || c == '\r'; }
+static Value ei_trim(Value s) {
+    const char *a = _ei_cs(s); size_t n = strlen(a), lo = 0, hi = n;
+    while (lo < hi && _ei_isspace(a[lo])) lo++;
+    while (hi > lo && _ei_isspace(a[hi - 1])) hi--;
+    size_t len = hi - lo; char *buf = (char *)malloc(len + 1); memcpy(buf, a + lo, len); buf[len] = 0;
+    return ei_str(buf);
+}
+static Value ei_replace(Value s, Value from, Value to) {
+    const char *a = _ei_cs(s), *f = _ei_cs(from), *t = _ei_cs(to);
+    size_t lf = strlen(f); if (lf == 0) return ei_str(a);
+    size_t lt = strlen(t), cnt = 0; const char *p = a, *q;
+    while ((q = strstr(p, f))) { cnt++; p = q + lf; }
+    char *buf = (char *)malloc(strlen(a) + cnt * (lt > lf ? lt - lf : 0) + 1), *out = buf;
+    p = a;
+    while ((q = strstr(p, f))) { memcpy(out, p, q - p); out += q - p; memcpy(out, t, lt); out += lt; p = q + lf; }
+    strcpy(out, p); return ei_str(buf);
+}
+static Value ei_split(Value s, Value sep) {
+    const char *a = _ei_cs(s), *sp = _ei_cs(sep); size_t ls = strlen(sp);
+    if (ls == 0) { Value one[1] = {s}; return ei_list(one, 1); }
+    int parts = 1; const char *p = a, *q;
+    while ((q = strstr(p, sp))) { parts++; p = q + ls; }
+    Value *arr = (Value *)malloc(sizeof(Value) * parts); int idx = 0; p = a;
+    while ((q = strstr(p, sp))) {
+        size_t len = q - p; char *buf = (char *)malloc(len + 1); memcpy(buf, p, len); buf[len] = 0;
+        arr[idx++] = ei_str(buf); p = q + ls;
+    }
+    { size_t len = strlen(p); char *buf = (char *)malloc(len + 1); memcpy(buf, p, len); buf[len] = 0; arr[idx++] = ei_str(buf); }
+    Value v = {EI_LIST, 0, 0}; v.n = parts; v.a = arr; return v;
+}
 
 /* fetch<src> — read an untrusted external value, sourced from $EIDOS_FETCH_<src>
  * (empty string if unset). The native analogue of the VM's `sources` channel. */
@@ -237,6 +318,9 @@ static void _ei_put_value(Value v) {
             _ei_puts("{");
             for (int i = 0; i < v.n; i++) { if (i) _ei_puts(","); _ei_put_value(v.ka[i]); _ei_puts(":"); _ei_put_value(v.a[i]); }
             _ei_puts("}");
+            break;
+        case EI_FN:
+            _ei_puts("{\"$fn\":"); _ei_put_str(v.s); _ei_puts("}");
             break;
         default: _ei_puts("null");
     }

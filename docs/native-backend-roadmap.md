@@ -69,9 +69,22 @@ compound-value emission. Also fixed a pre-existing `eidos_ast.do` parser bug
 (`parse_mul_tail` dropped postfix `.field`/`[idx]` on the right operand of `*`) —
 corrected for **both** backends; bootstrap regenerated and re-verified reproducible.
 
-**Phase 2c — the rest (TODO).** First-class function values → C function pointers;
-`import` resolution → linked translation units; the remaining builtins (string ops,
-more list/map ops). These are the prerequisites for Phase 3.
+**Phase 2c — the rest (DONE).** First-class **function values** via a uniform ABI:
+every fn compiles to `Value f_name(const Value *argv)`, a fn value is `ei_fn(name,
+ptr)`, direct calls go to `f_name(...)` and indirect calls through a value go to
+`ei_call(...)` — so HOFs (`map`/`reduce`/`twice`) and fn-returning-fn work.
+**Module `import` resolution** mirrors the bytecode compiler's `resolve_all`
+(transitive loadSource + dedup + flat-merge), so multi-file programs and the
+embedded stdlib compile natively. **Builtins**: `len`/`append`/`has_key`/`get_or`/
+`keys`/`values` + the string ops (`substring`/`index_of`/`contains`/`starts_with`/
+`ends_with`/`to_upper`/`to_lower`/`trim`/`replace`/`split`), dispatched uniformly
+to `ei_<name>`. **19/19 differential** incl. HOFs, `import lists` (map/reduce/range
+through the stdlib), and all string ops. (Known self-hosted-parser limitations,
+pre-existing, worked around in tests: no `else if`, and no immediate call-of-call
+`f(x)(y)` — bind to a variable first.)
+
+**Phase 2 is complete: the full language compiles to native code.** Next is
+Phase 3 — compiling the compiler itself.
 
 ## Phase 3 — self-compile the compiler → drop Rust
 
