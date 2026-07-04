@@ -50,6 +50,15 @@ static int ei_truthy(Value v) {
     return (v.tag == EI_BOOL) ? (int)v.i : (v.tag == EI_INT ? v.i != 0 : 1);
 }
 
+/* fetch<src> — read an untrusted external value, sourced from $EIDOS_FETCH_<src>
+ * (empty string if unset). The native analogue of the VM's `sources` channel. */
+static Value ei_fetch(const char *src) {
+    char key[128];
+    snprintf(key, sizeof key, "EIDOS_FETCH_%s", src);
+    const char *v = getenv(key);
+    return ei_str(v ? v : "");
+}
+
 /* Runtime extract domain-clamp: untrusted `v` must conform to a closed type's
  * finite domain, else it is rejected here (defense in depth, exactly as the VM). */
 static Value ei_extract(Value v, const char *const *domain, int n) {
@@ -61,25 +70,50 @@ static Value ei_extract(Value v, const char *const *domain, int n) {
     return ei_unit();
 }
 
-/* Effect trace, byte-identical to the Rust VM's: {"trace":[["emit",[42]], ...]} */
+/* Effect trace, byte-identical to the Rust VM's: {"trace":[["emit",[42]], ...]}.
+ * Buffered and flushed only by ei_trace_end, so a mid-run fault (e.g. a rejected
+ * extract calling ei_die) leaves stdout empty — matching the VM, which prints a
+ * trace only on a successful run. */
+static char *_ei_buf = 0;
+static size_t _ei_len = 0, _ei_cap = 0;
 static int _ei_first = 1;
-static void ei_print_value(Value v) {
+static void _ei_puts(const char *s) {
+    size_t n = strlen(s);
+    if (_ei_len + n + 1 > _ei_cap) {
+        _ei_cap = (_ei_len + n + 1) * 2 + 64;
+        _ei_buf = (char *)realloc(_ei_buf, _ei_cap);
+        if (!_ei_buf) ei_die("out of memory");
+    }
+    memcpy(_ei_buf + _ei_len, s, n);
+    _ei_len += n;
+    _ei_buf[_ei_len] = 0;
+}
+static void _ei_put_str(const char *s) {   /* JSON-escaped string content */
+    _ei_puts("\"");
+    for (const char *p = s ? s : ""; *p; p++) {
+        if (*p == '"' || *p == '\\') { char e[3] = {'\\', *p, 0}; _ei_puts(e); }
+        else { char c[2] = {*p, 0}; _ei_puts(c); }
+    }
+    _ei_puts("\"");
+}
+static void _ei_put_value(Value v) {
+    char tmp[64];
     switch (v.tag) {
-        case EI_INT:  printf("%ld", v.i); break;
-        case EI_BOOL: printf(v.i ? "true" : "false"); break;
+        case EI_INT:  snprintf(tmp, sizeof tmp, "%ld", v.i); _ei_puts(tmp); break;
+        case EI_BOOL: _ei_puts(v.i ? "true" : "false"); break;
         case EI_STR:
-        case EI_ENUM: printf("\"%s\"", v.s ? v.s : ""); break;
-        default:      printf("null");
+        case EI_ENUM: _ei_put_str(v.s); break;
+        default:      _ei_puts("null");
     }
 }
-static void ei_trace_start(void) { printf("{\"trace\":["); _ei_first = 1; }
+static void ei_trace_start(void) { _ei_puts("{\"trace\":["); _ei_first = 1; }
 static void ei_effect(const char *name, int argc, Value *argv) {
-    if (!_ei_first) printf(",");
+    if (!_ei_first) _ei_puts(",");
     _ei_first = 0;
-    printf("[\"%s\",[", name);
-    for (int i = 0; i < argc; i++) { if (i) printf(","); ei_print_value(argv[i]); }
-    printf("]]");
+    _ei_puts("["); _ei_put_str(name); _ei_puts(",[");
+    for (int i = 0; i < argc; i++) { if (i) _ei_puts(","); _ei_put_value(argv[i]); }
+    _ei_puts("]]");
 }
-static void ei_trace_end(void) { printf("]}\n"); }
+static void ei_trace_end(void) { _ei_puts("]}"); fputs(_ei_buf, stdout); fputc('\n', stdout); }
 
 #endif /* EIDOS_RT_H */

@@ -30,16 +30,20 @@ defense) fires natively.
 
 **Result:** the path works, including defense in depth. The rest is automation.
 
-## Phase 1 — automated generator for the injection-safety subset
+## Phase 1 — automated generator for the injection-safety subset (DONE)
 
-Write `examples/codegen_c.do` (in **Eidos**, mirroring `codegen.do`): walk the
-`eidos_ast.do` AST and emit C instead of bytecode. Driver `compiler_c.do`:
-loadSource → lex → parse → gen_c → emit C. Run it on the Rust VM (transitional),
-`cc` the output, differential-test the trace vs. the VM.
+`examples/codegen_c.do` (in **Eidos**, mirroring `codegen.do`) walks the
+`eidos_ast.do` AST and emits C instead of bytecode; driver `examples/compiler_c.do`
+does loadSource → lex → parse → `compile_c` → emit C. It runs on the Rust VM
+(transitional), and the emitted C is compiled by `cc`.
 
-Cover the core: `let`, int/str/bool literals, arithmetic, `fetch`, `extract`
-(+ emitted closed-type domains), `quarantined`/`privileged`/`commit`, effect
-calls. Accept = every subset program's native trace matches the VM.
+Covered: `let`, int/str/bool literals, arithmetic (`+`/`-`/`*` incl. precedence &
+string-concat), `fetch` (from `$EIDOS_FETCH_<src>`), `extract` (+ auto-emitted
+closed-type domain arrays), `quarantined`/`privileged`/`commit`, sink detection
+from `grant`s, and effect calls. `native-codegen/diff.sh` differential-tests every
+`native-codegen/tests/*.do`: native trace == VM trace (byte-identical), and the
+flagship `extract` domain-clamp rejects an injection payload natively (exit 3).
+**All green.** Next: Phase 2.
 
 ## Phase 2 — full language
 
