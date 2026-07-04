@@ -33,6 +33,11 @@ fn scan_while(s, i, pred) {
   }
 }
 
+## Tokenize source text into a list of `{kind, value}` tokens.
+## @param s — the source string
+## @returns — the token list (kinds: IDENT, INT, STR, PUNCT)
+## @pure
+## @taint flows s
 fn lex(s) { return lex_loop(s, 0, []) }
 fn lex_loop(s, i, toks) {
   if i == len(s) { return toks }
@@ -96,6 +101,9 @@ fn unescape(e) {
 }
 
 # --- AST (recursive algebraic data types) -------------------------------
+## The abstract syntax tree: one variant per syntactic form (statements, expressions,
+## the trust blocks, grants, and declarations). Produced by `parse_program`, consumed
+## by the checker and the code generators.
 type Node =
     Prog(ss)
   | Let(nm, e)
@@ -135,6 +143,8 @@ type Node =
   | Budget(n)               # budget N  (top-level cost budget; n is the int string)
   | Allow(kinds)            # allow k1, k2  (top-level effect-kind allow policy)
 
+## A parse result: a produced node `nd` and the next token position `ps`. Every
+## parser function returns one, threading the position functionally.
 type PR = PR(nd, ps)
 
 # --- bounds-safe token accessors ----------------------------------------
@@ -142,6 +152,11 @@ fn tok_kind(toks, i) { if i >= len(toks) { return "EOF" } else { return toks[i].
 fn tok_val(toks, i) { if i >= len(toks) { return "" } else { return toks[i].value } }
 
 # --- parser: statements -------------------------------------------------
+## Parse a token list into the program AST (a `Prog(statements)` node).
+## @param toks — the tokens from `lex`
+## @returns — a `Prog` `Node`
+## @pure
+## @taint flows toks
 fn parse_program(toks) {
   match parse_seq(toks, 0, []) { PR(ss, ps) => { return Prog(ss) } }
 }
@@ -632,6 +647,10 @@ fn parse_args(toks, i, acc) {
 }
 
 # --- render (AST -> canonical string, for testing the parser) -----------
+## Render an AST `Node` back to a readable string (for debugging / round-trips).
+## @param nd — a `Node`
+## @returns — its textual form
+## @pure
 fn render(nd) {
   match nd {
     Prog(ss) => { return "Prog[" + render_list(ss, 0) + "]" }

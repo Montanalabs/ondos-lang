@@ -206,6 +206,17 @@ fn without_prefix(xs, prefix, i, acc) {
 # its tainted arg yields a trusted result. When `smap` has no entry for a name
 # (an effect, builtin, unknown, or during summary PRE-computation with an empty
 # smap) it falls back to taint_any = every arg flows (sound over-approximation).
+## Whether an expression is tainted, with per-field record precision and
+## interprocedural call flow. `fetch`, `input`-capability reads, and functions that
+## return taint unconditionally are sources; a function that drops its tainted
+## argument yields a trusted result.
+## @param e — the expression `Node`
+## @param tnt — the tainted variable names in scope
+## @param ft — tainted `var#field` composite keys (per-field record taint)
+## @param rt — record-typed variable names
+## @param smap — the flow summary (names/flowset/leakset/aleak/inputs/aret)
+## @returns — true if `e` evaluates to tainted data
+## @pure
 fn taint_of(e, tnt, ft, rt, smap) {
   match e {
     Fetch(src) => { return true }
@@ -538,6 +549,13 @@ fn build_aret_fix(ss, prev, inputs) {
 # The flow summary: user-fn names, the flat flowset of "fn#position" keys, the
 # leakset ("fn#position" keys of params that reach a sink inside the body), the
 # input-capability names (taint sources), and the always-returns-tainted set.
+## Build the interprocedural flow summary used throughout the taint analysis:
+## user-fn names, the per-position flowset (which params reach the return), the
+## leakset (params that reach a sink), the always-leak and always-tainted-return
+## sets, and the input-capability names. Iterated to a fixpoint.
+## @param ss — the program's top-level statements
+## @returns — the flow-summary record
+## @pure
 fn build_smap(ss) {
   let inputs = collect_inputs(ss, 0, [])
   let aret = build_aret_fix(ss, [], inputs)
@@ -859,6 +877,12 @@ fn check_stmt(nd, st, ctx, env, att, avail, seen) {
   }
 }
 
+## The TRUST pass: verify no tainted data reaches a sink, a control-flow decision,
+## or a trusted position without crossing `extract` — through functions, blocks, and
+## match arms. Returns a violation count (0 = safe on the trust axis).
+## @param tree — the program `Prog` node
+## @returns — the number of trust violations
+## @pure
 fn check_program(tree) {
   match tree {
     Prog(ss) => {
@@ -1042,6 +1066,11 @@ fn cost_stmts(ss, i, cx, vis) {
 
 # Cost verdict: 0 = ok / not enforced, 1 = budget exceeded. Only enforced when a
 # `budget N` is declared (else cost is representational, matching Python).
+## The COST pass: if the program declares a `budget`, verify the static worst-case
+## cost (sequences sum, branches take the max, recursion is bounded) stays within it.
+## @param tree — the program `Prog` node
+## @returns — 1 if the budget is exceeded, else 0
+## @pure
 fn cost_check(tree) {
   match tree {
     Prog(ss) => {
@@ -1238,6 +1267,12 @@ fn conf_stmts(ss, i, cst, rq) {
     }
   }
 }
+## The CONFIDENCE pass: every value carries a certainty floor (0–100) that flows by
+## MIN; verify each sink argument meets the sink's required floor, propagating the
+## floor across function returns (`cret`).
+## @param tree — the program `Prog` node
+## @returns — 1 if any sink receives an under-confident argument, else 0
+## @pure
 fn conf_check(tree) {
   match tree {
     Prog(ss) => {

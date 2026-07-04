@@ -38,7 +38,20 @@ fn ver_cmp(a, b) {
     if c1 == 1 { return cmp_i(part(a, 2), part(b, 2)) } else { return c1 }
   } else { return c0 }
 }
+## Caret compatibility: does `avail` satisfy a `^req` constraint (same major, and
+## `avail >= req`)?
+## @param avail — an available version "X.Y.Z"
+## @param req — the requested version "X.Y.Z"
+## @returns — true if `avail` satisfies `^req`
+## @pure
 fn satisfies(avail, req) { if part(avail, 0) == part(req, 0) { return ver_cmp(avail, req) >= 1 } else { return false } }
+
+## The highest available version satisfying `^req`, or "" if none.
+## @param vers — the available versions
+## @param req — the requested version
+## @param best — the best match so far (start "")
+## @returns — the resolved version, or ""
+## @pure
 fn pick_version(vers, i, req, best) {
   if i >= len(vers) { return best }
   else {
@@ -97,6 +110,11 @@ fn mk_dep(toks) {
     } else { return {name: toks[1], kind: "ver", val: toks[2], rev: ""} }
   }
 }
+## Parse a manifest's `dep` lines into dependency records `{name, kind, val, rev}`.
+## @param lines — the manifest split into lines
+## @param acc — the accumulated dep records (start [])
+## @returns — the list of dependency records
+## @pure
 fn parse_deps(lines, i, acc) {
   if i >= len(lines) { return acc }
   else {
@@ -109,6 +127,15 @@ fn parse_deps(lines, i, acc) {
 }
 
 # --- transitive install (DFS, threading PkgSt) ---
+## Transitively install a list of dependencies (DFS): resolve each (path / registry
+## version / git), copy its modules into `eidos_modules/`, dedup by name, detect
+## version conflicts, and recurse into each installed package's own `eidos.pkg`.
+## @param deps — dependency records to install
+## @param st — the running state `PkgSt(names, vers, lock, err)`
+## @param registry — the registry path or http URL
+## @returns — the final `PkgSt`
+## @requires writeFile — installs modules
+## @effect io, net — filesystem + registry/git fetches
 fn install_deps(deps, i, st, registry) {
   if i >= len(deps) { return st }
   else {
