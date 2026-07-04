@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# check <file.do> — prove a program injection-safe using ONLY the native checker
+# (checker3 compiled to a native binary via eidosc). No Rust VM, no Python.
+# Prints SAFE/UNSAFE; exit 0 = SAFE, 1 = UNSAFE, 3 = checker error.
+set -euo pipefail
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+CHECK="$ROOT/native-codegen/build/check"
+[ -x "$CHECK" ] || { echo "check: run native-codegen/bootstrap.sh first" >&2; exit 3; }
+in="${1:-}"; [ -n "$in" ] || { echo "usage: check <file.do>" >&2; exit 2; }
+v="$(EIDOS_INPUT="$in" EIDOS_RAW_EMIT=1 "$CHECK" 2>/dev/null || true)"
+echo "$v"
+case "$v" in SAFE) exit 0;; UNSAFE) exit 1;; *) exit 3;; esac

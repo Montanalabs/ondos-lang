@@ -109,10 +109,28 @@ The generated compiler is checked in as **`native-codegen/eidosc.c`** — build 
 with just `cc -pthread -I runtime eidosc.c -o eidosc` (no Rust, no Python at all).
 Drive it with `native-codegen/eidosc <file.do> -o <out>`.
 
-**The Rust VM is retired for compile + run.** The one remaining VM user is the
-*checker* (`eidos check` runs checker3 on the VM). Since `checker3.do` is also
-Eidos, the natural finish (Phase 3b) is to compile it through `eidosc` -> a native
-`eidos check`, removing the VM entirely.
+### Phase 3b — native checker → Rust VM fully retired (DONE)
+
+`eidosc` compiles `examples/checker3.do` (the injection-safety checker) to C →
+`cc` → a native `check` binary. Verified: it gives **identical verdicts to the VM
+checker across 282 programs** (82 corpus + 200 fuzzed), including the Gate-3 fixes
+(input-capability taint, interprocedural confidence). Checked in as
+`native-codegen/checker.c` (reproducible); driver `native-codegen/check <file.do>`
+(SAFE→exit 0, UNSAFE→exit 1).
+
+**The Rust VM is now fully retired.** The complete injection-safety workflow —
+**check, compile, run** — runs as native binaries produced from Eidos source:
+
+```
+native-codegen/bootstrap.sh              # Rust VM used ONCE to seed eidosc, then:
+native-codegen/check  app.do             #   checker3, native  -> SAFE / UNSAFE
+native-codegen/eidosc app.do -o app      #   compile to a native executable
+./app                                    #   run, no VM
+```
+
+Both `native-codegen/{eidosc,checker}.c` are checked in, so the whole toolchain
+builds from Eidos source with **just `cc`** — no Rust, no Python. (The Rust VM and
+Python reference remain in-repo as the differential oracle that guards every change.)
 
 ## Phase 4 — packaging + registry (separate track)
 

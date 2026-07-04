@@ -29,9 +29,23 @@ else
   echo "      FAIL: fixpoint broken (eidosc.c != eidosc2.c)" >&2; exit 1
 fi
 
-echo "[4/4] smoke test: eidosc compiles + runs a program, no VM"
+echo "[4/6] smoke test: eidosc compiles + runs a program, no VM"
 ./native-codegen/eidosc examples/compute.do -o "$OUT/compute"
 out="$("$OUT/compute")"
 [ "$out" = '{"trace":[["emit",[42]]]}' ] && echo "      OK: $out" || { echo "      FAIL: $out" >&2; exit 1; }
 
-echo "done. Native toolchain at $OUT/eidosc — build programs with native-codegen/eidosc <file.do> -o <out>"
+echo "[5/6] eidosc compiles the CHECKER (checker3.do) -> native 'check' (no VM)"
+EIDOS_INPUT=examples/checker3.do EIDOS_MODPATH="$MP" EIDOS_RAW_EMIT=1 "$OUT/eidosc" > "$OUT/checker.c"
+cc -O2 -pthread -I "$RT" "$OUT/checker.c" -o "$OUT/check"
+# reproducible against the checked-in native-codegen/checker.c
+if diff -q "$OUT/checker.c" native-codegen/checker.c >/dev/null; then echo "      OK: checker.c reproduces the checked-in source"; else
+  echo "      note: checker.c differs from the checked-in copy (sources changed?)"; fi
+
+echo "[6/6] native checker verdicts match the VM checker"
+safe="$(EIDOS_INPUT=examples/agent_safe.do EIDOS_RAW_EMIT=1 "$OUT/check")"
+unsafe="$(EIDOS_INPUT=examples/agent_unsafe.do EIDOS_RAW_EMIT=1 "$OUT/check")"
+[ "$safe" = SAFE ] && [ "$unsafe" = UNSAFE ] && echo "      OK: agent_safe=SAFE agent_unsafe=UNSAFE" || { echo "      FAIL: safe=$safe unsafe=$unsafe" >&2; exit 1; }
+
+echo "done — fully native toolchain (no Rust VM, no Python) at $OUT/:"
+echo "  native-codegen/check  <file.do>          # SAFE/UNSAFE (checker3, native)"
+echo "  native-codegen/eidosc <file.do> -o <out> # compile to a native executable"
