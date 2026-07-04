@@ -1,3 +1,7 @@
+#! The native (C) back-end: walks the eidos_ast AST and emits C against the runtime
+#! shim (native-codegen/runtime/eidos_rt.h), plus module-import resolution.
+#! @pure
+
 # codegen_c.do — the NATIVE (C) back-end of the self-hosted Eidos compiler, in
 # Eidos. Walks the eidos_ast AST and emits a C program (against the runtime shim
 # native-codegen/runtime/eidos_rt.h) instead of bytecode — the rung that lets an

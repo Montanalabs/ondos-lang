@@ -1,3 +1,9 @@
+#! The injection-safety checker. Enforces trust (taint), cost, reversibility,
+#! confidence, the effect-kind `allow` policy, and capability attenuation, then
+#! emits SAFE or UNSAFE. This is the authoritative gate `native-codegen/check` runs.
+#! @requires loadSource — reads the program under check
+#! @effect io — emits the verdict
+
 # checker3.do — a CONTEXT-AWARE TRUST CHECKER for Eidos, written in Eidos.
 # The faithful successor to checker2.do: it tracks which variables are tainted
 # (aliasing + flow), threads a CONTEXT through the walk ("top"/"quar"/"priv"),

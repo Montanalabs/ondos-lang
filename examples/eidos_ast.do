@@ -1,3 +1,8 @@
+#! The self-hosted Eidos front-end: lexer, parser, and AST. Defines the `Node`
+#! ADT (every syntactic form) and a recursive-descent parser threading token
+#! positions functionally. Imported by the checker and the code generators.
+#! @pure
+
 # A PARSER FOR EIDOS, WRITTEN IN EIDOS — the front-end of the self-hosted
 # toolchain. Source text -> tokens (lexer) -> a real recursive-descent AST from
 # recursive algebraic data types. A *module* (definitions only): the parser.do /

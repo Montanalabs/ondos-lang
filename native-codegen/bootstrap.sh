@@ -24,9 +24,11 @@ cc -O2 -pthread -I "$RT" "$OUT/checker.c" -o "$OUT/check"
 if diff -q "$OUT/checker.c" native-codegen/checker.c >/dev/null; then echo "      OK: checker.c reproduces the checked-in source"
 else echo "      note: checker.c differs from the checked-in copy (sources changed?)"; fi
 
-echo "[4/5] eidosc compiles the package manager (pkg.do) -> native 'eidos-pkg'"
+echo "[4/5] eidosc compiles the package manager + doc generator -> native binaries"
 EIDOS_INPUT=examples/pkg.do EIDOS_MODPATH="$MP" EIDOS_RAW_EMIT=1 "$OUT/eidosc" > "$OUT/pkg.c"
 cc -O2 -pthread -I "$RT" "$OUT/pkg.c" -o "$OUT/eidos-pkg"
+EIDOS_INPUT=examples/eidoc.do EIDOS_MODPATH="$MP" EIDOS_RAW_EMIT=1 "$OUT/eidosc" > "$OUT/eidoc.c"
+cc -O2 -pthread -I "$RT" "$OUT/eidoc.c" -o "$OUT/eidoc"
 
 echo "[5/5] smoke: native check + compile + run"
 safe="$(EIDOS_INPUT=examples/agent_safe.do EIDOS_RAW_EMIT=1 "$OUT/check")"
@@ -41,3 +43,4 @@ echo "done — native toolchain built with cc only (no Rust, no Python):"
 echo "  native-codegen/check  <file.do>          # SAFE/UNSAFE"
 echo "  native-codegen/eidosc <file.do> -o <out> # compile to a native executable"
 echo "  native-codegen/eidos-pkg [install|publish]"
+echo "  native-codegen/eidoc  <file.do>          # extract eidoc docs -> Markdown"

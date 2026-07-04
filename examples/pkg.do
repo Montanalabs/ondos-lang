@@ -1,3 +1,10 @@
+#! The Eidos package manager (`eidos-pkg`), written in Eidos. Resolves path,
+#! versioned/registry, and git dependencies (with caret semver + transitive
+#! resolution) into `eidos_modules/` and writes `eidos.lock`; also `publish`.
+#! @requires loadSource, writeFile — read manifests, write modules + lockfile
+#! @effect io — filesystem
+#! @effect net — fetches registry/git dependencies (curl/git via runCmd)
+
 # pkg.do — the Eidos package manager, written in Eidos (compiled natively via
 # eidosc). Increment 2: PATH deps + VERSIONED registry deps with caret semantics,
 # transitive resolution (deps-of-deps), dedup, and conflict detection.
