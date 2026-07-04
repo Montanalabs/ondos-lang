@@ -8,4 +8,7 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 PKG="$ROOT/native-codegen/build/eidos-pkg"
 [ -x "$PKG" ] || { echo "eidos-pkg: run native-codegen/bootstrap.sh first" >&2; exit 1; }
 [ -f eidos.pkg ] || { echo "eidos-pkg: no eidos.pkg in $(pwd)" >&2; exit 2; }
-EIDOS_RAW_EMIT= "$PKG"   # prints an install summary trace
+# Registry: $EIDOS_REGISTRY (file-based index), default ~/.eidos/registry.
+: "${EIDOS_REGISTRY:=$HOME/.eidos/registry}"
+export EIDOS_REGISTRY
+"$PKG"   # reads eidos.pkg, installs into eidos_modules/, writes eidos.lock; prints a summary

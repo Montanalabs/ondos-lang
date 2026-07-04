@@ -140,8 +140,16 @@ reads a manifest (`eidos.pkg`), installs path dependencies into `eidos_modules/`
 and writes a lockfile (`eidos.lock`); `eidosc` auto-resolves `eidos_modules/`. New
 native runtime effects underpin it: `readPath`/`writeFile`/`listDir`/`makeDir`/
 `fileExists`. Verified end-to-end (install → native `check` → native compile →
-run) with no Rust VM and no Python. See [`package-manager.md`](package-manager.md).
-Next: versioned/registry deps, transitive resolution, git deps, `publish`.
+run) with no Rust VM and no Python.
+
+**Increment 2 (DONE) — versioned/registry deps + transitive resolution.** A
+file-based registry (`$EIDOS_REGISTRY/<name>/<version>/`), caret version selection,
+**transitive** deps-of-deps with dedup, and conflict / no-satisfying-version
+detection — the semver logic and solver written in Eidos (added the `getEnv`
+effect). Verified: a project depending on `statlib 1.0.0` transitively pulls
+`mathx 1.2.0` (highest `^1.0.0`), builds, and runs; incompatible-major and
+no-match cases are reported as errors. See [`package-manager.md`](package-manager.md).
+Next: a hosted registry (network effect), git deps, `publish`.
 
 ---
 

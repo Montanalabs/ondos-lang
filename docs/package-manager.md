@@ -2,9 +2,9 @@
 
 Eidos has its own package manager, **`eidos-pkg`** — and, on brand, it is itself an
 Eidos program compiled to a native binary (`examples/pkg.do` → `eidos-pkg`), so it
-runs with no Rust VM and no Python. This is **increment 1**: local **path
-dependencies**, a manifest, and a lockfile. Version resolution + a registry are the
-next increments (see below).
+runs with no Rust VM and no Python. It supports **path** and **versioned/registry**
+dependencies with **transitive resolution**, caret version selection, and conflict
+detection — the resolver and semver logic are all written in Eidos.
 
 ## Manifest — `eidos.pkg`
 
@@ -12,13 +12,30 @@ Line-based, space-separated (trivially parseable by the Eidos-written resolver):
 
 ```
 package myapp 0.1.0
-dep mathx path vendor/mathx
-dep utils path ../shared/utils
+dep mathx 1.2.0            # registry dep: ^1.2.0 (>=1.2.0, same major)
+dep utils path ../shared/utils   # path dep (vendored)
 ```
 
 - `package <name> <version>` — this project.
-- `dep <name> path <dir>` — a **path dependency**: every `*.do` file in `<dir>` is
-  installed as a module.
+- `dep <name> path <dir>` — a **path dependency**: every `*.do` file in `<dir>`.
+- `dep <name> <X.Y.Z>` — a **registry dependency**, caret-resolved: the highest
+  available version with the same major that is `>= X.Y.Z`.
+
+## Registry (file-based)
+
+`$EIDOS_REGISTRY` (default `~/.eidos/registry`) is the index. A published package
+version lives at:
+
+```
+$EIDOS_REGISTRY/<name>/<version>/*.do        # the package's modules
+$EIDOS_REGISTRY/<name>/<version>/eidos.pkg   # the package's OWN manifest (its deps)
+```
+
+`eidos-pkg` resolves each registry dep against this index, and reads each installed
+package's `eidos.pkg` to install its dependencies **transitively** (deps-of-deps),
+deduplicating by name. If a package is required at two incompatible majors it
+reports a **conflict**; if no available version satisfies a request it reports
+that too — and does not write a partial lockfile as success.
 
 ## Workflow
 
@@ -42,22 +59,20 @@ The drivers are in `native-codegen/`: `eidos-pkg`, `check`, `eidosc`. Build them
 once with `native-codegen/bootstrap.sh` (the Rust VM seeds the native compiler a
 single time; everything after is native).
 
-## What increment 1 does / doesn't
+## Status
 
-**Does:** manifest parsing, path dependencies, `eidos_modules/` install, lockfile,
-and integration so `check`/`eidosc` resolve imported packages. The package manager
-is native and self-hosted.
+**Done:** manifest parsing; **path** deps; **versioned/registry** deps with caret
+semantics; a **file-based registry**; **transitive** resolution (deps-of-deps) with
+dedup; **conflict** and no-satisfying-version detection; `eidos_modules/` install +
+`eidos.lock`; integration so `check`/`eidosc` resolve installed packages. The
+package manager is native and self-hosted (built on the runtime's filesystem
+effects `readPath`/`writeFile`/`listDir`/`makeDir`/`fileExists`/`getEnv`).
 
-**Next increments (not yet):**
-1. **Versioned + registry deps** — `dep mathx 1.2.0` resolving against a package
-   index (start file-based: `~/.eidos/registry/<name>/<version>/`, pick the highest
-   compatible version), then a hosted index.
-2. **Transitive resolution** — install dependencies-of-dependencies, with a real
-   version solver and conflict detection.
-3. **git deps** — `dep foo git <url> rev <sha>` (needs a network/subprocess effect
-   in the runtime).
-4. **`publish`** — package + upload to the registry.
-
-The foundation for these is in place: the native runtime now has real filesystem
-effects (`readPath`, `writeFile`, `listDir`, `makeDir`, `fileExists`), so the
-resolver can grow entirely in Eidos.
+**Next:**
+1. **A hosted registry** — replace the local `$EIDOS_REGISTRY` directory with a
+   fetched index + package tarballs (needs a network effect in the runtime).
+2. **git deps** — `dep foo git <url> rev <sha>` (network/subprocess effect).
+3. **`publish`** — package + upload.
+4. **Richer semver** — pre-release tags, ranges beyond caret, a full solver for
+   cross-package version unification (current solver is highest-compatible +
+   conflict-report).

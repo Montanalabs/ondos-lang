@@ -1,57 +1,125 @@
 # pkg.do — the Eidos package manager, written in Eidos (compiled natively via
-# eidosc). Reads a project manifest `eidos.pkg`, installs its dependencies into
-# `eidos_modules/`, and writes a lockfile `eidos.lock`. Increment 1 supports PATH
-# dependencies (vendored packages); registry/git deps are the next increment.
+# eidosc). Increment 2: PATH deps + VERSIONED registry deps with caret semantics,
+# transitive resolution (deps-of-deps), dedup, and conflict detection.
 #
-# Manifest format (`eidos.pkg`, line-based, space-separated):
+# Manifest `eidos.pkg` (line-based):
 #     package <name> <version>
-#     dep <name> path <dir>        # copy every .do file in <dir> into eidos_modules/
+#     dep <name> path <dir>     # path dependency (vendored)
+#     dep <name> <X.Y.Z>        # registry dependency, ^X.Y.Z (>=X.Y.Z, same major)
 #
-# Run `eidos-pkg` in a project directory (the dir containing eidos.pkg).
+# Registry (file-based): $EIDOS_REGISTRY/<name>/<version>/  (its *.do files + its
+# own eidos.pkg). Installs into eidos_modules/ and writes eidos.lock.
 grant writeFile
 grant emit
 
-# copy every *.do file from a package's source dir into eidos_modules/
+type PkgSt = PkgSt(names, vers, lock, err)
+
+# --- tiny list helpers (pkg.do imports nothing) ---
+fn has(xs, x, i) { if i >= len(xs) { return false } else { if xs[i] == x { return true } else { return has(xs, x, i + 1) } } }
+fn idx_of(xs, x, i) { if i >= len(xs) { return 0 } else { if xs[i] == x { return i } else { return idx_of(xs, x, i + 1) } } }
+
+# --- semver (numeric X.Y.Z) ---
+fn digit_val(c) { return index_of("0123456789", c) }
+fn s2i_loop(s, i, acc) { if i >= len(s) { return acc } else { return s2i_loop(s, i + 1, acc * 10 + digit_val(substring(s, i, i + 1))) } }
+fn s2i(s) { return s2i_loop(s, 0, 0) }
+fn part(v, k) { let p = split(v, ".")  if len(p) > k { return s2i(p[k]) } else { return 0 } }
+fn cmp_i(a, b) { if a < b { return 0 } else { if a > b { return 2 } else { return 1 } } }   # 0 lt, 1 eq, 2 gt
+fn ver_cmp(a, b) {
+  let c0 = cmp_i(part(a, 0), part(b, 0))
+  if c0 == 1 {
+    let c1 = cmp_i(part(a, 1), part(b, 1))
+    if c1 == 1 { return cmp_i(part(a, 2), part(b, 2)) } else { return c1 }
+  } else { return c0 }
+}
+fn satisfies(avail, req) { if part(avail, 0) == part(req, 0) { return ver_cmp(avail, req) >= 1 } else { return false } }
+fn pick_version(vers, i, req, best) {
+  if i >= len(vers) { return best }
+  else {
+    let v = vers[i]
+    if satisfies(v, req) {
+      if best == "" { return pick_version(vers, i + 1, req, v) }
+      else { if ver_cmp(v, best) == 2 { return pick_version(vers, i + 1, req, v) } else { return pick_version(vers, i + 1, req, best) } }
+    } else { return pick_version(vers, i + 1, req, best) }
+  }
+}
+
+# --- copy a package's *.do files into eidos_modules/ ---
 fn copy_do(files, i, srcdir) {
   if i >= len(files) { return 0 }
   else {
     let fname = files[i]
-    if ends_with(fname, ".do") {
-      writeFile("eidos_modules/" + fname, readPath(srcdir + "/" + fname))
-      return copy_do(files, i + 1, srcdir)
-    } else { return copy_do(files, i + 1, srcdir) }
+    if ends_with(fname, ".do") { writeFile("eidos_modules/" + fname, readPath(srcdir + "/" + fname))  return copy_do(files, i + 1, srcdir) }
+    else { return copy_do(files, i + 1, srcdir) }
   }
 }
 
-# install one manifest line; returns a lockfile fragment ("" for non-dep lines)
-fn install_line(line) {
-  let toks = split(trim(line), " ")
-  if len(toks) >= 4 {
-    if toks[0] == "dep" {
-      if toks[2] == "path" {
-        copy_do(listDir(toks[3]), 0, toks[3])
-        return toks[1] + " path " + toks[3] + "\n"
-      } else { return "" }
-    } else { return "" }
-  } else { return "" }
-}
-
-fn install_all(lines, i, lock, count) {
-  if i >= len(lines) { return lock }
-  else { return install_all(lines, i + 1, lock + install_line(lines[i]), count) }
-}
-fn count_deps(lines, i, n) {
-  if i >= len(lines) { return n }
+# --- manifest -> list of {name, kind, val} dep records ---
+fn parse_deps(lines, i, acc) {
+  if i >= len(lines) { return acc }
   else {
     let toks = split(trim(lines[i]), " ")
-    if len(toks) >= 4 { if toks[0] == "dep" { return count_deps(lines, i + 1, n + 1) } else { return count_deps(lines, i + 1, n) } }
-    else { return count_deps(lines, i + 1, n) }
+    if len(toks) >= 3 {
+      if toks[0] == "dep" {
+        if len(toks) >= 4 {
+          if toks[2] == "path" { return parse_deps(lines, i + 1, append(acc, {name: toks[1], kind: "path", val: toks[3]})) }
+          else { return parse_deps(lines, i + 1, append(acc, {name: toks[1], kind: "ver", val: toks[2]})) }
+        } else { return parse_deps(lines, i + 1, append(acc, {name: toks[1], kind: "ver", val: toks[2]})) }
+      } else { return parse_deps(lines, i + 1, acc) }
+    } else { return parse_deps(lines, i + 1, acc) }
   }
 }
 
-let manifest = readPath("eidos.pkg")
-let lines = split(manifest, "\n")
+# --- transitive install (DFS, threading PkgSt) ---
+fn install_deps(deps, i, st, registry) {
+  if i >= len(deps) { return st }
+  else {
+    match st {
+      PkgSt(names, vers, lock, err) => {
+        let d = deps[i]
+        if has(names, d.name, 0) {
+          let rv = vers[idx_of(names, d.name, 0)]
+          if d.kind == "ver" {
+            if rv == "path" { return install_deps(deps, i + 1, st, registry) }
+            else {
+              if satisfies(rv, d.val) { return install_deps(deps, i + 1, st, registry) }
+              else { return install_deps(deps, i + 1, PkgSt(names, vers, lock, err + "conflict: " + d.name + " needs " + d.val + " but " + rv + " installed\n"), registry) }
+            }
+          } else { return install_deps(deps, i + 1, st, registry) }
+        } else {
+          if d.kind == "path" {
+            copy_do(listDir(d.val), 0, d.val)
+            let st2 = PkgSt(append(names, d.name), append(vers, "path"), lock + d.name + " path " + d.val + "\n", err)
+            let st3 = install_deps(parse_deps(split(readPath(d.val + "/eidos.pkg"), "\n"), 0, []), 0, st2, registry)
+            return install_deps(deps, i + 1, st3, registry)
+          } else {
+            let pkgdir = registry + "/" + d.name
+            let rv = pick_version(listDir(pkgdir), 0, d.val, "")
+            if rv == "" {
+              return install_deps(deps, i + 1, PkgSt(names, vers, lock, err + "no version of " + d.name + " satisfies " + d.val + "\n"), registry)
+            } else {
+              let vdir = pkgdir + "/" + rv
+              copy_do(listDir(vdir), 0, vdir)
+              let st2 = PkgSt(append(names, d.name), append(vers, rv), lock + d.name + " " + rv + "\n", err)
+              let st3 = install_deps(parse_deps(split(readPath(vdir + "/eidos.pkg"), "\n"), 0, []), 0, st2, registry)
+              return install_deps(deps, i + 1, st3, registry)
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+# --- driver ---
+let registry = getEnv("EIDOS_REGISTRY")
+let deps = parse_deps(split(readPath("eidos.pkg"), "\n"), 0, [])
 makeDir("eidos_modules")
-let lock = install_all(lines, 0, "", 0)
-writeFile("eidos.lock", "# eidos.lock (generated by eidos-pkg)\n" + lock)
-privileged { emit("eidos-pkg: installed " + count_deps(lines, 0, 0) + " dependencies into eidos_modules/, wrote eidos.lock") }
+match install_deps(deps, 0, PkgSt([], [], "", ""), registry) {
+  PkgSt(names, vers, lock, err) => {
+    writeFile("eidos.lock", "# eidos.lock (generated by eidos-pkg)\n" + lock)
+    privileged {
+      if err == "" { emit("eidos-pkg: installed " + len(names) + " packages into eidos_modules/, wrote eidos.lock") }
+      else { emit("eidos-pkg: ERRORS:\n" + err) }
+    }
+  }
+}

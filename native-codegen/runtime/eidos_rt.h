@@ -329,6 +329,11 @@ static Value ei_loadSource(Value name) {
     ei_die("loadSource: module not found"); return ei_unit();
 }
 
+/* getEnv(name): the environment variable's value, or "" if unset. */
+static Value ei_getEnv(Value name) {
+    const char *v = getenv(_ei_cs(name));
+    return ei_str(v ? v : "");
+}
 /* readPath(path): read an arbitrary file's contents, or "" if absent. */
 static Value ei_readPath(Value path) {
     Value v = ei_read_file(_ei_cs(path));
