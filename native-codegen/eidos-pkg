@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+# eidos-pkg — install the dependencies declared in ./eidos.pkg into ./eidos_modules/
+# and write ./eidos.lock. The package manager itself is an Eidos program compiled
+# to a native binary (examples/pkg.do -> native-codegen/build/eidos-pkg); no Rust
+# VM, no Python. Run it from a project directory (the one containing eidos.pkg).
+set -euo pipefail
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+PKG="$ROOT/native-codegen/build/eidos-pkg"
+[ -x "$PKG" ] || { echo "eidos-pkg: run native-codegen/bootstrap.sh first" >&2; exit 1; }
+[ -f eidos.pkg ] || { echo "eidos-pkg: no eidos.pkg in $(pwd)" >&2; exit 2; }
+EIDOS_RAW_EMIT= "$PKG"   # prints an install summary trace

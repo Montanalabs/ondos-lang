@@ -2191,7 +2191,7 @@ Value f_call_args(const Value *argv) {
 Value f_is_builtin_c(const Value *argv) {
   (void)argv;
   Value v_nm = argv[0];
-  return ei_bool(ei_truthy(ei_bool(ei_truthy(ei_bool(ei_truthy(ei_bool(ei_truthy(ei_bool(ei_truthy(ei_bool(ei_truthy(ei_bool(ei_truthy(ei_bool(ei_truthy(ei_bool(ei_truthy(ei_bool(ei_truthy(ei_bool(ei_truthy(ei_bool(ei_truthy(ei_bool(ei_truthy(ei_bool(ei_truthy(ei_bool(ei_truthy(ei_bool(ei_truthy(ei_bool(ei_truthy(ei_bool(ei_truthy(ei_bool(ei_truthy(ei_bool(ei_truthy(ei_bool(ei_truthy(ei_eq(v_nm, ei_str("len"))) || ei_truthy(ei_eq(v_nm, ei_str("append"))))) || ei_truthy(ei_eq(v_nm, ei_str("has_key"))))) || ei_truthy(ei_eq(v_nm, ei_str("get_or"))))) || ei_truthy(ei_eq(v_nm, ei_str("keys"))))) || ei_truthy(ei_eq(v_nm, ei_str("values"))))) || ei_truthy(ei_eq(v_nm, ei_str("substring"))))) || ei_truthy(ei_eq(v_nm, ei_str("index_of"))))) || ei_truthy(ei_eq(v_nm, ei_str("contains"))))) || ei_truthy(ei_eq(v_nm, ei_str("starts_with"))))) || ei_truthy(ei_eq(v_nm, ei_str("ends_with"))))) || ei_truthy(ei_eq(v_nm, ei_str("to_upper"))))) || ei_truthy(ei_eq(v_nm, ei_str("to_lower"))))) || ei_truthy(ei_eq(v_nm, ei_str("trim"))))) || ei_truthy(ei_eq(v_nm, ei_str("replace"))))) || ei_truthy(ei_eq(v_nm, ei_str("split"))))) || ei_truthy(ei_eq(v_nm, ei_str("loadSource"))))) || ei_truthy(ei_eq(v_nm, ei_str("abs"))))) || ei_truthy(ei_eq(v_nm, ei_str("min"))))) || ei_truthy(ei_eq(v_nm, ei_str("max"))))) || ei_truthy(ei_eq(v_nm, ei_str("mod"))))) || ei_truthy(ei_eq(v_nm, ei_str("concat"))));
+  return ei_bool(ei_truthy(ei_bool(ei_truthy(ei_bool(ei_truthy(ei_bool(ei_truthy(ei_bool(ei_truthy(ei_bool(ei_truthy(ei_bool(ei_truthy(ei_bool(ei_truthy(ei_bool(ei_truthy(ei_bool(ei_truthy(ei_bool(ei_truthy(ei_bool(ei_truthy(ei_bool(ei_truthy(ei_bool(ei_truthy(ei_bool(ei_truthy(ei_bool(ei_truthy(ei_bool(ei_truthy(ei_bool(ei_truthy(ei_bool(ei_truthy(ei_bool(ei_truthy(ei_bool(ei_truthy(ei_bool(ei_truthy(ei_bool(ei_truthy(ei_bool(ei_truthy(ei_bool(ei_truthy(ei_bool(ei_truthy(ei_eq(v_nm, ei_str("len"))) || ei_truthy(ei_eq(v_nm, ei_str("append"))))) || ei_truthy(ei_eq(v_nm, ei_str("has_key"))))) || ei_truthy(ei_eq(v_nm, ei_str("get_or"))))) || ei_truthy(ei_eq(v_nm, ei_str("keys"))))) || ei_truthy(ei_eq(v_nm, ei_str("values"))))) || ei_truthy(ei_eq(v_nm, ei_str("substring"))))) || ei_truthy(ei_eq(v_nm, ei_str("index_of"))))) || ei_truthy(ei_eq(v_nm, ei_str("contains"))))) || ei_truthy(ei_eq(v_nm, ei_str("starts_with"))))) || ei_truthy(ei_eq(v_nm, ei_str("ends_with"))))) || ei_truthy(ei_eq(v_nm, ei_str("to_upper"))))) || ei_truthy(ei_eq(v_nm, ei_str("to_lower"))))) || ei_truthy(ei_eq(v_nm, ei_str("trim"))))) || ei_truthy(ei_eq(v_nm, ei_str("replace"))))) || ei_truthy(ei_eq(v_nm, ei_str("split"))))) || ei_truthy(ei_eq(v_nm, ei_str("loadSource"))))) || ei_truthy(ei_eq(v_nm, ei_str("abs"))))) || ei_truthy(ei_eq(v_nm, ei_str("min"))))) || ei_truthy(ei_eq(v_nm, ei_str("max"))))) || ei_truthy(ei_eq(v_nm, ei_str("mod"))))) || ei_truthy(ei_eq(v_nm, ei_str("concat"))))) || ei_truthy(ei_eq(v_nm, ei_str("writeFile"))))) || ei_truthy(ei_eq(v_nm, ei_str("listDir"))))) || ei_truthy(ei_eq(v_nm, ei_str("makeDir"))))) || ei_truthy(ei_eq(v_nm, ei_str("fileExists"))))) || ei_truthy(ei_eq(v_nm, ei_str("readPath"))));
   return ei_unit();
 }
 Value f_gen_callexpr(const Value *argv) {
@@ -2231,6 +2231,9 @@ Value f_gen_call_stmt(const Value *argv) {
   Value v_nm = argv[0];
   Value v_ar = argv[1];
   Value v_cx = argv[2];
+  if (ei_truthy(f_is_builtin_c((const Value[]){v_nm}))) {
+  return ei_add(ei_add(ei_str("  "), f_gen_callexpr((const Value[]){v_nm, v_ar, v_cx})), ei_str(";\n"));
+  } else {
   if (ei_truthy(f_includes((const Value[]){ei_field(v_cx, "sinks"), v_nm}))) {
   if (ei_truthy(ei_eq(ei_len(v_ar), ei_int(0)))) {
   return ei_add(ei_add(ei_str("  ei_effect("), f_cstr((const Value[]){v_nm})), ei_str(", 0, 0);\n"));
@@ -2242,6 +2245,7 @@ Value f_gen_call_stmt(const Value *argv) {
   return ei_str("  /* enum ctor stmt */\n");
   } else {
   return ei_add(ei_add(ei_str("  "), f_gen_callexpr((const Value[]){v_nm, v_ar, v_cx})), ei_str(";\n"));
+  }
   }
   }
   return ei_unit();

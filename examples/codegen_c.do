@@ -159,6 +159,8 @@ fn is_builtin_c(nm) {
       or nm == "to_upper" or nm == "to_lower" or nm == "trim"
       or nm == "replace" or nm == "split" or nm == "loadSource"
       or nm == "abs" or nm == "min" or nm == "max" or nm == "mod" or nm == "concat"
+      or nm == "writeFile" or nm == "listDir" or nm == "makeDir" or nm == "fileExists"
+      or nm == "readPath"
 }
 # A non-variant call in expression position: builtin, else a direct user-fn call
 # (name is a known function) or an indirect call through a value (a fn-valued var).
@@ -178,14 +180,19 @@ fn gen_arglist(ar, i, cx) {
   }
 }
 fn gen_call_stmt(nm, ar, cx) {
-  if includes(cx.sinks, nm) {
-    if len(ar) == 0 { return "  ei_effect(" + cstr(nm) + ", 0, 0);\n" }
-    else {
-      return "  { Value _args[] = { " + gen_arglist(ar, 0, cx) + " };\n    ei_effect(" + cstr(nm) + ", " + int_str(len(ar)) + ", _args); }\n"
+  # I/O + pure builtins (writeFile, loadSource, ...) dispatch to their real ei_<name>
+  # even in statement position -- checked before the trace-effect (sink) path.
+  if is_builtin_c(nm) { return "  " + gen_callexpr(nm, ar, cx) + ";\n" }
+  else {
+    if includes(cx.sinks, nm) {
+      if len(ar) == 0 { return "  ei_effect(" + cstr(nm) + ", 0, 0);\n" }
+      else {
+        return "  { Value _args[] = { " + gen_arglist(ar, 0, cx) + " };\n    ei_effect(" + cstr(nm) + ", " + int_str(len(ar)) + ", _args); }\n"
+      }
+    } else {
+      if is_variant(nm) { return "  /* enum ctor stmt */\n" }
+      else { return "  " + gen_callexpr(nm, ar, cx) + ";\n" }   # user-fn call (direct or indirect) as a statement
     }
-  } else {
-    if is_variant(nm) { return "  /* enum ctor stmt */\n" }
-    else { return "  " + gen_callexpr(nm, ar, cx) + ";\n" }   # user-fn call (direct or indirect) as a statement
   }
 }
 

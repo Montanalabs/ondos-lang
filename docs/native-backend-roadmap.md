@@ -132,8 +132,20 @@ Both `native-codegen/{eidosc,checker}.c` are checked in, so the whole toolchain
 builds from Eidos source with **just `cc`** — no Rust, no Python. (The Rust VM and
 Python reference remain in-repo as the differential oracle that guards every change.)
 
-## Phase 4 — packaging + registry (separate track)
+## Phase 4 — packaging + registry (IN PROGRESS)
 
+**Increment 1 (DONE) — path deps + manifest + lockfile.** `eidos-pkg` is a package
+manager *written in Eidos and compiled to a native binary* (`examples/pkg.do`). It
+reads a manifest (`eidos.pkg`), installs path dependencies into `eidos_modules/`,
+and writes a lockfile (`eidos.lock`); `eidosc` auto-resolves `eidos_modules/`. New
+native runtime effects underpin it: `readPath`/`writeFile`/`listDir`/`makeDir`/
+`fileExists`. Verified end-to-end (install → native `check` → native compile →
+run) with no Rust VM and no Python. See [`package-manager.md`](package-manager.md).
+Next: versioned/registry deps, transitive resolution, git deps, `publish`.
+
+---
+
+Earlier framing of this phase (now partly realized):
 `eidos` produces native binaries directly (`eidos build app.do -o app`). Then the
 package manager + registry (manifest, lockfile, resolver, hosted index) — an
 independent product, buildable in parallel.

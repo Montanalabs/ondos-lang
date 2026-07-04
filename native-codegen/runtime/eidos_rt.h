@@ -16,6 +16,8 @@
 #include <stdlib.h>
 #include <string.h>
 #include <pthread.h>
+#include <dirent.h>
+#include <sys/stat.h>
 
 enum { EI_INT, EI_STR, EI_BOOL, EI_UNIT, EI_ENUM, EI_LIST, EI_REC, EI_MAP, EI_FN };
 typedef struct Value Value;
@@ -325,6 +327,47 @@ static Value ei_loadSource(Value name) {
     snprintf(buf, sizeof buf, "%s.do", nm);
     Value v = ei_read_file(buf); if (v.tag == EI_STR) return v;
     ei_die("loadSource: module not found"); return ei_unit();
+}
+
+/* readPath(path): read an arbitrary file's contents, or "" if absent. */
+static Value ei_readPath(Value path) {
+    Value v = ei_read_file(_ei_cs(path));
+    return v.tag == EI_STR ? v : ei_str("");
+}
+/* writeFile(path, content): write a file (creating/truncating). Returns unit.
+ * A real effect (unlike the trace effects) — used to build the package manager. */
+static Value ei_writeFile(Value path, Value content) {
+    FILE *f = fopen(_ei_cs(path), "wb");
+    if (!f) ei_die("writeFile: cannot open path");
+    const char *c = _ei_cs(content);
+    if (fwrite(c, 1, strlen(c), f) != strlen(c)) { fclose(f); ei_die("writeFile: write error"); }
+    fclose(f); return ei_unit();
+}
+/* listDir(path): a list of entry names (excluding "." and ".."), or empty. */
+static Value ei_listDir(Value path) {
+    DIR *d = opendir(_ei_cs(path));
+    if (!d) return ei_list(0, 0);
+    Value *arr = 0; int n = 0, cap = 0;
+    struct dirent *e;
+    while ((e = readdir(d))) {
+        if (strcmp(e->d_name, ".") == 0 || strcmp(e->d_name, "..") == 0) continue;
+        if (n == cap) { cap = cap ? cap * 2 : 8; arr = (Value *)realloc(arr, sizeof(Value) * cap); }
+        char *nm = (char *)malloc(strlen(e->d_name) + 1); strcpy(nm, e->d_name);
+        arr[n++] = ei_str(nm);
+    }
+    closedir(d);
+    Value v = {EI_LIST, 0, 0}; v.n = n; v.a = arr; return v;
+}
+/* makeDir(path): create a directory (idempotent; parents must exist). */
+static Value ei_makeDir(Value path) {
+    mkdir(_ei_cs(path), 0755);   /* ignore EEXIST */
+    return ei_unit();
+}
+/* fileExists(path): true if the path is readable. */
+static Value ei_fileExists(Value path) {
+    FILE *f = fopen(_ei_cs(path), "rb");
+    if (f) { fclose(f); return ei_bool(1); }
+    return ei_bool(0);
 }
 
 /* Effect trace, byte-identical to the Rust VM's: {"trace":[["emit",[42]], ...]}.

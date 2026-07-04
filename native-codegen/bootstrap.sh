@@ -46,6 +46,11 @@ safe="$(EIDOS_INPUT=examples/agent_safe.do EIDOS_RAW_EMIT=1 "$OUT/check")"
 unsafe="$(EIDOS_INPUT=examples/agent_unsafe.do EIDOS_RAW_EMIT=1 "$OUT/check")"
 [ "$safe" = SAFE ] && [ "$unsafe" = UNSAFE ] && echo "      OK: agent_safe=SAFE agent_unsafe=UNSAFE" || { echo "      FAIL: safe=$safe unsafe=$unsafe" >&2; exit 1; }
 
+echo "[+] eidosc compiles the package manager (pkg.do) -> native eidos-pkg"
+EIDOS_INPUT=examples/pkg.do EIDOS_MODPATH="$MP" EIDOS_RAW_EMIT=1 "$OUT/eidosc" > "$OUT/pkg.c"
+cc -O2 -pthread -I "$RT" "$OUT/pkg.c" -o "$OUT/eidos-pkg"
+
 echo "done — fully native toolchain (no Rust VM, no Python) at $OUT/:"
+echo "  native-codegen/eidos-pkg                 # install deps (eidos.pkg -> eidos_modules/ + eidos.lock)"
 echo "  native-codegen/check  <file.do>          # SAFE/UNSAFE (checker3, native)"
 echo "  native-codegen/eidosc <file.do> -o <out> # compile to a native executable"
