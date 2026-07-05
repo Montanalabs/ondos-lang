@@ -1,10 +1,10 @@
-# Eidos packages (Phase 4)
+# Eidos packages
 
 Eidos has its own package manager, **`eidos-pkg`** — and, on brand, it is itself an
-Eidos program compiled to a native binary (`examples/pkg.eide` → `eidos-pkg`), so it
-runs with no Rust VM and no Python. It supports **path** and **versioned/registry**
-dependencies with **transitive resolution**, caret version selection, and conflict
-detection — the resolver and semver logic are all written in Eidos.
+Eidos program compiled to a standalone native binary (`examples/pkg.eide` →
+`eidos-pkg`). It supports **path** and **versioned/registry** dependencies with
+**transitive resolution**, caret version selection, and conflict detection — the
+resolver and semver logic are all written in Eidos.
 
 ## Manifest — `eidos.pkg`
 
@@ -73,26 +73,28 @@ native-codegen/eidosc  app.eide -o app  # compile to native (auto-resolves eidos
   ```
 
 The drivers are in `native-codegen/`: `eidos-pkg`, `check`, `eidosc`. Build them
-once with `native-codegen/bootstrap.sh` (`cc` only — no Rust, no Python).
+once with `native-codegen/bootstrap.sh` (`cc` only).
 
-## Status
+## Capabilities
 
-**Done:** manifest parsing; **path**, **versioned/registry**, and **git** deps;
-caret version resolution; a **file-based registry**; **transitive** resolution
-(deps-of-deps) with dedup; **conflict** and no-satisfying-version detection;
-**`publish`**; `eidos_modules/` install + `eidos.lock`; integration so `check`/
-`eidosc` resolve installed packages. The package manager is native and self-hosted,
-built on the runtime effects `readPath`/`writeFile`/`listDir`/`makeDir`/
-`fileExists`/`getEnv`/`runCmd`.
+`eidos-pkg` is native and self-hosted, built on the runtime effects `readPath`,
+`writeFile`, `listDir`, `makeDir`, `fileExists`, `getEnv`, and `runCmd`. It
+supports:
 
-Also done: a **hosted registry** — clients install over HTTP from a remote index +
-tarballs, verified against a live static server.
+- manifest parsing (`eidos.pkg`);
+- **path**, **versioned/registry**, and **git** dependencies;
+- caret version resolution against a **file-based** or **HTTP-hosted** registry;
+- **transitive** resolution (deps-of-deps) with de-duplication by name;
+- **conflict** and no-satisfying-version detection (no partial lockfile on failure);
+- `publish`, `eidos_modules/` install, and `eidos.lock` generation;
+- integration so `check` and `eidosc` resolve installed packages automatically.
 
-**Next:**
-1. **Remote publish** — `publish` currently writes a local registry directory (which
-   you then host); pushing directly to a remote server needs an upload endpoint
-   (`curl -T` / an API).
-2. **Richer semver** — pre-release tags, ranges beyond caret, and a full solver for
-   cross-package version unification (current solver is highest-compatible +
-   conflict-report).
-3. **Integrity** — content hashes in the lockfile; verify on install.
+## Limitations
+
+- **Publishing is local-first.** `publish` writes a registry *directory* that you
+  then serve over HTTP; there is no direct push to a remote endpoint yet.
+- **Semver is caret-only.** Pre-release tags, arbitrary ranges, and cross-package
+  version unification are not yet supported — resolution is highest-compatible with
+  a conflict report.
+- **No integrity verification.** The lockfile does not yet record content hashes,
+  so installs are not verified against a checksum.

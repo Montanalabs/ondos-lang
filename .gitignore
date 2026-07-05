@@ -7,6 +7,12 @@ native-codegen/**/a.out
 .DS_Store
 *.swp
 
+# Internal / maintainer-only material (kept locally, out of the public repo)
+# linguist/ is GitHub Linguist submission tooling, not user docs.
+# language-roadmap.md is internal planning (unbuilt features + deferral rationale).
+linguist/
+docs/language-roadmap.md
+
 # Agent / assistant artifacts (keep session state + notes out of the repo)
 .claude/
 .cursor/

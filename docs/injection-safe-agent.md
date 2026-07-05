@@ -1,4 +1,4 @@
-# The flagship: an injection-safe agent
+# Guide: an injection-safe agent
 
 Prompt injection is the defining security failure of LLM agents: untrusted
 content (a web page, an email, a tool result) contains instructions, and the

@@ -65,6 +65,16 @@ dependencies with caret semver and transitive resolution, into `eidos_modules/` 
 an `eidos.lock`. A registry is a directory or an `http://…` URL. See
 [`docs/package-manager.md`](docs/package-manager.md).
 
+## Documentation
+
+Full docs are in [`docs/`](docs/):
+
+- [Injection-safe agents](docs/injection-safe-agent.md) — the motivating guide
+- [Packages](docs/package-manager.md) — the `eidos-pkg` dependency manager
+- [API reference](docs/api/README.md) — stdlib + toolchain
+- [eidoc](docs/eidoc.md) — the documentation convention
+- [Threat model](docs/threat-model.md) — what the toolchain does and does not defend against
+
 ## Build & test
 
 ```bash
