@@ -302,20 +302,17 @@ static Value ei_read_file(const char *path) {
     if (!buf || (long)fread(buf, 1, n, f) != n) { fclose(f); ei_die("read error"); }
     buf[n] = 0; fclose(f); return ei_str(buf);
 }
-/* loadSource(name): "input.eide" (or the legacy "input.ei") -> the file named by
- * $EIDOS_INPUT; otherwise search $EIDOS_MODPATH (colon-separated dirs) then the cwd
- * for <name>.eide (falling back to <name>.ei). This lets a compiled compiler read
- * its input and its imported modules. */
+/* loadSource(name): "input.eide" -> the file named by $EIDOS_INPUT; otherwise
+ * search $EIDOS_MODPATH (colon-separated dirs) then the cwd for <name>.eide. This
+ * lets a compiled compiler read its input and its imported modules. */
 static Value ei_try_ext(const char *dir, int dlen, const char *nm) {
     char buf[2048];
     snprintf(buf, sizeof buf, "%.*s/%s.eide", dlen, dir, nm);
-    Value v = ei_read_file(buf); if (v.tag == EI_STR) return v;
-    snprintf(buf, sizeof buf, "%.*s/%s.ei", dlen, dir, nm);
     return ei_read_file(buf);   /* EI_STR on hit, EI_UNIT on miss */
 }
 static Value ei_loadSource(Value name) {
     const char *nm = _ei_cs(name);
-    if (strcmp(nm, "input.eide") == 0 || strcmp(nm, "input.ei") == 0) {
+    if (strcmp(nm, "input.eide") == 0) {
         const char *ip = getenv("EIDOS_INPUT");
         if (ip) { Value v = ei_read_file(ip); if (v.tag == EI_STR) return v; }
         ei_die("loadSource: $EIDOS_INPUT unset or unreadable");
