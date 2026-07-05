@@ -16,8 +16,27 @@
   ],
   "repository": {
     "comments": {
-      "match": "#.*$",
-      "name": "comment.line.number-sign.eidos"
+      "patterns": [
+        { "include": "#docComment" },
+        { "match": "#.*$", "name": "comment.line.number-sign.eidos" }
+      ]
+    },
+    "docComment": {
+      "comment": "eidoc doc comments: ## (item) and #! (module). Prose stays comment-colored; @tags are scoped like JSDoc so themes highlight them.",
+      "begin": "#(?:#|!)",
+      "beginCaptures": { "0": { "name": "punctuation.definition.comment.documentation.eidos" } },
+      "end": "$",
+      "contentName": "comment.line.documentation.eidos",
+      "patterns": [
+        {
+          "match": "(@)(param|returns|pure|effect|requires|sink|taint|confidence|cost|reversible|irreversible|example|invariant|panics|see|since|deprecated)\\b",
+          "name": "storage.type.class.doc.eidos",
+          "captures": {
+            "1": { "name": "punctuation.definition.block.tag.eidos" },
+            "2": { "name": "storage.type.class.doc.eidos" }
+          }
+        }
+      ]
     },
     "strings": {
       "name": "string.quoted.double.eidos",
