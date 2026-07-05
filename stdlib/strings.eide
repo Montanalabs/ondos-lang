@@ -10,9 +10,7 @@
 ## @param s — the string
 ## @returns — true if empty
 ## @pure
-fn is_empty(s) {
-  return len(s) == 0
-}
+fn is_empty(s) { return len(s) == 0 }
 
 ## Concatenate a list of strings, separated by `sep`.
 ## @param xs — the strings to join
@@ -23,6 +21,7 @@ fn is_empty(s) {
 fn join(xs, sep) {
   if len(xs) == 0 { return "" } else { return _join_loop(xs, sep, 1, xs[0]) }
 }
+
 fn _join_loop(xs, sep, i, acc) {
   if i == len(xs) { return acc } else { return _join_loop(xs, sep, i + 1, acc + sep + xs[i]) }
 }
@@ -33,9 +32,8 @@ fn _join_loop(xs, sep, i, acc) {
 ## @returns — `s` repeated `n` times ("" if n == 0)
 ## @pure
 ## @taint flows s
-fn repeat(s, n) {
-  return _repeat_loop(s, n, "")
-}
+fn repeat(s, n) { return _repeat_loop(s, n, "") }
+
 fn _repeat_loop(s, n, acc) {
   if n == 0 { return acc } else { return _repeat_loop(s, n - 1, acc + s) }
 }

@@ -18,9 +18,8 @@
 ## @returns — a list the same length as `xs`
 ## @pure
 ## @taint flows xs — taint of `xs` reaches the result
-fn map(f, xs) {
-  return _map_loop(f, xs, 0, [])
-}
+fn map(f, xs) { return _map_loop(f, xs, 0, []) }
+
 fn _map_loop(f, xs, i, acc) {
   if i == len(xs) { return acc } else { return _map_loop(f, xs, i + 1, append(acc, f(xs[i]))) }
 }
@@ -31,14 +30,13 @@ fn _map_loop(f, xs, i, acc) {
 ## @returns — the retained elements
 ## @pure
 ## @taint flows xs
-fn filter(pred, xs) {
-  return _filter_loop(pred, xs, 0, [])
-}
+fn filter(pred, xs) { return _filter_loop(pred, xs, 0, []) }
+
 fn _filter_loop(pred, xs, i, acc) {
-  if i == len(xs) { return acc }
-  else {
-    if pred(xs[i]) { return _filter_loop(pred, xs, i + 1, append(acc, xs[i])) }
-    else { return _filter_loop(pred, xs, i + 1, acc) }
+  if i == len(xs) {
+    return acc
+  } else {
+    if pred(xs[i]) { return _filter_loop(pred, xs, i + 1, append(acc, xs[i])) } else { return _filter_loop(pred, xs, i + 1, acc) }
   }
 }
 
@@ -49,9 +47,8 @@ fn _filter_loop(pred, xs, i, acc) {
 ## @returns — the final accumulator
 ## @pure
 ## @taint flows init,xs
-fn reduce(f, init, xs) {
-  return _reduce_loop(f, init, xs, 0)
-}
+fn reduce(f, init, xs) { return _reduce_loop(f, init, xs, 0) }
+
 fn _reduce_loop(f, acc, xs, i) {
   if i == len(xs) { return acc } else { return _reduce_loop(f, f(acc, xs[i]), xs, i + 1) }
 }
@@ -63,18 +60,15 @@ fn _add(a, b) { return a + b }
 ## @returns — their sum, or 0 for an empty list
 ## @pure
 ## @taint flows xs
-fn sum(xs) {
-  return reduce(_add, 0, xs)
-}
+fn sum(xs) { return reduce(_add, 0, xs) }
 
 ## The list in reverse order.
 ## @param xs — the input list
 ## @returns — `xs` reversed
 ## @pure
 ## @taint flows xs
-fn reverse(xs) {
-  return _reverse_loop(xs, len(xs), [])
-}
+fn reverse(xs) { return _reverse_loop(xs, len(xs), []) }
+
 fn _reverse_loop(xs, i, acc) {
   if i == 0 { return acc } else { return _reverse_loop(xs, i - 1, append(acc, xs[i - 1])) }
 }
@@ -83,9 +77,8 @@ fn _reverse_loop(xs, i, acc) {
 ## @param n — the (trusted) length
 ## @returns — the ascending range
 ## @pure
-fn range(n) {
-  return _range_loop(0, n, [])
-}
+fn range(n) { return _range_loop(0, n, []) }
+
 fn _range_loop(i, n, acc) {
   if i == n { return acc } else { return _range_loop(i + 1, n, append(acc, i)) }
 }
@@ -96,12 +89,14 @@ fn _range_loop(i, n, acc) {
 ## @returns — true if found
 ## @pure
 ## @taint flows xs,x
-fn includes(xs, x) {
-  return _includes_loop(xs, x, 0)
-}
+fn includes(xs, x) { return _includes_loop(xs, x, 0) }
+
 fn _includes_loop(xs, x, i) {
-  if i == len(xs) { return false }
-  else { if xs[i] == x { return true } else { return _includes_loop(xs, x, i + 1) } }
+  if i == len(xs) {
+    return false
+  } else {
+    if xs[i] == x { return true } else { return _includes_loop(xs, x, i + 1) }
+  }
 }
 
 ## The index of the first `x` in `xs`, or -1 if absent.
@@ -109,12 +104,14 @@ fn _includes_loop(xs, x, i) {
 ## @param x — the element to look for
 ## @returns — the 0-based index, or -1
 ## @pure
-fn find_index(xs, x) {
-  return _find_loop(xs, x, 0)
-}
+fn find_index(xs, x) { return _find_loop(xs, x, 0) }
+
 fn _find_loop(xs, x, i) {
-  if i == len(xs) { return -1 }
-  else { if xs[i] == x { return i } else { return _find_loop(xs, x, i + 1) } }
+  if i == len(xs) {
+    return -1
+  } else {
+    if xs[i] == x { return i } else { return _find_loop(xs, x, i + 1) }
+  }
 }
 
 ## The first `n` elements of `xs` (or all, if `n > len(xs)`).
@@ -123,12 +120,14 @@ fn _find_loop(xs, x, i) {
 ## @returns — a prefix of `xs`
 ## @pure
 ## @taint flows xs
-fn take(xs, n) {
-  return _take_loop(xs, n, 0, [])
-}
+fn take(xs, n) { return _take_loop(xs, n, 0, []) }
+
 fn _take_loop(xs, n, i, acc) {
-  if i == n { return acc }
-  else { if i == len(xs) { return acc } else { return _take_loop(xs, n, i + 1, append(acc, xs[i])) } }
+  if i == n {
+    return acc
+  } else {
+    if i == len(xs) { return acc } else { return _take_loop(xs, n, i + 1, append(acc, xs[i])) }
+  }
 }
 
 ## All but the first `n` elements of `xs`.
@@ -137,12 +136,14 @@ fn _take_loop(xs, n, i, acc) {
 ## @returns — a suffix of `xs`
 ## @pure
 ## @taint flows xs
-fn drop(xs, n) {
-  return _drop_loop(xs, n, 0, [])
-}
+fn drop(xs, n) { return _drop_loop(xs, n, 0, []) }
+
 fn _drop_loop(xs, n, i, acc) {
-  if i == len(xs) { return acc }
-  else { if i >= n { return _drop_loop(xs, n, i + 1, append(acc, xs[i])) } else { return _drop_loop(xs, n, i + 1, acc) } }
+  if i == len(xs) {
+    return acc
+  } else {
+    if i >= n { return _drop_loop(xs, n, i + 1, append(acc, xs[i])) } else { return _drop_loop(xs, n, i + 1, acc) }
+  }
 }
 
 ## Whether `pred` holds for at least one element of `xs`.
@@ -151,12 +152,14 @@ fn _drop_loop(xs, n, i, acc) {
 ## @returns — true if any element satisfies `pred`
 ## @pure
 ## @taint flows xs
-fn any(pred, xs) {
-  return _any_loop(pred, xs, 0)
-}
+fn any(pred, xs) { return _any_loop(pred, xs, 0) }
+
 fn _any_loop(pred, xs, i) {
-  if i == len(xs) { return false }
-  else { if pred(xs[i]) { return true } else { return _any_loop(pred, xs, i + 1) } }
+  if i == len(xs) {
+    return false
+  } else {
+    if pred(xs[i]) { return true } else { return _any_loop(pred, xs, i + 1) }
+  }
 }
 
 ## Whether `pred` holds for every element of `xs`.
@@ -165,12 +168,14 @@ fn _any_loop(pred, xs, i) {
 ## @returns — true if all elements satisfy `pred` (vacuously true if empty)
 ## @pure
 ## @taint flows xs
-fn all(pred, xs) {
-  return _all_loop(pred, xs, 0)
-}
+fn all(pred, xs) { return _all_loop(pred, xs, 0) }
+
 fn _all_loop(pred, xs, i) {
-  if i == len(xs) { return true }
-  else { if pred(xs[i]) { return _all_loop(pred, xs, i + 1) } else { return false } }
+  if i == len(xs) {
+    return true
+  } else {
+    if pred(xs[i]) { return _all_loop(pred, xs, i + 1) } else { return false }
+  }
 }
 
 ## `xs` followed by every element of `ys`.
@@ -179,9 +184,8 @@ fn _all_loop(pred, xs, i) {
 ## @returns — the concatenation
 ## @pure
 ## @taint flows xs,ys
-fn concat(xs, ys) {
-  return _concat_loop(xs, ys, 0)
-}
+fn concat(xs, ys) { return _concat_loop(xs, ys, 0) }
+
 fn _concat_loop(acc, ys, i) {
   if i == len(ys) { return acc } else { return _concat_loop(append(acc, ys[i]), ys, i + 1) }
 }
@@ -192,9 +196,7 @@ fn _concat_loop(acc, ys, i) {
 ## @pure
 ## @panics if `xs` is empty (index out of range)
 ## @taint flows xs
-fn first(xs) {
-  return xs[0]
-}
+fn first(xs) { return xs[0] }
 
 ## The last element of a non-empty list.
 ## @param xs — a non-empty list
@@ -202,9 +204,7 @@ fn first(xs) {
 ## @pure
 ## @panics if `xs` is empty (index out of range)
 ## @taint flows xs
-fn last(xs) {
-  return xs[len(xs) - 1]
-}
+fn last(xs) { return xs[len(xs) - 1] }
 
 fn _mul(a, b) { return a * b }
 
@@ -213,6 +213,4 @@ fn _mul(a, b) { return a * b }
 ## @returns — their product, or 1 for an empty list
 ## @pure
 ## @taint flows xs
-fn product(xs) {
-  return reduce(_mul, 1, xs)
-}
+fn product(xs) { return reduce(_mul, 1, xs) }

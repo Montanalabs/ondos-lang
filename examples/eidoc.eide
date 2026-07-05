@@ -24,7 +24,9 @@ fn strip_marker(line) {
   let rest = substring(t, 2, len(t))
   if len(rest) > 0 {
     if substring(rest, 0, 1) == " " { return substring(rest, 1, len(rest)) } else { return rest }
-  } else { return "" }
+  } else {
+    return ""
+  }
 }
 
 ## The signature of a `fn`/`type` line, without its trailing body brace.
@@ -39,8 +41,11 @@ fn sig_of(t) {
 ## Is a trimmed line the start of a documentable item (`fn`/`type`)?
 ## @pure
 fn is_item(t) {
-  if starts_with(t, "fn ") { return true }
-  else { if starts_with(t, "type ") { return true } else { return false } }
+  if starts_with(t, "fn ") {
+    return true
+  } else {
+    if starts_with(t, "type ") { return true } else { return false }
+  }
 }
 
 ## Render one doc line to Markdown: a `@tag …` line becomes a bold bullet.
@@ -50,9 +55,10 @@ fn is_item(t) {
 fn render_line(line) {
   if starts_with(line, "@") {
     let sp = index_of(line, " ")
-    if sp > 0 { return "- **" + substring(line, 0, sp) + "** " + substring(line, sp + 1, len(line)) + "\n" }
-    else { return "- **" + line + "**\n" }
-  } else { return line + "\n" }
+    if sp > 0 { return "- **" + substring(line, 0, sp) + "** " + substring(line, sp + 1, len(line)) + "\n" } else { return "- **" + line + "**\n" }
+  } else {
+    return line + "\n"
+  }
 }
 
 ## Render a list of stripped doc lines to Markdown.
@@ -60,8 +66,7 @@ fn render_line(line) {
 ## @returns — the rendered Markdown
 ## @pure
 fn render_doc(lines, i, acc) {
-  if i >= len(lines) { return acc }
-  else { return render_doc(lines, i + 1, acc + render_line(lines[i])) }
+  if i >= len(lines) { return acc } else { return render_doc(lines, i + 1, acc + render_line(lines[i])) }
 }
 
 ## Extraction state: the pending doc block, the module-doc lines, and the output.
@@ -73,8 +78,9 @@ type St = St(pending, modlines, out)
 ## @returns — the final state
 ## @pure
 fn walk(lines, i, st) {
-  if i >= len(lines) { return st }
-  else {
+  if i >= len(lines) {
+    return st
+  } else {
     match st {
       St(pending, modlines, out) => {
         let line = lines[i]
@@ -89,8 +95,12 @@ fn walk(lines, i, st) {
               if len(pending) > 0 {
                 let item = "\n### `" + sig_of(t) + "`\n\n" + render_doc(pending, 0, "")
                 return walk(lines, i + 1, St([], modlines, out + item))
-              } else { return walk(lines, i + 1, St([], modlines, out)) }
-            } else { return walk(lines, i + 1, St([], modlines, out)) }
+              } else {
+                return walk(lines, i + 1, St([], modlines, out))
+              }
+            } else {
+              return walk(lines, i + 1, St([], modlines, out))
+            }
           }
         }
       }

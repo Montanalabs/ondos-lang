@@ -23,9 +23,8 @@ fn cube(x) { return x * x * x }
 ## @param exp — a non-negative exponent
 ## @returns — `base ** exp` (1 when `exp == 0`)
 ## @pure
-fn pow(base, exp) {
-  return _pow_loop(base, exp, 1)
-}
+fn pow(base, exp) { return _pow_loop(base, exp, 1) }
+
 fn _pow_loop(base, exp, acc) {
   if exp == 0 { return acc } else { return _pow_loop(base, exp - 1, acc * base) }
 }
@@ -65,9 +64,8 @@ fn is_odd(n) { return mod(n, 2) == 1 }
 ## @pure
 ## @panics if `xs` is empty
 ## @taint flows xs
-fn max_of(xs) {
-  return _max_loop(xs, 1, xs[0])
-}
+fn max_of(xs) { return _max_loop(xs, 1, xs[0]) }
+
 fn _max_loop(xs, i, best) {
   if i == len(xs) { return best } else { return _max_loop(xs, i + 1, max(best, xs[i])) }
 }
@@ -78,9 +76,8 @@ fn _max_loop(xs, i, best) {
 ## @pure
 ## @panics if `xs` is empty
 ## @taint flows xs
-fn min_of(xs) {
-  return _min_loop(xs, 1, xs[0])
-}
+fn min_of(xs) { return _min_loop(xs, 1, xs[0]) }
+
 fn _min_loop(xs, i, best) {
   if i == len(xs) { return best } else { return _min_loop(xs, i + 1, min(best, xs[i])) }
 }

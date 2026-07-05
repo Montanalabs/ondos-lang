@@ -21,41 +21,41 @@ import eidos_ast
 ## @pure
 ## @taint flows s
 fn lex_lines(s) { return ll(s, 0, 1, []) }
+
 fn ll(s, i, line, toks) {
-  if i == len(s) { return toks }
-  else {
+  if i == len(s) {
+    return toks
+  } else {
     let c = char_at(s, i)
-    if c == "\n" { return ll(s, i + 1, line + 1, toks) }
-    else {
-    if is_space(c) { return ll(s, i + 1, line, toks) }
-    else {
-    if c == "#" { return ll(s, scan_while(s, i, is_not_newline), line, toks) }
-    else {
-    if c == "\"" {
-      match scan_string(s, i + 1, "") {
-        PR(str, e) => { return ll(s, e, line, append(toks, {kind: "STR", value: str, line: line})) }
-      }
+    if c == "\n" {
+      return ll(s, i + 1, line + 1, toks)
     } else {
-      if is_alpha(c) {
-        let e = scan_while(s, i, is_alnum)
-        return ll(s, e, line, append(toks, {kind: "IDENT", value: substring(s, i, e), line: line}))
+      if is_space(c) {
+        return ll(s, i + 1, line, toks)
       } else {
-        if is_digit(c) {
-          let e = scan_while(s, i, is_digit)
-          return ll(s, e, line, append(toks, {kind: "INT", value: substring(s, i, e), line: line}))
+        if c == "#" {
+          return ll(s, scan_while(s, i, is_not_newline), line, toks)
         } else {
-          let c2 = char_at(s, i + 1)
-          if ((c == "=" or c == "<" or c == ">" or c == "!") and c2 == "=")
-              or (c == "=" and c2 == ">") {
-            return ll(s, i + 2, line, append(toks, {kind: "PUNCT", value: c + c2, line: line}))
+          if c == "\"" {
+            match scan_string(s, i + 1, "") {
+              PR(str, e) => { return ll(s, e, line, append(toks, { kind : "STR", value : str, line : line })) }
+            }
           } else {
-            return ll(s, i + 1, line, append(toks, {kind: "PUNCT", value: c, line: line}))
+            if is_alpha(c) {
+              let e = scan_while(s, i, is_alnum)
+              return ll(s, e, line, append(toks, { kind : "IDENT", value : substring(s, i, e), line : line }))
+            } else {
+              if is_digit(c) {
+                let e = scan_while(s, i, is_digit)
+                return ll(s, e, line, append(toks, { kind : "INT", value : substring(s, i, e), line : line }))
+              } else {
+                let c2 = char_at(s, i + 1)
+                if ((c == "=" or c == "<" or c == ">" or c == "!") and c2 == "=") or (c == "=" and c2 == ">") { return ll(s, i + 2, line, append(toks, { kind : "PUNCT", value : c + c2, line : line })) } else { return ll(s, i + 1, line, append(toks, { kind : "PUNCT", value : c, line : line })) }
+              }
+            }
           }
         }
       }
-    }
-    }
-    }
     }
   }
 }
@@ -64,12 +64,15 @@ fn ll(s, i, line, toks) {
 # Eidos has no `else if`: it desyncs the recursive-descent parser into an
 # exponential backtrack, so we catch it BEFORE parsing (and report the line).
 fn scan_else_if(toks, i, acc) {
-  if i + 1 >= len(toks) { return acc }
-  else {
+  if i + 1 >= len(toks) {
+    return acc
+  } else {
     if toks[i].value == "else" and toks[i + 1].value == "if" {
       let msg = "L" + int_to_str(toks[i + 1].line) + ": else-if is not supported — write `else { if ... }`"
       return scan_else_if(toks, i + 1, append(acc, msg))
-    } else { return scan_else_if(toks, i + 1, acc) }
+    } else {
+      return scan_else_if(toks, i + 1, acc)
+    }
   }
 }
 
@@ -103,22 +106,24 @@ fn refs(nd) {
     _ => { return [] }
   }
 }
+
 fn refs_list(xs) { return refs_list_go(xs, 0, []) }
+
 fn refs_list_go(xs, i, acc) {
-  if i >= len(xs) { return acc }
-  else { return refs_list_go(xs, i + 1, concat(acc, refs(xs[i]))) }
+  if i >= len(xs) { return acc } else { return refs_list_go(xs, i + 1, concat(acc, refs(xs[i]))) }
 }
+
 fn arm_refs(arms, i) {
-  if i >= len(arms) { return [] }
-  else { return concat(refs_list(arms[i].body), arm_refs(arms, i + 1)) }
+  if i >= len(arms) { return [] } else { return concat(refs_list(arms[i].body), arm_refs(arms, i + 1)) }
 }
 
 # --- AST pass: names BOUND by `let` (through blocks, not into nested fns) ------
 fn nested_lets(ss) { return nlets(ss, 0, []) }
+
 fn nlets(ss, i, acc) {
-  if i >= len(ss) { return acc }
-  else { return nlets(ss, i + 1, concat(acc, lets_in(ss[i]))) }
+  if i >= len(ss) { return acc } else { return nlets(ss, i + 1, concat(acc, lets_in(ss[i]))) }
 }
+
 fn lets_in(nd) {
   match nd {
     Let(nm, e) => { return [nm] }
@@ -132,14 +137,16 @@ fn lets_in(nd) {
     _ => { return [] }
   }
 }
+
 fn match_lets(arms, i) {
-  if i >= len(arms) { return [] }
-  else { return concat(nested_lets(arms[i].body), match_lets(arms, i + 1)) }
+  if i >= len(arms) { return [] } else { return concat(nested_lets(arms[i].body), match_lets(arms, i + 1)) }
 }
+
 # `let`s bound directly at a scope's top level (for the top-level program scope).
 fn direct_lets(ss, i, acc) {
-  if i >= len(ss) { return acc }
-  else {
+  if i >= len(ss) {
+    return acc
+  } else {
     match ss[i] {
       Let(nm, e) => { return direct_lets(ss, i + 1, append(acc, nm)) }
       _ => { return direct_lets(ss, i + 1, acc) }
@@ -151,21 +158,31 @@ fn direct_lets(ss, i, acc) {
 fn has_unreachable(ss) {
   if ret_before_last(ss, 0) { return true } else { return any_block_unreach(ss, 0) }
 }
+
 fn ret_before_last(ss, i) {
-  if i + 1 >= len(ss) { return false }
-  else {
-    match ss[i] { Ret(e) => { return true } _ => { return ret_before_last(ss, i + 1) } }
+  if i + 1 >= len(ss) {
+    return false
+  } else {
+    match ss[i] {
+      Ret(e) => { return true }
+      _ => { return ret_before_last(ss, i + 1) }
+    }
   }
 }
+
 fn any_block_unreach(ss, i) {
-  if i >= len(ss) { return false }
-  else {
+  if i >= len(ss) {
+    return false
+  } else {
     if block_unreach(ss[i]) { return true } else { return any_block_unreach(ss, i + 1) }
   }
 }
+
 fn block_unreach(nd) {
   match nd {
-    If(c, tb, eb) => { if has_unreachable(tb) { return true } else { return has_unreachable(eb) } }
+    If(c, tb, eb) => {
+      if has_unreachable(tb) { return true } else { return has_unreachable(eb) }
+    }
     While(c, wb) => { return has_unreachable(wb) }
     Quar(bd) => { return has_unreachable(bd) }
     Priv(bd) => { return has_unreachable(bd) }
@@ -176,9 +193,11 @@ fn block_unreach(nd) {
     _ => { return false }
   }
 }
+
 fn match_unreach(arms, i) {
-  if i >= len(arms) { return false }
-  else {
+  if i >= len(arms) {
+    return false
+  } else {
     if has_unreachable(arms[i].body) { return true } else { return match_unreach(arms, i + 1) }
   }
 }
@@ -186,32 +205,37 @@ fn match_unreach(arms, i) {
 # --- diagnostics --------------------------------------------------------------
 # Report each name in `names` that never appears in `used`.
 fn unused_diags(ctx, kind, names, used, i, acc) {
-  if i >= len(names) { return acc }
-  else {
-    if includes(used, names[i]) { return unused_diags(ctx, kind, names, used, i + 1, acc) }
-    else {
+  if i >= len(names) {
+    return acc
+  } else {
+    if includes(used, names[i]) {
+      return unused_diags(ctx, kind, names, used, i + 1, acc)
+    } else {
       let m = ctx + ": unused " + kind + " `" + names[i] + "`"
       return unused_diags(ctx, kind, names, used, i + 1, append(acc, m))
     }
   }
 }
+
 fn lint_fn(name, ps, body) {
   let ctx = "fn " + name
   let used = refs_list(body)
   let d1 = unused_diags(ctx, "parameter", ps, used, 0, [])
   let d2 = unused_diags(ctx, "binding", nested_lets(body), used, 0, d1)
-  if has_unreachable(body) { return append(d2, ctx + ": unreachable code after `return`") }
-  else { return d2 }
+  if has_unreachable(body) { return append(d2, ctx + ": unreachable code after `return`") } else { return d2 }
 }
+
 fn lint_fns(ss, i, acc) {
-  if i >= len(ss) { return acc }
-  else {
+  if i >= len(ss) {
+    return acc
+  } else {
     match ss[i] {
       FnDef(name, ps, body) => { return lint_fns(ss, i + 1, concat(acc, lint_fn(name, ps, body))) }
       _ => { return lint_fns(ss, i + 1, acc) }
     }
   }
 }
+
 ## Lint a parsed program: unused fn parameters + bindings, unreachable code, and
 ## unused top-level bindings. Returns a list of diagnostic strings (empty = clean).
 ## @param prog — the `Prog` AST
@@ -236,6 +260,5 @@ let src = loadSource("input.eide")
 let toks = lex_lines(src)
 let eif = scan_else_if(toks, 0, [])
 privileged {
-  if len(eif) > 0 { emit(join(eif, "\n")) }
-  else { emit(join(lint_program(parse_program(toks)), "\n")) }
+  if len(eif) > 0 { emit(join(eif, "\n")) } else { emit(join(lint_program(parse_program(toks)), "\n")) }
 }

@@ -18,6 +18,7 @@ import eidos_ast
 
 # --- comment-aware lexer: code tokens {kind,value,line} + comments {text,line,own} ---
 fn fmt_lex(s) { return fl(s, 0, 1, true, [], []) }
+
 fn fl(s, i, line, atStart, toks, cms) {
   if i == len(s) {
     return { toks : toks, cms : cms }
@@ -68,6 +69,7 @@ fn rstrip(s) {
     if last == " " or last == "\t" or last == "\n" { return rstrip(substring(s, 0, n - 1)) } else { return s }
   }
 }
+
 fn fline(toks, i) {
   if i >= len(toks) {
     return 0
@@ -75,6 +77,7 @@ fn fline(toks, i) {
     if i < 0 { return 0 } else { return toks[i].line }
   }
 }
+
 fn ind(n) { return repeat("  ", n) }
 
 # --- layout tree ---------------------------------------------------------------
@@ -97,6 +100,7 @@ fn fseq(toks, i, acc) {
     }
   }
 }
+
 fn fstmt(toks, i) {
   let k = tok_val(toks, i)
   if k == "fn" {
@@ -129,20 +133,24 @@ fn fstmt(toks, i) {
     }
   }
 }
+
 fn fstmt_leaf(toks, i) {
   match parse_stmt(toks, i) {
     PR(nd, ps) => { return PR(Leaf(i, ps), ps) }
   }
 }
+
 fn scan_to(toks, i, v) {
   if tok_val(toks, i) == v { return i } else { return scan_to(toks, i + 1, v) }
 }
+
 fn fstmt_fn(toks, i) {
   let b = scan_to(toks, i, "{")
   match fseq(toks, b + 1, []) {
     PR(body, q) => { return PR(Fn(i, b, body, q), q + 1) }
   }
 }
+
 fn fstmt_while(toks, i) {
   match parse_expr(toks, i + 1) {
     PR(c, p) => {
@@ -152,6 +160,7 @@ fn fstmt_while(toks, i) {
     }
   }
 }
+
 fn fstmt_if(toks, i) {
   match parse_expr(toks, i + 1) {
     PR(c, p) => {
@@ -169,17 +178,20 @@ fn fstmt_if(toks, i) {
     }
   }
 }
+
 fn fstmt_block(toks, i, kw) {
   match fseq(toks, i + 2, []) {
     PR(body, q) => { return PR(Block(i, kw, body, q), q + 1) }
   }
 }
+
 fn fstmt_using(toks, i) {
   let b = scan_to(toks, i, "{")
   match fseq(toks, b + 1, []) {
     PR(body, q) => { return PR(Using(i, b, body, q), q + 1) }
   }
 }
+
 fn fstmt_match(toks, i) {
   match parse_expr(toks, i + 1) {
     PR(sc, p) => {
@@ -189,6 +201,7 @@ fn fstmt_match(toks, i) {
     }
   }
 }
+
 fn farms(toks, i, acc) {
   if tok_val(toks, i) == "}" {
     return PR(acc, i)
@@ -204,10 +217,13 @@ fn farms(toks, i, acc) {
 fn sp(toks, a, b) {
   if a >= b { return "" } else { return tok_val(toks, a) + sp_rest(toks, a, b, a + 1) }
 }
+
 fn sp_rest(toks, a, b, i) {
   if i >= b { return "" } else { return sep(toks, a, i) + tok_val(toks, i) + sp_rest(toks, a, b, i + 1) }
 }
+
 fn is_kw(v) { return v == "let" or v == "fn" or v == "type" or v == "import" or v == "return" or v == "match" or v == "if" or v == "else" or v == "while" or v == "and" or v == "or" or v == "not" or v == "grant" or v == "budget" or v == "allow" or v == "using" or v == "quarantined" or v == "privileged" or v == "commit" or v == "confidence" or v == "cost" or v == "input" or v == "trusted" or v == "irreversible" or v == "reversible" or v == "true" or v == "false" or v == "fetch" or v == "extract" }
+
 fn is_callable(toks, k) {
   let v = tok_val(toks, k)
   if v == ")" or v == "]" or v == ">" {
@@ -220,10 +236,13 @@ fn is_callable(toks, k) {
     }
   }
 }
+
 fn is_op(v) { return v == "+" or v == "-" or v == "*" or v == "/" or v == "=" or v == "==" or v == "!=" or v == "<" or v == ">" or v == "<=" or v == ">=" or v == "=>" or v == "and" or v == "or" or v == "not" or v == "(" or v == "[" or v == "," or v == "return" or v == "if" or v == "while" }
+
 fn is_unary(toks, a, k) {
   if k == a { return true } else { return is_op(tok_val(toks, k - 1)) }
 }
+
 fn sep(toks, a, i) {
   let p = tok_val(toks, i - 1)
   let c = tok_val(toks, i)
@@ -266,7 +285,9 @@ fn blank_str(prevCl, line) {
     return ""
   }
 }
+
 fn lead_comments(cms, lo, hi, indent) { return lc(cms, 0, lo, hi, indent, 0) }
+
 fn lc(cms, k, lo, hi, indent, prevCl) {
   if k >= len(cms) {
     return ""
@@ -275,7 +296,9 @@ fn lc(cms, k, lo, hi, indent, prevCl) {
     if cm.own and cm.line > lo and cm.line < hi { return blank_str(prevCl, cm.line) + ind(indent) + cm.text + "\n" + lc(cms, k + 1, lo, hi, indent, cm.line) } else { return lc(cms, k + 1, lo, hi, indent, prevCl) }
   }
 }
+
 fn trail_comment(cms, eline) { return tc(cms, 0, eline) }
+
 fn tc(cms, k, eline) {
   if k >= len(cms) {
     return ""
@@ -288,7 +311,9 @@ fn tc(cms, k, eline) {
     }
   }
 }
+
 fn first_block_line(cms, lo, hi) { return fbl(cms, 0, lo, hi, hi) }
+
 fn fbl(cms, k, lo, hi, best) {
   if k >= len(cms) {
     return best
@@ -297,7 +322,9 @@ fn fbl(cms, k, lo, hi, best) {
     if cm.own and cm.line > lo and cm.line < hi and cm.line < best { return fbl(cms, k + 1, lo, hi, cm.line) } else { return fbl(cms, k + 1, lo, hi, best) }
   }
 }
+
 fn has_comment_in(cms, lo, hi) { return hci(cms, 0, lo, hi) }
+
 fn hci(cms, k, lo, hi) {
   if k >= len(cms) {
     return false
@@ -313,15 +340,18 @@ fn is_leaf(n) {
     _ => { return false }
   }
 }
+
 fn is_fn(n) {
   match n {
     Fn(a, b, body, cl) => { return true }
     _ => { return false }
   }
 }
+
 fn last_e(body, headLine) {
   if len(body) == 0 { return headLine } else { return body[len(body) - 1].e }
 }
+
 fn inlineable(toks, cms, body, headLine) {
   if len(body) == 1 {
     if is_leaf(body[0].n) {
@@ -333,9 +363,11 @@ fn inlineable(toks, cms, body, headLine) {
     return false
   }
 }
+
 fn p_block(toks, cms, body, indent, headLine, closeLine) {
   if inlineable(toks, cms, body, headLine) { return " { " + p_lay(toks, cms, body[0].n, indent) + " }" } else { return " {\n" + p_seq(toks, cms, body, 0, indent + 1, headLine) + lead_comments(cms, last_e(body, headLine), closeLine, indent + 1) + ind(indent) + "}" }
 }
+
 fn p_if(toks, cms, a, b, tb, he, eb, eob, tcl, ecl, indent) {
   let hl = fline(toks, a)
   let inlT = inlineable(toks, cms, tb, hl)
@@ -352,10 +384,13 @@ fn p_if(toks, cms, a, b, tb, he, eb, eob, tcl, ecl, indent) {
     }
   }
 }
+
 fn elseInl(toks, cms, he, eb, eob) {
   if he == "0" { return true } else { return inlineable(toks, cms, eb, fline(toks, eob)) }
 }
+
 fn p_arms(toks, cms, arms, indent, headLine) { return " {\n" + p_arms_seq(toks, cms, arms, 0, indent + 1, headLine) + ind(indent) + "}" }
+
 fn p_arms_seq(toks, cms, arms, k, indent, prevE) {
   if k >= len(arms) {
     return ""
@@ -366,6 +401,7 @@ fn p_arms_seq(toks, cms, arms, k, indent, prevE) {
     return blank_str2(prevE, first_block_line(cms, prevE, al)) + lead_comments(cms, prevE, al, indent) + armstr + "\n" + p_arms_seq(toks, cms, arms, k + 1, indent, fline(toks, arm.cl))
   }
 }
+
 fn p_lay(toks, cms, node, indent) {
   match node {
     Leaf(a, b) => { return sp(toks, a, b) }
@@ -378,6 +414,7 @@ fn p_lay(toks, cms, node, indent) {
     _ => { return "" }
   }
 }
+
 fn blank_str2(prevE, firstL) {
   if prevE == 0 {
     return ""
@@ -385,16 +422,14 @@ fn blank_str2(prevE, firstL) {
     if firstL - prevE >= 2 { return "\n" } else { return "" }
   }
 }
+
 # Blank-line policy: at the top level, always put exactly one blank line around a
 # `fn` definition (so functions are consistently separated regardless of how the
 # source spaced them). Elsewhere, preserve the source's own blank lines.
 fn blank_before_item(toks, cms, recs, i, indent, prevE) {
-  if indent == 0 and i > 0 and (is_fn(recs[i].n) or is_fn(recs[i - 1].n)) {
-    return "\n"
-  } else {
-    return blank_str2(prevE, first_block_line(cms, prevE, recs[i].s))
-  }
+  if indent == 0 and i > 0 and (is_fn(recs[i].n) or is_fn(recs[i - 1].n)) { return "\n" } else { return blank_str2(prevE, first_block_line(cms, prevE, recs[i].s)) }
 }
+
 fn p_seq(toks, cms, recs, i, indent, prevE) {
   if i >= len(recs) {
     return ""
@@ -417,6 +452,7 @@ fn format_source(src) {
     }
   }
 }
+
 # Cheap O(n) equivalence guards. The formatter only re-spaces preserved tokens, so
 # a correct format has the SAME code-token sequence and the SAME comments as the
 # input; either mismatch means a recognizer bug, and we fall back to the original.
@@ -431,6 +467,7 @@ fn toks_equal(a, b, i) {
     }
   }
 }
+
 fn cms_equal(a, b, i) {
   if i >= len(a) {
     return i >= len(b)
