@@ -1,19 +1,19 @@
-#! The compiler driver: reads a program from `loadSource("input.ei")`, resolves its
+#! The compiler driver: reads a program from `loadSource("input.eide")`, resolves its
 #! `import`s, and emits the C translation (via `codegen_c`). Compiled to `eidosc`.
 #! @requires loadSource — reads the input program + its modules
 #! @effect io — emits the generated C
 
-# compiler_c.ei — the native-backend driver: reads a program as trusted source
+# compiler_c.eide — the native-backend driver: reads a program as trusted source
 # and emits its C translation (against native-codegen/runtime/eidos_rt.h). Compiled
 # to a native binary (`eidosc`), it turns any Eidos program into standalone C:
 #
-#   EIDOS_INPUT=app.ei EIDOS_RAW_EMIT=1 eidosc > app.c
+#   EIDOS_INPUT=app.eide EIDOS_RAW_EMIT=1 eidosc > app.c
 #   cc -pthread -I native-codegen/runtime app.c -o app && ./app
 import codegen_c
 
 grant loadSource trusted
 grant emit
 
-let src = loadSource("input.ei")
+let src = loadSource("input.eide")
 let c = compile_c(src)
 privileged { emit(c) }

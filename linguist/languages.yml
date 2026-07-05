@@ -2,13 +2,13 @@
 # sorts between "Edje Data Collection" and "Elixir"). Assign language_id with
 # `script/set-language-ids -f` in the linguist checkout (do not hand-pick it).
 #
-# `.ei` is unclaimed by Linguist, so no disambiguation is required — the extension
+# `.eide` is unclaimed by Linguist, so no disambiguation is required — the extension
 # maps cleanly to Eidos. (`.eidos` is kept as a long-form alias.)
 Eidos:
   type: programming
   color: "#7B3FE4"
   extensions:
-    - ".ei"
+    - ".eide"
     - ".eidos"
   tm_scope: source.eidos
   ace_mode: text

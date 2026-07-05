@@ -1,7 +1,7 @@
 # Eidos packages (Phase 4)
 
 Eidos has its own package manager, **`eidos-pkg`** — and, on brand, it is itself an
-Eidos program compiled to a native binary (`examples/pkg.ei` → `eidos-pkg`), so it
+Eidos program compiled to a native binary (`examples/pkg.eide` → `eidos-pkg`), so it
 runs with no Rust VM and no Python. It supports **path** and **versioned/registry**
 dependencies with **transitive resolution**, caret version selection, and conflict
 detection — the resolver and semver logic are all written in Eidos.
@@ -18,17 +18,17 @@ dep fastjson git <url> <rev>         # git dep: clone <url>, checkout <rev>
 ```
 
 - `package <name> <version>` — this project.
-- `dep <name> path <dir>` — a **path dependency**: every `*.ei` file in `<dir>`.
+- `dep <name> path <dir>` — a **path dependency**: every `*.eide` file in `<dir>`.
 - `dep <name> <X.Y.Z>` — a **registry dependency**, caret-resolved: the highest
   available version with the same major that is `>= X.Y.Z`.
 - `dep <name> git <url> <rev>` — a **git dependency**: `git clone <url>` and
-  `checkout <rev>`, then install its `*.ei` files (via the `runCmd` effect).
+  `checkout <rev>`, then install its `*.eide` files (via the `runCmd` effect).
 
 ## Commands
 
 ```
 eidos-pkg            # (= install) resolve + install deps into eidos_modules/ + eidos.lock
-eidos-pkg publish    # copy this package's *.ei + manifest into $EIDOS_REGISTRY/<name>/<version>/
+eidos-pkg publish    # copy this package's *.eide + manifest into $EIDOS_REGISTRY/<name>/<version>/
 ```
 
 ## Registry (local **or** hosted over HTTP)
@@ -38,7 +38,7 @@ eidos-pkg publish    # copy this package's *.ei + manifest into $EIDOS_REGISTRY/
 
 ```
 <registry>/<name>/index             # newline-separated available versions
-<registry>/<name>/<version>.tar.gz  # a tarball of that version's *.ei + eidos.pkg
+<registry>/<name>/<version>.tar.gz  # a tarball of that version's *.eide + eidos.pkg
 <registry>/<name>/<version>/…        # (local only) the same files, unpacked
 ```
 
@@ -58,13 +58,13 @@ that too — and does not write a partial lockfile as success.
 
 ```
 native-codegen/eidos-pkg              # install deps -> eidos_modules/ + eidos.lock
-native-codegen/check   app.ei         # prove injection-safe (native checker)
-native-codegen/eidosc  app.ei -o app  # compile to native (auto-resolves eidos_modules/)
+native-codegen/check   app.eide         # prove injection-safe (native checker)
+native-codegen/eidosc  app.eide -o app  # compile to native (auto-resolves eidos_modules/)
 ./app                                 # run
 ```
 
 - **`eidos_modules/`** — the installed dependency modules (like `node_modules`).
-  `import mathx` in your program resolves to `eidos_modules/mathx.ei`.
+  `import mathx` in your program resolves to `eidos_modules/mathx.eide`.
 - **`eidos.lock`** — the resolved set, regenerated on install:
 
   ```

@@ -2532,7 +2532,7 @@ Value f_compile_c(const Value *argv) {
   return ei_unit();
 }
 static void _ei_top(void) {
-  Value v_src = ei_loadSource(ei_str("input.ei"));
+  Value v_src = ei_loadSource(ei_str("input.eide"));
   Value v_c = f_compile_c((const Value[]){v_src});
   { Value _args[] = { v_c };
     ei_effect("emit", 1, _args); }

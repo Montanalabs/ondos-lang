@@ -1,10 +1,10 @@
 # Getting Eidos recognized by GitHub (Linguist)
 
 GitHub detects languages with [github/linguist](https://github.com/github/linguist).
-It has no "Eidos" entry, and the `.ei` extension is currently **unclaimed** by any
+It has no "Eidos" entry, and the `.eide` extension is currently **unclaimed** by any
 language, so today Eidos source is simply *uncounted* (the language bar shows the
 repo's C and Shell). This directory is a **ready-to-submit** package that adds Eidos
-to Linguist. Because `.ei` collides with nothing, no content heuristic is required —
+to Linguist. Because `.eide` collides with nothing, no content heuristic is required —
 the extension maps straight to Eidos.
 
 > **Adoption caveat.** Linguist only accepts a language that is *already in use* —
@@ -15,7 +15,7 @@ the extension maps straight to Eidos.
 ## What to submit (a PR to github/linguist)
 
 1. **`lib/linguist/languages.yml`** — add the block in [`languages.yml`](languages.yml)
-   (entries are alphabetical). It claims `.ei` (primary) and `.eidos` (long-form
+   (entries are alphabetical). It claims `.eide` (primary) and `.eidos` (long-form
    alias). `language_id` must be unique; run `script/set-language-ids -f` in the
    linguist checkout to assign one.
 2. **`samples/Eidos/`** — copy the files in [`samples/`](samples) into
@@ -34,11 +34,11 @@ bundle exec rake test                      # sample + classifier tests
 bundle exec bin/github-linguist path/to/eidos-lang   # should report Eidos
 ```
 
-## Why `.ei` and not `.do`
+## Why `.eide` and not `.do`
 
 Eidos originally used `.do`, which Linguist maps to **Stata**, so GitHub mislabeled
 the repo as Stata. Rather than rely on a content heuristic to disambiguate every
-`.do` file from Stata do-files, the toolchain moved to `.ei` — unclaimed upstream,
+`.do` file from Stata do-files, the toolchain moved to `.eide` — unclaimed upstream,
 so there is no wrong language to fall back to and no heuristic to maintain. The
-trade is that until this submission lands, `.ei` files are uncounted rather than
+trade is that until this submission lands, `.eide` files are uncounted rather than
 mislabeled.

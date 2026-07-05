@@ -1,4 +1,4 @@
-/* Hand-translation of examples/compute.ei — Phase-0 proof that an Eidos program
+/* Hand-translation of examples/compute.eide — Phase-0 proof that an Eidos program
  * compiles to a standalone native executable (no Rust VM, no Python) with a trace
  * byte-identical to `eidos run`. The Eidos->C generator will emit exactly this.
  *

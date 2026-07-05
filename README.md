@@ -8,13 +8,13 @@ It's a hard, structural rejection at compile time — never a heuristic.
 
 ## Self-hosted and native
 
-Eidos is **self-hosted**: its lexer, parser, injection-safety checker, compiler, and package manager are all written **in Eidos** (`examples/*.ei`). The compiler emits **C**, so an Eidos program becomes a standalone native executable. The whole toolchain builds with a **C compiler alone** — no other language runtime.
+Eidos is **self-hosted**: its lexer, parser, injection-safety checker, compiler, and package manager are all written **in Eidos** (`examples/*.eide`). The compiler emits **C**, so an Eidos program becomes a standalone native executable. The whole toolchain builds with a **C compiler alone** — no other language runtime.
 
 ```bash
 native-codegen/bootstrap.sh                    # build the toolchain with cc
 
-native-codegen/check   app.ei                  # prove injection-safe -> SAFE / UNSAFE
-native-codegen/eidosc  app.ei -o app           # compile to a native executable
+native-codegen/check   app.eide                  # prove injection-safe -> SAFE / UNSAFE
+native-codegen/eidosc  app.eide -o app           # compile to a native executable
 ./app                                          # run
 native-codegen/eidos-pkg [install|publish]     # dependency manager
 ```

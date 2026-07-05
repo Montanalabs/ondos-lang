@@ -1,16 +1,16 @@
 #!/usr/bin/env bash
-# eidosc <file.ei> [-o out] — compile an Eidos program to a native executable
+# eidosc <file.eide> [-o out] — compile an Eidos program to a native executable
 # using ONLY the native `eidosc` compiler and `cc` (no Rust VM, no Python).
 #
 # Safety note: this is the CODEGEN step. Prove the program safe first with
-# `eidos check <file.ei>` (the checker gates codegen, exactly as on the VM path).
+# `eidos check <file.eide>` (the checker gates codegen, exactly as on the VM path).
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 EIDOSC="$ROOT/native-codegen/build/eidosc"
 RT="$ROOT/native-codegen/runtime"
 [ -x "$EIDOSC" ] || { echo "eidosc: run native-codegen/bootstrap.sh first" >&2; exit 1; }
 
-in="${1:-}"; [ -n "$in" ] || { echo "usage: eidosc <file.ei> [-o out]" >&2; exit 2; }
+in="${1:-}"; [ -n "$in" ] || { echo "usage: eidosc <file.eide> [-o out]" >&2; exit 2; }
 out="a.out"; [ "${2:-}" = "-o" ] && out="${3:?-o needs a path}"
 
 tmp="$(mktemp).c"; trap 'rm -f "$tmp"' EXIT

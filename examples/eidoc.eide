@@ -98,7 +98,7 @@ fn walk(lines, i, st) {
   }
 }
 
-let src = loadSource("input.ei")
+let src = loadSource("input.eide")
 match walk(split(src, "\n"), 0, St([], [], "")) {
   St(pending, modlines, out) => {
     privileged { emit(render_doc(modlines, 0, "") + out) }

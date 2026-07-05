@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# eidoc <file.ei> — extract eidoc documentation comments to Markdown (stdout).
-# The generator (examples/eidoc.ei) is compiled to a native binary; cc only.
+# eidoc <file.eide> — extract eidoc documentation comments to Markdown (stdout).
+# The generator (examples/eidoc.eide) is compiled to a native binary; cc only.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 BIN="$ROOT/native-codegen/build/eidoc"
 [ -x "$BIN" ] || { echo "eidoc: run native-codegen/bootstrap.sh first" >&2; exit 1; }
-in="${1:-}"; [ -n "$in" ] || { echo "usage: eidoc <file.ei>" >&2; exit 2; }
+in="${1:-}"; [ -n "$in" ] || { echo "usage: eidoc <file.eide>" >&2; exit 2; }
 EIDOS_INPUT="$in" EIDOS_RAW_EMIT=1 "$BIN"

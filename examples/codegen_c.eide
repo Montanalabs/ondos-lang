@@ -2,7 +2,7 @@
 #! shim (native-codegen/runtime/eidos_rt.h), plus module-import resolution.
 #! @pure
 
-# codegen_c.ei — the NATIVE (C) back-end of the self-hosted Eidos compiler, in
+# codegen_c.eide — the NATIVE (C) back-end of the self-hosted Eidos compiler, in
 # Eidos. Walks the eidos_ast AST and emits a C program (against the runtime shim
 # native-codegen/runtime/eidos_rt.h) instead of bytecode — the rung that lets an
 # Eidos program become a standalone native executable with no Rust VM and no
@@ -319,7 +319,7 @@ fn emit_program(ss) {
        + "static void _ei_top(void) {\n" + body + "}\n"
        + "int main(void) {\n  ei_trace_start();\n  ei_run_big_stack(_ei_top);\n  ei_trace_end();\n  return 0;\n}\n"
 }
-# --- module resolution (mirrors codegen.ei's compile_resolved) ----------------
+# --- module resolution (mirrors codegen.eide's compile_resolved) ----------------
 # Transitively load each `import`ed module's source via loadSource, dedup by name,
 # and flat-merge all module definitions ahead of the main program's statements.
 type IRc = IRc(loaded, defs)
