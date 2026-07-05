@@ -14,6 +14,8 @@ its toolchain, and its safety model.
   dependency manager: manifests, path/registry/git deps, and the registry layout.
 - **[Linter](linter.md)** — `eidos-lint`, code-cleanliness diagnostics (unused
   bindings/parameters, unreachable code, and the `else if` footgun).
+- **[Formatter](formatter.md)** — `eidos-fmt`, canonical gofmt-style layout that
+  preserves comments and can never change meaning.
 
 ## Reference
 

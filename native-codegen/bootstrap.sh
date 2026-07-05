@@ -31,6 +31,8 @@ EIDOS_INPUT=examples/eidoc.eide EIDOS_MODPATH="$MP" EIDOS_RAW_EMIT=1 "$OUT/eidos
 cc -O2 -pthread -I "$RT" "$OUT/eidoc.c" -o "$OUT/eidoc"
 EIDOS_INPUT=examples/lint.eide EIDOS_MODPATH="$MP" EIDOS_RAW_EMIT=1 "$OUT/eidosc" > "$OUT/lint.c"
 cc -O2 -pthread -I "$RT" "$OUT/lint.c" -o "$OUT/eidos-lint"
+EIDOS_INPUT=examples/fmt.eide EIDOS_MODPATH="$MP" EIDOS_RAW_EMIT=1 "$OUT/eidosc" > "$OUT/fmt.c"
+cc -O2 -pthread -I "$RT" "$OUT/fmt.c" -o "$OUT/eidos-fmt"
 
 echo "[5/5] smoke: native check + compile + run"
 safe="$(EIDOS_INPUT=examples/agent_safe.eide EIDOS_RAW_EMIT=1 "$OUT/check")"
@@ -47,3 +49,4 @@ echo "  native-codegen/eidosc <file.eide> -o <out> # compile to a native executa
 echo "  native-codegen/eidos-pkg [install|publish]"
 echo "  native-codegen/eidoc  <file.eide>          # extract eidoc docs -> Markdown"
 echo "  native-codegen/eidos-lint <file.eide>      # code-cleanliness diagnostics"
+echo "  native-codegen/eidos-fmt  [-w] <file.eide> # canonical gofmt-style formatting"

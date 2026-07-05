@@ -19,3 +19,5 @@ Regenerate with `native-codegen/eidoc <file.eide> > docs/api/<name>.md`.
 - [examples/compiler_c](compiler_c.md) — the compiler driver
 - [examples/pkg](pkg.md) — the package manager (`eidos-pkg`)
 - [examples/eidoc](eidoc.md) — the documentation generator (this tool)
+- [examples/lint](lint.md) — the linter (`eidos-lint`)
+- [examples/fmt](fmt.md) — the formatter (`eidos-fmt`)

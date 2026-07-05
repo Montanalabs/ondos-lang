@@ -83,6 +83,7 @@ Full docs are in [`docs/`](docs/):
 - [Injection-safe agents](docs/injection-safe-agent.md) — the motivating guide
 - [Packages](docs/package-manager.md) — the `eidos-pkg` dependency manager
 - [Linter](docs/linter.md) — `eidos-lint` code-cleanliness diagnostics
+- [Formatter](docs/formatter.md) — `eidos-fmt` canonical gofmt-style layout
 - [API reference](docs/api/README.md) — stdlib + toolchain
 - [eidoc](docs/eidoc.md) — the documentation convention
 - [Threat model](docs/threat-model.md) — what the toolchain does and does not defend against

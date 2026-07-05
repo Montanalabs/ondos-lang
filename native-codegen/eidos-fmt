@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# eidos-fmt [-w] <file.eide> — canonically format Eidos source (gofmt-style).
+# Prints the formatted source to stdout, or with -w rewrites the file in place.
+# It is surface-preserving: it only re-spaces preserved tokens and keeps every
+# comment; if it cannot do so safely it emits the input unchanged. cc only.
+set -euo pipefail
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+BIN="$ROOT/native-codegen/build/eidos-fmt"
+[ -x "$BIN" ] || { echo "eidos-fmt: run native-codegen/bootstrap.sh first" >&2; exit 1; }
+write=0
+if [ "${1:-}" = "-w" ]; then write=1; shift; fi
+in="${1:-}"; [ -n "$in" ] || { echo "usage: eidos-fmt [-w] <file.eide>" >&2; exit 2; }
+out="$(EIDOS_INPUT="$in" EIDOS_RAW_EMIT=1 "$BIN" 2>/dev/null)"
+if [ "$write" = 1 ]; then printf '%s\n' "$out" > "$in"; else printf '%s\n' "$out"; fi
