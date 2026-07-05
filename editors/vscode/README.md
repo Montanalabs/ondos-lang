@@ -19,7 +19,7 @@ Pick whichever fits — all three give the same highlighting.
 **A. Symlink into your extensions folder (fastest, auto-updates with the repo)**
 
 ```sh
-ln -s "$(pwd)/editors/vscode" ~/.vscode/extensions/eidos-0.1.0
+ln -s "$(pwd)/editors/vscode" ~/.vscode/extensions/eidos-1.0.0
 # then reload VS Code (Cmd/Ctrl+Shift+P → "Developer: Reload Window")
 ```
 
@@ -31,8 +31,8 @@ VS Code Server / remote.)
 ```sh
 npm install -g @vscode/vsce
 cd editors/vscode
-vsce package                       # produces eidos-0.1.0.vsix
-code --install-extension eidos-0.1.0.vsix
+vsce package                       # produces eidos-1.0.0.vsix
+code --install-extension eidos-1.0.0.vsix
 ```
 
 **C. Run it from source (for hacking on the grammar)**
