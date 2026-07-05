@@ -65,8 +65,8 @@ fn render_line(line) {
 ## @param lines — the doc block
 ## @returns — the rendered Markdown
 ## @pure
-fn render_doc(lines, i, acc) {
-  if i >= len(lines) { return acc } else { return render_doc(lines, i + 1, acc + render_line(lines[i])) }
+fn _render_doc(lines, i, acc) {
+  if i >= len(lines) { return acc } else { return _render_doc(lines, i + 1, acc + render_line(lines[i])) }
 }
 
 ## Extraction state: the pending doc block, the module-doc lines, and the output.
@@ -77,7 +77,7 @@ type St = St(pending, modlines, out)
 ## @param st — the running extraction state
 ## @returns — the final state
 ## @pure
-fn walk(lines, i, st) {
+fn _walk(lines, i, st) {
   if i >= len(lines) {
     return st
   } else {
@@ -86,20 +86,20 @@ fn walk(lines, i, st) {
         let line = lines[i]
         let t = trim(line)
         if has_prefix(line, "#!") {
-          return walk(lines, i + 1, St(pending, append(modlines, strip_marker(line)), out))
+          return _walk(lines, i + 1, St(pending, append(modlines, strip_marker(line)), out))
         } else {
           if has_prefix(line, "##") {
-            return walk(lines, i + 1, St(append(pending, strip_marker(line)), modlines, out))
+            return _walk(lines, i + 1, St(append(pending, strip_marker(line)), modlines, out))
           } else {
             if is_item(t) {
               if len(pending) > 0 {
-                let item = "\n### `" + sig_of(t) + "`\n\n" + render_doc(pending, 0, "")
-                return walk(lines, i + 1, St([], modlines, out + item))
+                let item = "\n### `" + sig_of(t) + "`\n\n" + _render_doc(pending, 0, "")
+                return _walk(lines, i + 1, St([], modlines, out + item))
               } else {
-                return walk(lines, i + 1, St([], modlines, out))
+                return _walk(lines, i + 1, St([], modlines, out))
               }
             } else {
-              return walk(lines, i + 1, St([], modlines, out))
+              return _walk(lines, i + 1, St([], modlines, out))
             }
           }
         }
@@ -109,8 +109,8 @@ fn walk(lines, i, st) {
 }
 
 let src = loadSource("input.eide")
-match walk(split(src, "\n"), 0, St([], [], "")) {
+match _walk(split(src, "\n"), 0, St([], [], "")) {
   St(pending, modlines, out) => {
-    privileged { emit(render_doc(modlines, 0, "") + out) }
+    privileged { emit(_render_doc(modlines, 0, "") + out) }
   }
 }

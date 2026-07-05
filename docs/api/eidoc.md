@@ -35,12 +35,12 @@ Is a trimmed line the start of a documentable item (`fn`/`type`)?
 
 ### `fn render_line(line)`
 
-Render one doc line to Markdown: a `@tag …` line becomes a bold bullet.
+Render one doc line to Markdown: an `@`-prefixed tag line becomes a bold bullet.
 - **@param** line — a stripped doc line
 - **@returns** — a Markdown line (newline-terminated)
 - **@pure**
 
-### `fn render_doc(lines, i, acc)`
+### `fn _render_doc(lines, i, acc)`
 
 Render a list of stripped doc lines to Markdown.
 - **@param** lines — the doc block
@@ -51,7 +51,7 @@ Render a list of stripped doc lines to Markdown.
 
 Extraction state: the pending doc block, the module-doc lines, and the output.
 
-### `fn walk(lines, i, st)`
+### `fn _walk(lines, i, st)`
 
 Walk the source lines, associating each `##` block with the next `fn`/`type`.
 - **@param** lines — the source split into lines

@@ -14,7 +14,7 @@ Caret compatibility: does `avail` satisfy a `^req` constraint (same major, and
 - **@returns** — true if `avail` satisfies `^req`
 - **@pure**
 
-### `fn pick_version(vers, i, req, best)`
+### `fn _pick_version(vers, i, req, best)`
 
 The highest available version satisfying `^req`, or "" if none.
 - **@param** vers — the available versions
@@ -23,7 +23,7 @@ The highest available version satisfying `^req`, or "" if none.
 - **@returns** — the resolved version, or ""
 - **@pure**
 
-### `fn parse_deps(lines, i, acc)`
+### `fn _parse_deps(lines, i, acc)`
 
 Parse a manifest's `dep` lines into dependency records `{name, kind, val, rev}`.
 - **@param** lines — the manifest split into lines
@@ -31,7 +31,7 @@ Parse a manifest's `dep` lines into dependency records `{name, kind, val, rev}`.
 - **@returns** — the list of dependency records
 - **@pure**
 
-### `fn install_deps(deps, i, st, registry)`
+### `fn _install_deps(deps, i, st, registry)`
 
 Transitively install a list of dependencies (DFS): resolve each (path / registry
 version / git), copy its modules into `eidos_modules/`, dedup by name, detect

@@ -52,14 +52,14 @@ fn satisfies(avail, req) { if part(avail, 0) == part(req, 0) { return ver_cmp(av
 ## @param best — the best match so far (start "")
 ## @returns — the resolved version, or ""
 ## @pure
-fn pick_version(vers, i, req, best) {
+fn _pick_version(vers, i, req, best) {
   if i >= len(vers) { return best }
   else {
     let v = vers[i]
     if satisfies(v, req) {
-      if best == "" { return pick_version(vers, i + 1, req, v) }
-      else { if ver_cmp(v, best) == 2 { return pick_version(vers, i + 1, req, v) } else { return pick_version(vers, i + 1, req, best) } }
-    } else { return pick_version(vers, i + 1, req, best) }
+      if best == "" { return _pick_version(vers, i + 1, req, v) }
+      else { if ver_cmp(v, best) == 2 { return _pick_version(vers, i + 1, req, v) } else { return _pick_version(vers, i + 1, req, best) } }
+    } else { return _pick_version(vers, i + 1, req, best) }
   }
 }
 
@@ -115,14 +115,14 @@ fn mk_dep(toks) {
 ## @param acc — the accumulated dep records (start [])
 ## @returns — the list of dependency records
 ## @pure
-fn parse_deps(lines, i, acc) {
+fn _parse_deps(lines, i, acc) {
   if i >= len(lines) { return acc }
   else {
     let toks = split(trim(lines[i]), " ")
     if len(toks) >= 3 {
-      if toks[0] == "dep" { return parse_deps(lines, i + 1, append(acc, mk_dep(toks))) }
-      else { return parse_deps(lines, i + 1, acc) }
-    } else { return parse_deps(lines, i + 1, acc) }
+      if toks[0] == "dep" { return _parse_deps(lines, i + 1, append(acc, mk_dep(toks))) }
+      else { return _parse_deps(lines, i + 1, acc) }
+    } else { return _parse_deps(lines, i + 1, acc) }
   }
 }
 
@@ -136,7 +136,7 @@ fn parse_deps(lines, i, acc) {
 ## @returns — the final `PkgSt`
 ## @requires writeFile — installs modules
 ## @effect io, net — filesystem + registry/git fetches
-fn install_deps(deps, i, st, registry) {
+fn _install_deps(deps, i, st, registry) {
   if i >= len(deps) { return st }
   else {
     match st {
@@ -145,36 +145,36 @@ fn install_deps(deps, i, st, registry) {
         if has(names, d.name, 0) {
           let rv = vers[idx_of(names, d.name, 0)]
           if d.kind == "ver" {
-            if rv == "path" { return install_deps(deps, i + 1, st, registry) }
+            if rv == "path" { return _install_deps(deps, i + 1, st, registry) }
             else {
-              if satisfies(rv, d.val) { return install_deps(deps, i + 1, st, registry) }
-              else { return install_deps(deps, i + 1, PkgSt(names, vers, lock, err + "conflict: " + d.name + " needs " + d.val + " but " + rv + " installed\n"), registry) }
+              if satisfies(rv, d.val) { return _install_deps(deps, i + 1, st, registry) }
+              else { return _install_deps(deps, i + 1, PkgSt(names, vers, lock, err + "conflict: " + d.name + " needs " + d.val + " but " + rv + " installed\n"), registry) }
             }
-          } else { return install_deps(deps, i + 1, st, registry) }
+          } else { return _install_deps(deps, i + 1, st, registry) }
         } else {
           if d.kind == "path" {
             copy_do(listDir(d.val), 0, d.val)
             let st2 = PkgSt(append(names, d.name), append(vers, "path"), lock + d.name + " path " + d.val + "\n", err)
-            let st3 = install_deps(parse_deps(split(readPath(d.val + "/eidos.pkg"), "\n"), 0, []), 0, st2, registry)
-            return install_deps(deps, i + 1, st3, registry)
+            let st3 = _install_deps(_parse_deps(split(readPath(d.val + "/eidos.pkg"), "\n"), 0, []), 0, st2, registry)
+            return _install_deps(deps, i + 1, st3, registry)
           } else {
           if d.kind == "git" {
             let dest = "eidos_modules/.src/" + d.name
             runCmd("mkdir -p eidos_modules/.src && rm -rf " + dest + " && git clone -q " + d.val + " " + dest + " && git -C " + dest + " checkout -q " + d.rev)
             copy_do(listDir(dest), 0, dest)
             let st2 = PkgSt(append(names, d.name), append(vers, "git"), lock + d.name + " git " + d.val + " " + d.rev + "\n", err)
-            let st3 = install_deps(parse_deps(split(readPath(dest + "/eidos.pkg"), "\n"), 0, []), 0, st2, registry)
-            return install_deps(deps, i + 1, st3, registry)
+            let st3 = _install_deps(_parse_deps(split(readPath(dest + "/eidos.pkg"), "\n"), 0, []), 0, st2, registry)
+            return _install_deps(deps, i + 1, st3, registry)
           } else {
-            let rv = pick_version(fetch_versions(registry, d.name), 0, d.val, "")
+            let rv = _pick_version(fetch_versions(registry, d.name), 0, d.val, "")
             if rv == "" {
-              return install_deps(deps, i + 1, PkgSt(names, vers, lock, err + "no version of " + d.name + " satisfies " + d.val + "\n"), registry)
+              return _install_deps(deps, i + 1, PkgSt(names, vers, lock, err + "no version of " + d.name + " satisfies " + d.val + "\n"), registry)
             } else {
               let vdir = pkg_dir(registry, d.name, rv)
               copy_do(listDir(vdir), 0, vdir)
               let st2 = PkgSt(append(names, d.name), append(vers, rv), lock + d.name + " " + rv + "\n", err)
-              let st3 = install_deps(parse_deps(split(readPath(vdir + "/eidos.pkg"), "\n"), 0, []), 0, st2, registry)
-              return install_deps(deps, i + 1, st3, registry)
+              let st3 = _install_deps(_parse_deps(split(readPath(vdir + "/eidos.pkg"), "\n"), 0, []), 0, st2, registry)
+              return _install_deps(deps, i + 1, st3, registry)
             }
           }
           }
@@ -219,9 +219,9 @@ if getEnv("EIDOS_PKG_CMD") == "publish" {
     privileged { emit("eidos-pkg: published " + pkg[1] + " " + pkg[2] + " (dir + tarball + index)") }
   } else { privileged { emit("eidos-pkg: publish needs a 'package <name> <version>' line") } }
 } else {
-  let deps = parse_deps(split(readPath("eidos.pkg"), "\n"), 0, [])
+  let deps = _parse_deps(split(readPath("eidos.pkg"), "\n"), 0, [])
   makeDir("eidos_modules")
-  match install_deps(deps, 0, PkgSt([], [], "", ""), registry) {
+  match _install_deps(deps, 0, PkgSt([], [], "", ""), registry) {
     PkgSt(names, vers, lock, err) => {
       writeFile("eidos.lock", "# eidos.lock (generated by eidos-pkg)\n" + lock)
       privileged {
