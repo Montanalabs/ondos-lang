@@ -48,7 +48,7 @@ fn is_item(t) {
   }
 }
 
-## Render one doc line to Markdown: a `@tag …` line becomes a bold bullet.
+## Render one doc line to Markdown: an `@`-prefixed tag line becomes a bold bullet.
 ## @param line — a stripped doc line
 ## @returns — a Markdown line (newline-terminated)
 ## @pure
