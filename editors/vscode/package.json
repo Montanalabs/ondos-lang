@@ -2,7 +2,7 @@
   "name": "eidos",
   "displayName": "Eidos",
   "description": "Syntax highlighting for Eidos — the injection-safe language (.eide).",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "publisher": "montanalabs",
   "license": "Apache-2.0",
   "repository": { "type": "git", "url": "https://github.com/Montanalabs/eidos-lang" },
