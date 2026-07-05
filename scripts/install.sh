@@ -8,10 +8,14 @@
 # installs the Eidos syntax-highlighting extension into every editor it finds (VS Code,
 # Cursor, VSCodium, Windsurf, …; set EIDOS_NO_EDITORS=1 to skip). No Node.js, no Rust,
 # no Python — only a C compiler is required.
+#
+# By default this tracks the main branch. Pin a reproducible release with
+# EIDOS_VERSION, e.g.  EIDOS_VERSION=v0.1.0 curl -fsSL … | bash  (or EIDOS_VERSION=latest).
 set -euo pipefail
 
 REPO="${EIDOS_REPO:-Montanalabs/eidos-lang}"
 BRANCH="${EIDOS_BRANCH:-main}"
+VERSION="${EIDOS_VERSION:-}"   # a release tag (e.g. v0.1.0), "latest", or empty to track $BRANCH
 EIDOS_HOME="${EIDOS_HOME:-$HOME/.local/share/eidos}"
 INSTALL_DIR="${EIDOS_INSTALL_DIR:-$HOME/.local/bin}"
 
@@ -40,28 +44,43 @@ case "$os" in
   *) err "unsupported OS: $os" ;;
 esac
 
-printf '\n%sInstalling %sEIDOS%s for %s-%s %s(cc: %s)%s\n\n' \
-  "$bold" "$cyan" "$reset$bold" "$os" "$arch" "$dim" "$CC" "$reset"
+# Resolve what to fetch: an explicit version tag (or "latest") pins a reproducible
+# install; otherwise track $BRANCH (the default). Tags and branches are both git refs.
+ref="$BRANCH"; ref_kind="branch"; label="$BRANCH"
+if [ -n "$VERSION" ]; then
+  if [ "$VERSION" = "latest" ]; then
+    latest_url="$(curl -fsSLI -o /dev/null -w '%{url_effective}' "https://github.com/${REPO}/releases/latest" 2>/dev/null || true)"
+    case "$latest_url" in
+      */releases/tag/*) VERSION="${latest_url##*/tag/}" ;;
+      *) err "could not resolve the latest release of ${REPO} (no releases yet? pin one with EIDOS_VERSION=v0.1.0)" ;;
+    esac
+  fi
+  ref="$VERSION"; ref_kind="tag"; label="$VERSION"
+fi
+
+printf '\n%sInstalling %sEIDOS%s %s%s%s for %s-%s %s(cc: %s)%s\n\n' \
+  "$bold" "$cyan" "$reset$bold" "$dim" "$label" "$reset" "$os" "$arch" "$dim" "$CC" "$reset"
 
 # Fetch the source into EIDOS_HOME (git clone, or a tarball via curl+tar as a fallback).
 mkdir -p "$(dirname "$EIDOS_HOME")"
 if have git; then
   if [ -d "$EIDOS_HOME/.git" ]; then
-    printf '%s→%s updating %s\n' "$cyan" "$reset" "$EIDOS_HOME"
-    git -C "$EIDOS_HOME" fetch --depth 1 origin "$BRANCH" >/dev/null 2>&1 || err "git fetch failed"
-    git -C "$EIDOS_HOME" reset --hard "origin/$BRANCH" >/dev/null 2>&1 || err "git reset failed"
+    printf '%s→%s updating %s to %s\n' "$cyan" "$reset" "$EIDOS_HOME" "$ref"
+    git -C "$EIDOS_HOME" fetch --depth 1 origin "$ref" >/dev/null 2>&1 || err "git fetch failed for $ref"
+    git -C "$EIDOS_HOME" reset --hard FETCH_HEAD >/dev/null 2>&1 || err "git reset failed"
   else
-    printf '%s→%s cloning %s\n' "$cyan" "$reset" "$REPO"
+    printf '%s→%s cloning %s@%s\n' "$cyan" "$reset" "$REPO" "$ref"
     rm -rf "$EIDOS_HOME"
-    git clone --depth 1 --branch "$BRANCH" "https://github.com/${REPO}.git" "$EIDOS_HOME" >/dev/null 2>&1 \
-      || err "git clone failed: https://github.com/${REPO}.git"
+    git clone --depth 1 --branch "$ref" "https://github.com/${REPO}.git" "$EIDOS_HOME" >/dev/null 2>&1 \
+      || err "git clone failed: https://github.com/${REPO}.git @ $ref"
   fi
 elif have curl && have tar; then
-  printf '%s→%s downloading %s tarball\n' "$cyan" "$reset" "$REPO"
+  if [ "$ref_kind" = "tag" ]; then tarurl="https://github.com/${REPO}/archive/refs/tags/${ref}.tar.gz"
+  else tarurl="https://github.com/${REPO}/archive/refs/heads/${ref}.tar.gz"; fi
+  printf '%s→%s downloading %s@%s\n' "$cyan" "$reset" "$REPO" "$ref"
   rm -rf "$EIDOS_HOME"; mkdir -p "$EIDOS_HOME"
   tmp="$(mktemp)"
-  curl -fSL --progress-bar "https://github.com/${REPO}/archive/refs/heads/${BRANCH}.tar.gz" -o "$tmp" \
-    || err "download failed"
+  curl -fSL --progress-bar "$tarurl" -o "$tmp" || err "download failed: $tarurl"
   tar -xzf "$tmp" -C "$EIDOS_HOME" --strip-components=1 || err "extract failed"
   rm -f "$tmp"
 else

@@ -13,9 +13,16 @@ curl -fsSL https://raw.githubusercontent.com/Montanalabs/eidos-lang/main/scripts
 ```
 
 Fetches the source, builds the toolchain with a C compiler, and puts `check`,
-`eidosc`, `eidoc`, `eidos-pkg`, and `eidos-lint` on your PATH. Only a C compiler is
-required (no Node.js, Rust, or Python). Editor support: [`editors/vscode`](editors/vscode)
+`eidosc`, `eidoc`, `eidos-pkg`, `eidos-lint`, and `eidos-fmt` on your PATH. Only a C
+compiler is required (no Node.js, Rust, or Python). Editor support: [`editors/vscode`](editors/vscode)
 adds Eidos syntax highlighting to VS Code / Cursor.
+
+The one-liner tracks `main`. Pin a reproducible [release](https://github.com/Montanalabs/eidos-lang/releases)
+by prefixing `EIDOS_VERSION`:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/Montanalabs/eidos-lang/main/scripts/install.sh | EIDOS_VERSION=v0.1.0 bash
+```
 
 ## Self-hosted and native
 
