@@ -24,7 +24,7 @@
     "docComment": {
       "comment": "eidoc doc comments: ## (item) and #! (module). Prose stays comment-colored; @tags are scoped like JSDoc so themes highlight them.",
       "begin": "#(?:#|!)",
-      "beginCaptures": { "0": { "name": "punctuation.definition.comment.documentation.eidos" } },
+      "beginCaptures": { "0": { "name": "comment.line.documentation.eidos punctuation.definition.comment.eidos" } },
       "end": "$",
       "contentName": "comment.line.documentation.eidos",
       "patterns": [
