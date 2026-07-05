@@ -31,4 +31,8 @@ else echo "  FAIL flagship  benign=$benign injection_exit=$rc"; fail=$((fail+1))
 rm -f "$agent"
 
 echo "== $pass passed, $fail failed =="
-[ "$fail" -eq 0 ]
+
+echo "-- linter regression --"
+lint_rc=0; ./native-codegen/lint-test.sh || lint_rc=$?
+
+[ "$fail" -eq 0 ] && [ "$lint_rc" -eq 0 ]

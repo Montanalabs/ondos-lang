@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# eidos-lint <file.eide> — report code-cleanliness issues (unused bindings/params,
+# unreachable code, the `else if` footgun). NOT a safety check — that is `check`.
+# Prints diagnostics; exit 0 = clean, 1 = issues found. The linter (examples/
+# lint.eide) is compiled to a native binary; cc only.
+set -euo pipefail
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+BIN="$ROOT/native-codegen/build/eidos-lint"
+[ -x "$BIN" ] || { echo "eidos-lint: run native-codegen/bootstrap.sh first" >&2; exit 1; }
+in="${1:-}"; [ -n "$in" ] || { echo "usage: eidos-lint <file.eide>" >&2; exit 2; }
+out="$(EIDOS_INPUT="$in" EIDOS_RAW_EMIT=1 "$BIN" 2>/dev/null || true)"
+if [ -n "$out" ]; then printf '%s\n' "$out"; exit 1; else exit 0; fi

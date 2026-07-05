@@ -1,0 +1,1 @@
+fn h: unreachable code after `return`

@@ -12,6 +12,8 @@ its toolchain, and its safety model.
   compile time and clamped again at run time.
 - **[Packages](package-manager.md)** — `eidos-pkg`, the native, self-hosted
   dependency manager: manifests, path/registry/git deps, and the registry layout.
+- **[Linter](linter.md)** — `eidos-lint`, code-cleanliness diagnostics (unused
+  bindings/parameters, unreachable code, and the `else if` footgun).
 
 ## Reference
 
