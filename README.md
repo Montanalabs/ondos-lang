@@ -6,6 +6,17 @@ Eidos is a general-purpose language whose differentiator is that **information-f
 
 It's a hard, structural rejection at compile time — never a heuristic.
 
+## Install
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/Montanalabs/eidos-lang/main/scripts/install.sh | bash
+```
+
+Fetches the source, builds the toolchain with a C compiler, and puts `check`,
+`eidosc`, `eidoc`, `eidos-pkg`, and `eidos-lint` on your PATH. Only a C compiler is
+required (no Node.js, Rust, or Python). Editor support: [`editors/vscode`](editors/vscode)
+adds Eidos syntax highlighting to VS Code / Cursor.
+
 ## Self-hosted and native
 
 Eidos is **self-hosted**: its lexer, parser, injection-safety checker, compiler, and package manager are all written **in Eidos** (`examples/*.eide`). The compiler emits **C**, so an Eidos program becomes a standalone native executable. The whole toolchain builds with a **C compiler alone** — no other language runtime.

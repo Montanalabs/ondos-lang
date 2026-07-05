@@ -1,0 +1,28 @@
+{
+  "name": "eidos",
+  "displayName": "Eidos",
+  "description": "Syntax highlighting for Eidos — the injection-safe language (.eide).",
+  "version": "0.1.0",
+  "publisher": "montanalabs",
+  "license": "Apache-2.0",
+  "repository": { "type": "git", "url": "https://github.com/Montanalabs/eidos-lang" },
+  "engines": { "vscode": "^1.60.0" },
+  "categories": ["Programming Languages"],
+  "contributes": {
+    "languages": [
+      {
+        "id": "eidos",
+        "aliases": ["Eidos", "eidos"],
+        "extensions": [".eide", ".eidos"],
+        "configuration": "./language-configuration.json"
+      }
+    ],
+    "grammars": [
+      {
+        "language": "eidos",
+        "scopeName": "source.eidos",
+        "path": "./syntaxes/eidos.tmLanguage.json"
+      }
+    ]
+  }
+}
