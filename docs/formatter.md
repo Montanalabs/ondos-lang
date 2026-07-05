@@ -17,7 +17,9 @@ native-codegen/eidos-fmt -w   app.eide     # rewrite the file in place
 - **Canonical spacing:** single spaces around binary operators and `=`/`=>`, a space
   after each comma, no space inside `(`/`[` or before `)`/`]`, tight `.field`,
   tight `fetch<T>` / `extract<T>` generics.
-- **Blank lines** between top-level items are kept (runs collapse to one).
+- **Blank lines:** exactly one blank line separates every top-level `fn` (so
+  functions are consistently spaced no matter how the source spaced them);
+  elsewhere the source's own blank lines are kept, with runs collapsed to one.
 - **Every comment is preserved** — module headers (`#!`), item docs (`##`), and
   inline notes (`#`), in place.
 

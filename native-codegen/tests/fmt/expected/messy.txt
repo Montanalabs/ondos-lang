@@ -9,6 +9,7 @@ fn choose(x) {
     return f(x - 1)
   }
 }
+
 ## doc
 fn g(y) {
   let z = y * 2

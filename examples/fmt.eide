@@ -313,6 +313,12 @@ fn is_leaf(n) {
     _ => { return false }
   }
 }
+fn is_fn(n) {
+  match n {
+    Fn(a, b, body, cl) => { return true }
+    _ => { return false }
+  }
+}
 fn last_e(body, headLine) {
   if len(body) == 0 { return headLine } else { return body[len(body) - 1].e }
 }
@@ -379,12 +385,22 @@ fn blank_str2(prevE, firstL) {
     if firstL - prevE >= 2 { return "\n" } else { return "" }
   }
 }
+# Blank-line policy: at the top level, always put exactly one blank line around a
+# `fn` definition (so functions are consistently separated regardless of how the
+# source spaced them). Elsewhere, preserve the source's own blank lines.
+fn blank_before_item(toks, cms, recs, i, indent, prevE) {
+  if indent == 0 and i > 0 and (is_fn(recs[i].n) or is_fn(recs[i - 1].n)) {
+    return "\n"
+  } else {
+    return blank_str2(prevE, first_block_line(cms, prevE, recs[i].s))
+  }
+}
 fn p_seq(toks, cms, recs, i, indent, prevE) {
   if i >= len(recs) {
     return ""
   } else {
     let r = recs[i]
-    let blank = blank_str2(prevE, first_block_line(cms, prevE, r.s))
+    let blank = blank_before_item(toks, cms, recs, i, indent, prevE)
     let line = ind(indent) + p_lay(toks, cms, r.n, indent) + trail_comment(cms, r.e)
     return blank + lead_comments(cms, prevE, r.s, indent) + line + "\n" + p_seq(toks, cms, recs, i + 1, indent, r.e)
   }
