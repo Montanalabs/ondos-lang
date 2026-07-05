@@ -1,5 +1,3 @@
-# stdlib/math
-
 Eidos standard library: **math**.
 
 Pure integer math built on recursion + the arithmetic builtins (`abs`/`min`/

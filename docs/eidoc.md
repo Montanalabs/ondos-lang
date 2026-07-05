@@ -110,12 +110,12 @@ fn run_agent(src) { ... }
 ## The tool
 
 `native-codegen/eidoc` is the extractor — an Eidos program compiled to a native
-binary (`examples/eidoc.do` → `eidoc`), so, like the rest of the toolchain, it
+binary (`examples/eidoc.ei` → `eidoc`), so, like the rest of the toolchain, it
 runs with `cc` alone.
 
 ```sh
-native-codegen/eidoc stdlib/lists.do > lists.md      # one module -> Markdown
-native-codegen/eidoc examples/pkg.do  > pkg.md
+native-codegen/eidoc stdlib/lists.ei > lists.md      # one module -> Markdown
+native-codegen/eidoc examples/pkg.ei  > pkg.md
 ```
 
 It reads the module doc (`#!`), then each documented item (`##` block + its

@@ -1,9 +1,11 @@
 # Getting Eidos recognized by GitHub (Linguist)
 
 GitHub detects languages with [github/linguist](https://github.com/github/linguist).
-It has no "Eidos" entry, and the `.do` extension is mapped to **Stata**, so today
-Eidos source is labeled Stata. This directory is a **ready-to-submit** package that
-adds Eidos to Linguist and disambiguates Eidos `.do` from Stata `.do`.
+It has no "Eidos" entry, and the `.ei` extension is currently **unclaimed** by any
+language, so today Eidos source is simply *uncounted* (the language bar shows the
+repo's C and Shell). This directory is a **ready-to-submit** package that adds Eidos
+to Linguist. Because `.ei` collides with nothing, no content heuristic is required —
+the extension maps straight to Eidos.
 
 > **Adoption caveat.** Linguist only accepts a language that is *already in use* —
 > its guideline is "used in hundreds of repositories." Submit this once Eidos has
@@ -13,16 +15,13 @@ adds Eidos to Linguist and disambiguates Eidos `.do` from Stata `.do`.
 ## What to submit (a PR to github/linguist)
 
 1. **`lib/linguist/languages.yml`** — add the block in [`languages.yml`](languages.yml)
-   (entries are alphabetical). `language_id` must be unique; run
-   `script/set-language-ids -f` in the linguist checkout to assign one.
-2. **`lib/linguist/heuristics.yml`** — merge the `.do` disambiguation in
-   [`heuristics.yml`](heuristics.yml). This is what routes a `.do` file to Eidos vs
-   Stata by content (Eidos has very distinctive markers: `grant`, `quarantined`,
-   `privileged`, `extract<…>`, `fetch<…>`).
-3. **`samples/Eidos/`** — copy the files in [`samples/`](samples) into
+   (entries are alphabetical). It claims `.ei` (primary) and `.eidos` (long-form
+   alias). `language_id` must be unique; run `script/set-language-ids -f` in the
+   linguist checkout to assign one.
+2. **`samples/Eidos/`** — copy the files in [`samples/`](samples) into
    linguist's `samples/Eidos/`. Linguist requires representative samples; they also
-   power the heuristic/classifier tests.
-4. **Grammar** — `tm_scope: source.eidos` points at a TextMate grammar for syntax
+   power the classifier tests.
+3. **Grammar** — `tm_scope: source.eidos` points at a TextMate grammar for syntax
    highlighting. Publish [`eidos.tmLanguage.json`](eidos.tmLanguage.json) (e.g. as
    `montanalabs/eidos-tmLanguage`) and add it as a submodule under linguist's
    `vendor/grammars/`, then run `script/list-grammars`. (If you'd rather ship
@@ -31,13 +30,15 @@ adds Eidos to Linguist and disambiguates Eidos `.do` from Stata `.do`.
 ## Verify locally in a linguist checkout
 
 ```sh
-bundle exec rake test                      # includes heuristic + sample tests
+bundle exec rake test                      # sample + classifier tests
 bundle exec bin/github-linguist path/to/eidos-lang   # should report Eidos
 ```
 
-## Alternative: use the `.eidos` extension
+## Why `.ei` and not `.do`
 
-The language entry also claims `.eidos` (unclaimed upstream). Programs may use
-`.eidos` to avoid the Stata collision entirely — no heuristic needed for those.
-(Eidos's `import`/`loadSource` currently resolve `.do`; switching the primary
-extension is a separate, invasive change in the toolchain.)
+Eidos originally used `.do`, which Linguist maps to **Stata**, so GitHub mislabeled
+the repo as Stata. Rather than rely on a content heuristic to disambiguate every
+`.do` file from Stata do-files, the toolchain moved to `.ei` — unclaimed upstream,
+so there is no wrong language to fall back to and no heuristic to maintain. The
+trade is that until this submission lands, `.ei` files are uncounted rather than
+mislabeled.

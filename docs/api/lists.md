@@ -1,5 +1,3 @@
-# stdlib/lists
-
 Eidos standard library: **lists**.
 
 Higher-order operations over lists, built on recursion + first-class functions.

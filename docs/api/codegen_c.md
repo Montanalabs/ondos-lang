@@ -1,5 +1,3 @@
-# examples/codegen_c
-
 The native (C) back-end: walks the eidos_ast AST and emits C against the runtime
 shim (native-codegen/runtime/eidos_rt.h), plus module-import resolution.
 - **@pure**

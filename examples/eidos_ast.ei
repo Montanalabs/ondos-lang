@@ -5,8 +5,8 @@
 
 # A PARSER FOR EIDOS, WRITTEN IN EIDOS — the front-end of the self-hosted
 # toolchain. Source text -> tokens (lexer) -> a real recursive-descent AST from
-# recursive algebraic data types. A *module* (definitions only): the parser.do /
-# checker2.do / compiler.do drivers import it.
+# recursive algebraic data types. A *module* (definitions only): the parser.ei /
+# checker2.ei / compiler.ei drivers import it.
 #
 # Coverage: the injection-safety core PLUS functions and control flow — fn defs +
 # return, if/else, while, assignment, calls, and binary operators (arithmetic +

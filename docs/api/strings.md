@@ -1,5 +1,3 @@
-# stdlib/strings
-
 Eidos standard library: **strings**.
 
 Higher-level string helpers built on the string builtins + recursion. Applied

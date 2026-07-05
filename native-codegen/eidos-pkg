@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # eidos-pkg — install the dependencies declared in ./eidos.pkg into ./eidos_modules/
 # and write ./eidos.lock. The package manager itself is an Eidos program compiled
-# to a native binary (examples/pkg.do -> native-codegen/build/eidos-pkg); no Rust
+# to a native binary (examples/pkg.ei -> native-codegen/build/eidos-pkg); no Rust
 # VM, no Python. Run it from a project directory (the one containing eidos.pkg).
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"

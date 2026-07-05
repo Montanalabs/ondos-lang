@@ -1,5 +1,3 @@
-# examples/eidos_ast
-
 The self-hosted Eidos front-end: lexer, parser, and AST. Defines the `Node`
 ADT (every syntactic form) and a recursive-descent parser threading token
 positions functionally. Imported by the checker and the code generators.

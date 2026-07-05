@@ -1,4 +1,4 @@
-# agent_safe.do — an INJECTION-SAFE agent, in Eidos.
+# agent_safe.ei — an INJECTION-SAFE agent, in Eidos.
 #
 # The agent ingests UNTRUSTED content (fetch<web> — imagine a web page, an email,
 # or a tool result that may contain a prompt-injection payload). In Eidos that

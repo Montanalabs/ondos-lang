@@ -1,5 +1,3 @@
-# examples/pkg
-
 The Eidos package manager (`eidos-pkg`), written in Eidos. Resolves path,
 versioned/registry, and git dependencies (with caret semver + transitive
 resolution) into `eidos_modules/` and writes `eidos.lock`; also `publish`.

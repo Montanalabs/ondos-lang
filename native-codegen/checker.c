@@ -5047,7 +5047,7 @@ Value f_conf_check(const Value *argv) {
   return ei_unit();
 }
 static void _ei_top(void) {
-  Value v_src = ei_loadSource(ei_str("input.do"));
+  Value v_src = ei_loadSource(ei_str("input.ei"));
   Value v_tree = f_parse_program((const Value[]){f_lex((const Value[]){v_src})});
   Value v_result = f_check_program((const Value[]){v_tree});
   Value v_cbad = f_cost_check((const Value[]){v_tree});

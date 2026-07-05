@@ -1,5 +1,3 @@
-# examples/checker3
-
 The injection-safety checker. Enforces trust (taint), cost, reversibility,
 confidence, the effect-kind `allow` policy, and capability attenuation, then
 emits SAFE or UNSAFE. This is the authoritative gate `native-codegen/check` runs.

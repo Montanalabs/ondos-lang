@@ -302,13 +302,20 @@ static Value ei_read_file(const char *path) {
     if (!buf || (long)fread(buf, 1, n, f) != n) { fclose(f); ei_die("read error"); }
     buf[n] = 0; fclose(f); return ei_str(buf);
 }
-/* loadSource(name): "input.do" -> the file named by $EIDOS_INPUT; otherwise
- * search $EIDOS_MODPATH (colon-separated dirs) then the cwd for <name>.do. This
- * is what lets a compiled compiler read its input and its imported modules. */
+/* loadSource(name): "input.ei" (or the legacy "input.do") -> the file named by
+ * $EIDOS_INPUT; otherwise search $EIDOS_MODPATH (colon-separated dirs) then the cwd
+ * for <name>.ei (falling back to <name>.do). This lets a compiled compiler read its
+ * input and its imported modules. */
+static Value ei_try_ext(const char *dir, int dlen, const char *nm) {
+    char buf[2048];
+    snprintf(buf, sizeof buf, "%.*s/%s.ei", dlen, dir, nm);
+    Value v = ei_read_file(buf); if (v.tag == EI_STR) return v;
+    snprintf(buf, sizeof buf, "%.*s/%s.do", dlen, dir, nm);
+    return ei_read_file(buf);   /* EI_STR on hit, EI_UNIT on miss */
+}
 static Value ei_loadSource(Value name) {
     const char *nm = _ei_cs(name);
-    char buf[2048];
-    if (strcmp(nm, "input.do") == 0) {
+    if (strcmp(nm, "input.ei") == 0 || strcmp(nm, "input.do") == 0) {
         const char *ip = getenv("EIDOS_INPUT");
         if (ip) { Value v = ei_read_file(ip); if (v.tag == EI_STR) return v; }
         ei_die("loadSource: $EIDOS_INPUT unset or unreadable");
@@ -319,13 +326,11 @@ static Value ei_loadSource(Value name) {
         while (*p) {
             const char *colon = strchr(p, ':');
             int len = colon ? (int)(colon - p) : (int)strlen(p);
-            snprintf(buf, sizeof buf, "%.*s/%s.do", len, p, nm);
-            Value v = ei_read_file(buf); if (v.tag == EI_STR) return v;
+            Value v = ei_try_ext(p, len, nm); if (v.tag == EI_STR) return v;
             if (!colon) break; p = colon + 1;
         }
     }
-    snprintf(buf, sizeof buf, "%s.do", nm);
-    Value v = ei_read_file(buf); if (v.tag == EI_STR) return v;
+    Value v = ei_try_ext(".", 1, nm); if (v.tag == EI_STR) return v;
     ei_die("loadSource: module not found"); return ei_unit();
 }
 

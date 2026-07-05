@@ -1,5 +1,3 @@
-# examples/eidoc
-
 eidoc — the Eidos documentation generator. Extracts eidoc comments from a
 source file and emits Markdown: `#!` lines document the module; a run of `##`
 lines documents the `fn`/`type` that immediately follows. See docs/eidoc.md.

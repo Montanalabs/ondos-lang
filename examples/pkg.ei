@@ -5,7 +5,7 @@
 #! @effect io — filesystem
 #! @effect net — fetches registry/git dependencies (curl/git via runCmd)
 
-# pkg.do — the Eidos package manager, written in Eidos (compiled natively via
+# pkg.ei — the Eidos package manager, written in Eidos (compiled natively via
 # eidosc). Increment 2: PATH deps + VERSIONED registry deps with caret semantics,
 # transitive resolution (deps-of-deps), dedup, and conflict detection.
 #
@@ -14,14 +14,14 @@
 #     dep <name> path <dir>     # path dependency (vendored)
 #     dep <name> <X.Y.Z>        # registry dependency, ^X.Y.Z (>=X.Y.Z, same major)
 #
-# Registry (file-based): $EIDOS_REGISTRY/<name>/<version>/  (its *.do files + its
+# Registry (file-based): $EIDOS_REGISTRY/<name>/<version>/  (its *.ei files + its
 # own eidos.pkg). Installs into eidos_modules/ and writes eidos.lock.
 grant writeFile
 grant emit
 
 type PkgSt = PkgSt(names, vers, lock, err)
 
-# --- tiny list helpers (pkg.do imports nothing) ---
+# --- tiny list helpers (pkg.ei imports nothing) ---
 fn has(xs, x, i) { if i >= len(xs) { return false } else { if xs[i] == x { return true } else { return has(xs, x, i + 1) } } }
 fn idx_of(xs, x, i) { if i >= len(xs) { return 0 } else { if xs[i] == x { return i } else { return idx_of(xs, x, i + 1) } } }
 
@@ -66,7 +66,7 @@ fn pick_version(vers, i, req, best) {
 # --- registry access: local directory OR remote HTTP (curl) ---
 # A hosted registry serves, per package `<name>`:
 #     <registry>/<name>/index            newline-separated available versions
-#     <registry>/<name>/<version>.tar.gz a tarball of that version's *.do + eidos.pkg
+#     <registry>/<name>/<version>.tar.gz a tarball of that version's *.ei + eidos.pkg
 # A local registry is a directory with the same layout (plus <name>/<version>/ dirs).
 fn is_http(url) { return starts_with(url, "http") }
 fn fetch_versions(registry, name) {
@@ -85,12 +85,12 @@ fn pkg_dir(registry, name, version) {
   } else { return registry + "/" + name + "/" + version }
 }
 
-# --- copy a package's *.do files into eidos_modules/ ---
+# --- copy a package's *.ei files into eidos_modules/ ---
 fn copy_do(files, i, srcdir) {
   if i >= len(files) { return 0 }
   else {
     let fname = files[i]
-    if ends_with(fname, ".do") { writeFile("eidos_modules/" + fname, readPath(srcdir + "/" + fname))  return copy_do(files, i + 1, srcdir) }
+    if ends_with(fname, ".ei") { writeFile("eidos_modules/" + fname, readPath(srcdir + "/" + fname))  return copy_do(files, i + 1, srcdir) }
     else { return copy_do(files, i + 1, srcdir) }
   }
 }
@@ -184,7 +184,7 @@ fn install_deps(deps, i, st, registry) {
   }
 }
 
-# --- publish: copy this package's *.do + manifest into the registry ---
+# --- publish: copy this package's *.ei + manifest into the registry ---
 fn find_package_line(lines, i) {
   if i >= len(lines) { return [] }
   else {
@@ -197,7 +197,7 @@ fn copy_to(files, i, srcdir, destdir) {
   if i >= len(files) { return 0 }
   else {
     let f = files[i]
-    if ends_with(f, ".do") { writeFile(destdir + "/" + f, readPath(srcdir + "/" + f))  return copy_to(files, i + 1, srcdir, destdir) }
+    if ends_with(f, ".ei") { writeFile(destdir + "/" + f, readPath(srcdir + "/" + f))  return copy_to(files, i + 1, srcdir, destdir) }
     else { return copy_to(files, i + 1, srcdir, destdir) }
   }
 }
@@ -212,7 +212,7 @@ if getEnv("EIDOS_PKG_CMD") == "publish" {
     copy_to(listDir("."), 0, ".", dest)
     writeFile(dest + "/eidos.pkg", readPath("eidos.pkg"))
     # also emit the HTTP-serveable form: a tarball + an index entry
-    runCmd("cd " + dest + " && tar czf ../" + pkg[2] + ".tar.gz *.do eidos.pkg")
+    runCmd("cd " + dest + " && tar czf ../" + pkg[2] + ".tar.gz *.ei eidos.pkg")
     let idxp = registry + "/" + pkg[1] + "/index"
     let cur = readPath(idxp)
     if contains(cur, pkg[2]) { writeFile(idxp, cur) } else { writeFile(idxp, cur + pkg[2] + "\n") }

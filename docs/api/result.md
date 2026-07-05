@@ -1,5 +1,3 @@
-# stdlib/result
-
 Eidos standard library: **result**.
 
 A fallible outcome: `Ok(v)` or `Err(e)` — idiomatic error handling over the

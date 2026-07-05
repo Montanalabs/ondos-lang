@@ -1,5 +1,3 @@
-# stdlib/option
-
 Eidos standard library: **option**.
 
 An optional value: `Some(v)` or `None` — idiomatic absence handling over the

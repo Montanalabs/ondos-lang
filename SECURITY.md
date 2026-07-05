@@ -21,7 +21,7 @@ for a security problem.
 - Include: the program or input, the observed behavior, and the expected behavior.
 
 The highest-severity class is a **soundness hole**: a program that launders tainted
-data to an effect/sink/branch yet is reported `SAFE`. A minimal `.do` reproducer
+data to an effect/sink/branch yet is reported `SAFE`. A minimal `.ei` reproducer
 plus the `native-codegen/check` output is ideal.
 
 We aim to acknowledge reports within a few business days.

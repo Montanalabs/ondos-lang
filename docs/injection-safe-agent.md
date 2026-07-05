@@ -13,7 +13,7 @@ Everything below uses the native toolchain (`native-codegen/check` and
 ## The agent
 
 ```eidos
-# examples/agent_safe.do
+# examples/agent_safe.ei
 grant runTool
 type Cmd = Approve | Deny | Escalate
 
@@ -31,17 +31,17 @@ represented as a `Cmd`.
 Feed untrusted content straight to the tool, with no extraction:
 
 ```eidos
-# examples/agent_unsafe.do
+# examples/agent_unsafe.ei
 grant runTool
 let untrusted = fetch<web>
 privileged { runTool(untrusted) }                 # tainted -> tool
 ```
 
 ```
-$ native-codegen/check examples/agent_unsafe.do
+$ native-codegen/check examples/agent_unsafe.ei
 UNSAFE                       # exit code 1
 
-$ native-codegen/check examples/agent_safe.do
+$ native-codegen/check examples/agent_safe.ei
 SAFE                         # exit code 0
 ```
 
@@ -59,7 +59,7 @@ Compile the safe agent to a native binary, then run it on a benign command vs. a
 injection payload (`fetch<web>` is sourced from `$EIDOS_FETCH_web`):
 
 ```
-$ native-codegen/eidosc examples/agent_safe.do -o agent
+$ native-codegen/eidosc examples/agent_safe.ei -o agent
 
 $ EIDOS_FETCH_web=Approve ./agent
 {"trace":[["runTool",["Approve"]]]}                       # tool ran

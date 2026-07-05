@@ -1,7 +1,7 @@
 # API reference
 
 Generated from eidoc comments by `native-codegen/eidoc` (see [../eidoc.md](../eidoc.md)).
-Regenerate with `native-codegen/eidoc <file.do> > docs/api/<name>.md`.
+Regenerate with `native-codegen/eidoc <file.ei> > docs/api/<name>.md`.
 
 ## Standard library
 
