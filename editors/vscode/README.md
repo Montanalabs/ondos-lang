@@ -9,6 +9,11 @@ Backed by the shared TextMate grammar (`source.eidos`).
 
 ## Install
 
+The [`install.sh`](../../scripts/install.sh) installer does this automatically —
+it copies this extension into every editor it detects (VS Code, Cursor, VSCodium,
+Windsurf, …). Just reload the editor afterward. The steps below are for installing
+it manually or when the installer didn't find your editor.
+
 Pick whichever fits — all three give the same highlighting.
 
 **A. Symlink into your extensions folder (fastest, auto-updates with the repo)**

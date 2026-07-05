@@ -4,8 +4,10 @@
 #
 # Eidos is a build-from-source, cc-only toolchain: this fetches the source, builds the
 # native binaries with a C compiler (via bootstrap.sh), and installs the toolchain to
-# ~/.local/share/eidos, wrapping its drivers onto your PATH in ~/.local/bin. No Node.js,
-# no Rust, no Python — only a C compiler is required.
+# ~/.local/share/eidos, wrapping its drivers onto your PATH in ~/.local/bin. It also
+# installs the Eidos syntax-highlighting extension into every editor it finds (VS Code,
+# Cursor, VSCodium, Windsurf, …; set EIDOS_NO_EDITORS=1 to skip). No Node.js, no Rust,
+# no Python — only a C compiler is required.
 set -euo pipefail
 
 REPO="${EIDOS_REPO:-Montanalabs/eidos-lang}"
@@ -80,9 +82,48 @@ for tool in eidosc check eidoc eidos-pkg eidos-lint; do
   chmod +x "$wrapper"
 done
 
+# Install the Eidos syntax-highlighting extension into every editor we can find.
+# It is a plain declarative (grammar) package, so a folder copy into each editor's
+# extensions dir is all it needs — no Node, no vsce. Set EIDOS_NO_EDITORS=1 to skip.
+EXT_SRC="$EIDOS_HOME/editors/vscode"
+editors_installed=""
+if [ -z "${EIDOS_NO_EDITORS:-}" ] && [ -d "$EXT_SRC" ]; then
+  ver="$(sed -n 's/.*"version"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$EXT_SRC/package.json" | head -1)"
+  dest_name="montanalabs.eidos-${ver:-0.1.0}"
+  # "<extensions dir>|<launcher cmd>" per editor family (macOS/Linux/WSL layout).
+  # Install when the editor's extensions dir already exists OR its CLI is on PATH.
+  for pair in \
+    "$HOME/.vscode/extensions|code" \
+    "$HOME/.vscode-insiders/extensions|code-insiders" \
+    "$HOME/.vscode-server/extensions|" \
+    "$HOME/.vscode-oss/extensions|" \
+    "$HOME/.vscodium/extensions|codium" \
+    "$HOME/.cursor/extensions|cursor" \
+    "$HOME/.cursor-server/extensions|" \
+    "$HOME/.windsurf/extensions|windsurf" \
+    "$HOME/.trae/extensions|trae" \
+    "$HOME/.positron/extensions|" \
+  ; do
+    extdir="${pair%%|*}"; cli="${pair##*|}"
+    if [ -d "$extdir" ] || { [ -n "$cli" ] && have "$cli"; }; then
+      target="$extdir/$dest_name"
+      mkdir -p "$extdir" && rm -rf "$target" && mkdir -p "$target" && cp -R "$EXT_SRC/." "$target/" || continue
+      label="$(basename "$(dirname "$extdir")")"; label="${label#.}"
+      editors_installed="${editors_installed:+$editors_installed, }$label"
+    fi
+  done
+fi
+
 printf '\n%s✓ Installed%s %sEIDOS%s → %s\n' "$cyan$bold" "$reset" "$cyan" "$reset" "$EIDOS_HOME"
 printf '%s  toolchain on PATH:%s eidosc, check, eidoc, eidos-pkg, eidos-lint  (in %s)\n' \
   "$dim" "$reset" "$INSTALL_DIR"
+if [ -n "$editors_installed" ]; then
+  printf '%s  editor highlighting:%s installed for %s %s(reload the editor to activate)%s\n' \
+    "$dim" "$reset" "$editors_installed" "$dim" "$reset"
+elif [ -z "${EIDOS_NO_EDITORS:-}" ]; then
+  printf '%s  editor highlighting:%s no editor detected — see %s/editors/vscode/README.md\n' \
+    "$dim" "$reset" "$EIDOS_HOME"
+fi
 case ":$PATH:" in
   *":$INSTALL_DIR:"*) ;;
   *) printf '\n%sAdd to your PATH:%s  export PATH="%s:$PATH"\n' "$dim" "$reset" "$INSTALL_DIR" ;;
