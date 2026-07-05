@@ -14,7 +14,8 @@
         "id": "eidos",
         "aliases": ["Eidos", "eidos"],
         "extensions": [".eide", ".eidos"],
-        "configuration": "./language-configuration.json"
+        "configuration": "./language-configuration.json",
+        "icon": { "light": "./icons/eidos.svg", "dark": "./icons/eidos.svg" }
       }
     ],
     "grammars": [
