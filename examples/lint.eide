@@ -326,6 +326,9 @@ fn dunknown(nm, lineno, dparams, params, i, acc) {
   }
 }
 fn dundoc(nm, lineno, params, dparams, i, acc) {
+  if starts_with(nm, "_") {
+    return acc
+  } else {
   if len(dparams) == 0 {
     return acc
   } else {
@@ -334,6 +337,7 @@ fn dundoc(nm, lineno, params, dparams, i, acc) {
     } else {
       if includes(dparams, params[i]) { return dundoc(nm, lineno, params, dparams, i + 1, acc) } else { return dundoc(nm, lineno, params, dparams, i + 1, append(acc, dmsg(lineno, nm, "parameter `" + params[i] + "` is undocumented (others are)"))) }
     }
+  }
   }
 }
 fn dseen_before(xs, x, i) {
