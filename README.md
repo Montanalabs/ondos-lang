@@ -15,7 +15,7 @@
 <p align="center">
   <img src="https://img.shields.io/github/v/release/Montanalabs/eidos-lang?color=4A9EAB&label=release" alt="release" />
   <img src="https://img.shields.io/badge/license-Apache--2.0-4A9EAB" alt="license" />
-  <img src="https://img.shields.io/badge/built%20with-cc%20only-4A9EAB" alt="cc only" />
+  <img src="https://img.shields.io/badge/built%20with-cc-4A9EAB" alt="built with cc" />
   <img src="https://img.shields.io/badge/by-Montana%20Labs-171717" alt="Montana Labs" />
 </p>
 
