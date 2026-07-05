@@ -64,8 +64,10 @@ attenuated inward with `using`, forbidden en masse with `allow`.
 
 ## Install
 
+**macOS, Linux, WSL:**
+
 ```bash
-curl -fsSL https://raw.githubusercontent.com/Montanalabs/eidos-lang/main/scripts/install.sh | bash
+curl -fsSL https://montanalabs.ai/eidos-lang/install.sh | bash
 ```
 
 Fetches the source, builds the toolchain with a C compiler, and puts `check`,
@@ -77,8 +79,12 @@ Pin a reproducible [release](https://github.com/Montanalabs/eidos-lang/releases)
 `EIDOS_VERSION`:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/Montanalabs/eidos-lang/main/scripts/install.sh | EIDOS_VERSION=v0.1.0 bash
+curl -fsSL https://montanalabs.ai/eidos-lang/install.sh | EIDOS_VERSION=v0.1.0 bash
 ```
+
+> The `montanalabs.ai/eidos-lang/install.sh` URL redirects to the script in this repo.
+> If the redirect isn't reachable, install directly from GitHub:
+> `curl -fsSL https://raw.githubusercontent.com/Montanalabs/eidos-lang/main/scripts/install.sh | bash`
 
 ```bash
 check   app.eide            # prove injection-safe -> SAFE / UNSAFE
