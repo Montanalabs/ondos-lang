@@ -1,7 +1,7 @@
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/eidos-mark-dark.svg" />
-    <img width="64" src="assets/eidos-mark-light.svg" alt="Eidos" />
+    <source media="(prefers-color-scheme: dark)" srcset="assets/eidos-logo-dark.svg" />
+    <img width="64" src="assets/eidos-logo-light.svg" alt="Eidos" />
   </picture>
 </p>
 
