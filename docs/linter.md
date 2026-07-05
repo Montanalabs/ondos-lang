@@ -19,6 +19,23 @@ native-codegen/eidos-lint app.eide     # prints diagnostics; exit 0 = clean, 1 =
 | **Unused parameter** | `fn g(y) { return 1 }` | `` fn g: unused parameter `y` `` |
 | **Unreachable code** | a statement after `return` | `` fn h: unreachable code after `return` `` |
 
+### Doc consistency (eidoc)
+
+These fire **only when a `##` doc block exists** — the linter never requires a
+function to be documented, it only checks that the docs that *are* written agree
+with the code:
+
+| Check | Message |
+|-------|---------|
+| `@param` names a non-parameter | `` L<n>: fn f — @param `bogus` is not a parameter `` |
+| a parameter is undocumented while others are documented | `` L<n>: fn f — parameter `y` is undocumented (others are) `` |
+| the same parameter is documented twice | `` L<n>: fn f — duplicate @param `x` `` |
+| `@pure` alongside `@effect`/`@requires` | `L<n>: fn f — @pure contradicts @effect/@requires` |
+| documented `@param` order differs from the signature | `L<n>: fn f — @param order differs from the signature` |
+
+A function with no doc block, or a doc block with only a summary and no `@param`, is
+never flagged. This is a *consistency* check, not a coverage requirement.
+
 `else if` is special: Eidos has no such form, and feeding it to the parser triggers
 an exponential backtrack. The linter catches it with a **token scan before parsing**,
 so you get a clear one-line diagnostic (with a line number) instead of a hang. Write

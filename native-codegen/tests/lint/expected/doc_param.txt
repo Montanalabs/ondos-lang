@@ -1,0 +1,3 @@
+L4: fn f — @param `bogus` is not a parameter
+L4: fn f — parameter `y` is undocumented (others are)
+L4: fn f — duplicate @param `x`
