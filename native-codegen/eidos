@@ -11,7 +11,7 @@
 #   eidos check  <file>      prove a program injection-safe (SAFE / UNSAFE)
 #   eidos build  <file> [-o out]   compile to a native executable
 #   eidos run    <file>      check (gate on SAFE), compile, and run
-#   eidos fmt   [-w] <file>   canonical gofmt-style formatting
+#   eidos fmt   [-w] <file|dir>...  canonical gofmt-style formatting (-w rewrites in place)
 #   eidos lint   <file>      code-cleanliness diagnostics
 #   eidos doc    <file>      extract eidoc docs -> Markdown
 set -euo pipefail

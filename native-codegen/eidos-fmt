@@ -1,14 +1,30 @@
 #!/usr/bin/env bash
-# eidos-fmt [-w] <file.eide> — canonically format Eidos source (gofmt-style).
-# Prints the formatted source to stdout, or with -w rewrites the file in place.
-# It is surface-preserving: it only re-spaces preserved tokens and keeps every
-# comment; if it cannot do so safely it emits the input unchanged. cc only.
+# eidos-fmt [-w] <file.eide | dir> ...  — canonically format Eidos source (gofmt-style).
+# Without -w, prints the formatted source to stdout. With -w, rewrites each file in place.
+# Accepts any mix of files and directories; a directory is expanded to its *.eide files
+# (recursively). It is surface-preserving: it only re-spaces preserved tokens and keeps
+# every comment; if it cannot do so safely it emits the input unchanged. cc only.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 BIN="$ROOT/native-codegen/build/eidos-fmt"
 [ -x "$BIN" ] || { echo "eidos-fmt: run native-codegen/bootstrap.sh first" >&2; exit 1; }
+
 write=0
 if [ "${1:-}" = "-w" ]; then write=1; shift; fi
-in="${1:-}"; [ -n "$in" ] || { echo "usage: eidos-fmt [-w] <file.eide>" >&2; exit 2; }
-out="$(EIDOS_INPUT="$in" EIDOS_RAW_EMIT=1 "$BIN" 2>/dev/null)"
-if [ "$write" = 1 ]; then printf '%s\n' "$out" > "$in"; else printf '%s\n' "$out"; fi
+[ "$#" -ge 1 ] || { echo "usage: eidos-fmt [-w] <file.eide | dir> ..." >&2; exit 2; }
+
+fmt_one() {
+  local f="$1" out
+  out="$(EIDOS_INPUT="$f" EIDOS_RAW_EMIT=1 "$BIN" 2>/dev/null)"
+  if [ "$write" = 1 ]; then printf '%s\n' "$out" > "$f"; echo "formatted $f"; else printf '%s\n' "$out"; fi
+}
+
+for arg in "$@"; do
+  if [ -d "$arg" ]; then
+    while IFS= read -r f; do fmt_one "$f"; done < <(find "$arg" -name '*.eide' | sort)
+  elif [ -f "$arg" ]; then
+    fmt_one "$arg"
+  else
+    echo "eidos-fmt: no such file or directory: $arg" >&2; exit 2
+  fi
+done
