@@ -1,0 +1,6 @@
+#! VULNERABLE query-builder — splices the untrusted filter straight into the query, no extraction.
+#! check -> UNSAFE: tainted data cannot reach a capability.
+grant query
+
+let filter = fetch<web>
+privileged { query(filter) }  # tainted -> query: REJECTED (SQL injection, structurally)

@@ -1,0 +1,13 @@
+#! File-upload processor — an untrusted upload can only ever become an Accept over a closed
+#! FileType or a Reject, never a path or a command. A crafted filename cannot inject a path or an effect.
+#! @requires store — the file-storage tool
+#! @effect io — stores the accepted file
+#! @taint bridge — extract<Decision> turns the tainted upload into a trusted decision
+grant store
+
+type FileType = Pdf | Png | Docx | Csv
+type Decision = Accept(FileType) | Reject
+
+let upload = fetch<web>  # UNTRUSTED upload — tainted
+quarantined { let d = extract<Decision>(upload) }  # only a fixed Decision (FileType too) crosses
+privileged { store(d) }  # act on the trusted decision only

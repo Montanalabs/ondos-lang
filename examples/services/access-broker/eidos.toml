@@ -1,0 +1,7 @@
+name = "access-broker"
+version = "0.1.0"
+description = "Access broker — a hybrid injection-safe identity/authorization service"
+author = "Montana Labs <info@montanalabs.ai>"
+license = "Apache-2.0"
+
+[dependencies]

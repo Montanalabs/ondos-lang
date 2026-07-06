@@ -1,0 +1,13 @@
+#! Log-parser alerting — untrusted log lines can only ever become an alert over a closed
+#! Severity, never a tool argument. A crafted log line cannot smuggle an instruction past the boundary.
+#! @requires notify — the alerting tool
+#! @effect io — sends the alert
+#! @taint bridge — extract<Decision> turns the tainted log line into a trusted decision
+grant notify
+
+type Severity = Info | Warning | Error | Fatal
+type Decision = Alert(Severity) | Ignore
+
+let line = fetch<web>  # UNTRUSTED log line — tainted
+quarantined { let d = extract<Decision>(line) }  # only a fixed Decision (Severity too) crosses
+privileged { notify(d) }  # act on the trusted decision only

@@ -42,6 +42,22 @@ One injection-safe app per domain, each extracting a payload-carrying closed typ
 | IoT / robotics | [thermostat-agent](thermostat-agent) | request → `Set(Temp)` → `actuate` |
 | Dev tooling | [cli-router](cli-router) | arg string → `Run(Command)` → `exec` (no shell injection) |
 
+### More, across the domains and axes
+
+A second breadth pass — different domains, and more of the consequence axes (confidence
+floors, irreversible `commit`, cost `budget`, `using` attenuation):
+
+| Domain | App | Untrusted → closed type → sink | Consequence axes |
+|--------|-----|--------------------------------|------------------|
+| Agents | [document-classifier](document-classifier) | document → `Classify(Category)`/`Route(Dept)` → `file` | Trust |
+| Fintech | [invoice-processor](invoice-processor) | invoice → `Pay(Vendor)` → `commit { pay }` | Trust · Confidence · Reversibility · Cost |
+| Healthcare | [triage-bot](triage-bot) | symptoms → `Route(Severity)` → `route` | Trust · Confidence |
+| DevOps | [firewall-agent](firewall-agent) | threat feed → `Block(Scope)` → `enforce` | Trust · Confidence |
+| Data pipelines | [log-alerter](log-alerter) | log line → `Alert(Severity)` → `notify` | Trust |
+| Web / auth | [file-upload-gate](file-upload-gate) | upload → `Accept(FileType)` → `store` | Trust |
+| LLM / RAG | [rag-answer-gate](rag-answer-gate) | retrieved chunks → `Answer(Source)` → `respond` (attenuated with `using`) | Trust · Capabilities |
+| Dev tooling | [query-builder](query-builder) | filter → `Where(Field)` → `query` (SQL injection structurally impossible) | Trust |
+
 ### Consequence axes (beyond taint)
 
 Two apps isolate a specific axis so it's easy to see:
@@ -63,7 +79,7 @@ examples/apps/email-triage/demo.sh
 native-codegen/apps-test.sh   # check both variants + compile & run each safe agent
 ```
 
-These 14 apps span agents, fintech, healthcare, devops, data pipelines, comms, web/auth,
-LLM orchestration, IoT/robotics, and dev tooling — the first of a planned larger set,
-designed to double as an injection-safety training corpus (paired safe/unsafe examples,
-each with a ground-truth `check` verdict).
+These 24 apps span agents, fintech, healthcare, devops, data pipelines, comms, web/auth,
+LLM orchestration, IoT/robotics, and dev tooling — part of a planned larger set, designed
+to double as an injection-safety training corpus (paired safe/unsafe examples, each with a
+ground-truth `check` verdict).

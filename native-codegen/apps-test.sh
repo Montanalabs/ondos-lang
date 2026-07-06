@@ -11,6 +11,9 @@ apps=(
   "webhook-router:Handle(Push)" "autoresponder:Reply(Ack)" "redirect-gate:Redirect(Docs)"
   "function-router:Use(Search)" "thermostat-agent:Set(Comfort)" "cli-router:Run(Status)"
   "allow-policy:Emit" "budget-cap:Small"
+  "document-classifier:Classify(Invoice)" "invoice-processor:Pay(Acme)" "triage-bot:Route(High)"
+  "firewall-agent:Block(External)" "log-alerter:Alert(Warning)" "file-upload-gate:Accept(Pdf)"
+  "rag-answer-gate:Answer(Docs)" "query-builder:Where(Status)"
 )
 pass=0; fail=0
 for e in "${apps[@]}"; do

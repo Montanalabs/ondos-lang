@@ -1,0 +1,15 @@
+#! sessions slice — a self-contained trust boundary for the revoke capability. An untrusted
+#! request can only become a Revoke over a closed Session set or a Keep; it can never name an
+#! arbitrary session or reach another slice's authority. `using revoke` attenuates this block
+#! to exactly that one power (least authority).
+#! @taint bridge — extract<Action> turns the tainted body into a trusted action
+import capabilities
+
+type Session = Web | Mobile | Api
+type Action = Revoke(Session) | Keep
+
+fn sessionHandle() {
+  let body = fetch<web>
+  quarantined { let a = extract<Action>(body) }
+  using revoke { privileged { revoke(a) } }
+}

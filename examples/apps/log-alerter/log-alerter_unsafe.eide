@@ -1,0 +1,6 @@
+#! VULNERABLE log-alerter — alerts on the untrusted log line directly, no extraction.
+#! check -> UNSAFE: tainted data cannot reach a capability.
+grant notify
+
+let line = fetch<web>
+privileged { notify(line) }  # tainted -> tool: REJECTED

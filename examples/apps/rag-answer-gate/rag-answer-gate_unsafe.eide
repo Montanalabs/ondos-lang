@@ -1,0 +1,6 @@
+#! VULNERABLE rag-answer-gate — feeds retrieved chunks straight to the sink, no extraction.
+#! check -> UNSAFE: tainted data cannot reach a capability.
+grant respond
+
+let chunks = fetch<web>
+using respond { privileged { respond(chunks) } }  # tainted -> sink: REJECTED

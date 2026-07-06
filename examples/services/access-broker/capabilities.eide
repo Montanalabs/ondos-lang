@@ -1,0 +1,9 @@
+#! Capabilities — the app's ENTIRE privileged surface, in one auditable place. Every grant
+#! lives here; feature slices import this module and attenuate to just the one capability
+#! they need (via using), so a slice can never reach another slice's authority. The program
+#! budget bounds total cost across all features.
+#! @requires revoke, readSecret, grantRole — the identity effects (grantRole is irreversible)
+grant revoke cost 1
+grant readSecret cost 2 confidence 70
+grant grantRole cost 5 irreversible
+budget 100

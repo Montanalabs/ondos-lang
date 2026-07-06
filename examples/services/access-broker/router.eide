@@ -1,0 +1,18 @@
+#! Router — the route selector is ITSELF untrusted, so it must cross extract<Endpoint>
+#! (a closed set) before it can drive control flow. A request cannot route itself to an
+#! arbitrary handler; an unknown route is rejected at the boundary.
+import sessions
+import secrets
+import roles
+
+type Endpoint = Sessions | Secrets | Roles
+
+fn route() {
+  let sel = fetch<route>
+  quarantined { let ep = extract<Endpoint>(sel) }
+  match ep {
+    Sessions => { sessionHandle() }
+    Secrets => { secretHandle() }
+    Roles => { roleHandle() }
+  }
+}

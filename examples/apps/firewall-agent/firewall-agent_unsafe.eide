@@ -1,0 +1,6 @@
+#! VULNERABLE firewall-agent — enforces on the untrusted feed directly, no extraction.
+#! check -> UNSAFE: tainted data cannot reach a capability.
+grant enforce confidence 75
+
+let feed = fetch<web>
+privileged { enforce(feed) }  # tainted -> tool: REJECTED

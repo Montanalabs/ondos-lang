@@ -20,6 +20,7 @@ svcs=(
   "ingestion-pipeline:Validate:Accept(Events):Dispatch:Forward(Alerts)"
   "notification-service:Notify:Push(Email):Subscribe:Update(Daily)"
   "plugin-broker:Install:Add(Linter):Execute:Run(Status)"
+  "access-broker:Sessions:Revoke(Web):Roles:Grant(Admin)"
 )
 pass=0; fail=0
 for e in "${svcs[@]}"; do

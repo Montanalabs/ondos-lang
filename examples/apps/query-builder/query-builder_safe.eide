@@ -1,0 +1,14 @@
+#! Query builder — untrusted filters can only ever become a Where clause over a closed set of
+#! Fields, never raw SQL. Injection is structurally impossible: a filter that is not a declared
+#! Field cannot be represented, so it is rejected at the boundary.
+#! @requires query — the query-execution tool
+#! @effect io — runs the built query
+#! @taint bridge — extract<Clause> turns the tainted filter into a trusted clause
+grant query
+
+type Field = Status | Owner | Created | Priority
+type Clause = Where(Field) | All
+
+let filter = fetch<web>  # UNTRUSTED filter — tainted
+quarantined { let c = extract<Clause>(filter) }  # only a fixed Clause (Field too) crosses
+privileged { query(c) }  # act on the trusted clause only

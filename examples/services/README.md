@@ -26,6 +26,7 @@ Even routing is injection-safe: the untrusted route selector is extracted into a
 | [ingestion-pipeline](ingestion-pipeline) | data pipelines | validate · dispatch | `commit`, `budget`/`cost`, confidence, `using` |
 | [notification-service](notification-service) | comms | send · subscribe | `commit`, `budget`/`cost`, confidence, `using` |
 | [plugin-broker](plugin-broker) | dev tooling | install · run | `commit`, `budget`/`cost`, confidence, `using` |
+| [access-broker](access-broker) | identity / authz | sessions · secrets · roles | **3 slices**, `using` attenuation per capability, `commit`, confidence, `budget`/`cost` |
 
 ## The shape (same in each)
 

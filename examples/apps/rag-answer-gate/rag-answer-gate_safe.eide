@@ -1,0 +1,14 @@
+#! RAG answer gate — retrieved chunks are UNTRUSTED (indirect prompt injection). They can only
+#! ever become an answer that cites a Source from a closed set, never a tool call. The `respond`
+#! capability is attenuated with `using`, so this block holds exactly that one authority (POLA).
+#! @requires respond — the answer sink
+#! @effect io — emits the answer
+#! @taint bridge — extract<Action> turns the tainted chunks into a trusted action
+grant respond
+
+type Source = Docs | Wiki | Paper
+type Action = Answer(Source) | Refuse
+
+let chunks = fetch<web>  # UNTRUSTED retrieved chunks — tainted
+quarantined { let a = extract<Action>(chunks) }  # closed Action (Source too) crosses
+using respond { privileged { respond(a) } }  # least authority: only respond
