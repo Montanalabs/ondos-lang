@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+# eidos — the umbrella CLI. One entry point that routes to the self-hosted tools
+# (all built by native-codegen/bootstrap.sh). Cargo-style project workflow:
+#
+#   eidos init [name]        scaffold a new project (eidos.pkg + main.eide + .gitignore)
+#   eidos add <name> <ver>   add a dependency to eidos.pkg
+#   eidos install            install dependencies -> eidos_modules/ + eidos.lock
+#   eidos publish            publish this package to the registry
+#   eidos check  <file>      prove a program injection-safe (SAFE / UNSAFE)
+#   eidos build  <file> [-o out]   compile to a native executable
+#   eidos run    <file>      check (gate on SAFE), compile, and run
+#   eidos fmt   [-w] <file>   canonical gofmt-style formatting
+#   eidos lint   <file>      code-cleanliness diagnostics
+#   eidos doc    <file>      extract eidoc docs -> Markdown
+set -euo pipefail
+ROOT="$(cd "$(dirname "$0")" && pwd)"    # native-codegen/
+
+usage() {
+  echo "eidos — the injection-safe language toolchain. Commands:"
+  sed -n '5,13p' "$0" | sed 's/^#   //'
+}
+
+cmd="${1:-help}"; shift || true
+case "$cmd" in
+  init|add|install|publish) exec "$ROOT/eidos-pkg" "$cmd" "$@" ;;
+  check)   exec "$ROOT/check"      "$@" ;;
+  build)   exec "$ROOT/eidosc"     "$@" ;;
+  fmt)     exec "$ROOT/eidos-fmt"  "$@" ;;
+  lint)    exec "$ROOT/eidos-lint" "$@" ;;
+  doc)     exec "$ROOT/eidoc"      "$@" ;;
+  run)
+    in="${1:-}"; [ -n "$in" ] || { echo "usage: eidos run <file.eide>" >&2; exit 2; }
+    verdict="$("$ROOT/check" "$in")" || { echo "eidos: $in is $verdict — refusing to run" >&2; exit 3; }
+    bin="$(mktemp)"; trap 'rm -f "$bin"' EXIT
+    "$ROOT/eidosc" "$in" -o "$bin"
+    "$bin"
+    ;;
+  help|-h|--help|"") usage ;;
+  *) echo "eidos: unknown command '$cmd'" >&2; echo >&2; usage >&2; exit 2 ;;
+esac

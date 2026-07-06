@@ -95,7 +95,7 @@ CC="$CC" bash "$EIDOS_HOME/native-codegen/bootstrap.sh" >/dev/null 2>&1 \
 # Wrap each driver onto PATH. The drivers resolve the repo relative to their own
 # location, so they must run in place inside EIDOS_HOME — wrap, don't symlink.
 mkdir -p "$INSTALL_DIR"
-for tool in eidosc check eidoc eidos-pkg eidos-lint; do
+for tool in eidos eidosc check eidoc eidos-pkg eidos-lint eidos-fmt; do
   wrapper="$INSTALL_DIR/$tool"
   printf '#!/usr/bin/env bash\nexec "%s/native-codegen/%s" "$@"\n' "$EIDOS_HOME" "$tool" > "$wrapper"
   chmod +x "$wrapper"
@@ -134,7 +134,7 @@ if [ -z "${EIDOS_NO_EDITORS:-}" ] && [ -d "$EXT_SRC" ]; then
 fi
 
 printf '\n%s✓ Installed%s %sEIDOS%s → %s\n' "$cyan$bold" "$reset" "$cyan" "$reset" "$EIDOS_HOME"
-printf '%s  toolchain on PATH:%s eidosc, check, eidoc, eidos-pkg, eidos-lint  (in %s)\n' \
+printf '%s  toolchain on PATH:%s eidos, eidosc, check, eidoc, eidos-pkg, eidos-lint, eidos-fmt  (in %s)\n' \
   "$dim" "$reset" "$INSTALL_DIR"
 if [ -n "$editors_installed" ]; then
   printf '%s  editor highlighting:%s installed for %s %s(reload the editor to activate)%s\n' \
@@ -149,7 +149,7 @@ case ":$PATH:" in
 esac
 
 printf '\n%sGet started:%s\n' "$bold" "$reset"
-printf '  %scheck%s      app.eide          prove a program injection-safe (SAFE / UNSAFE)\n' "$bold" "$reset"
-printf '  %seidosc%s     app.eide -o app   compile to a native executable\n' "$bold" "$reset"
-printf '  %seidos-lint%s app.eide          code-cleanliness diagnostics\n' "$bold" "$reset"
+printf '  %seidos init%s myapp %s&&%s cd myapp   scaffold a new injection-safe project\n' "$bold" "$reset" "$dim" "$reset"
+printf '  %seidos run%s   main.eide          check (gate on SAFE), compile, and run\n' "$bold" "$reset"
+printf '  %seidos check%s main.eide          prove a program injection-safe (SAFE / UNSAFE)\n' "$bold" "$reset"
 printf '\n%sDocs: https://github.com/%s%s\n' "$dim" "$REPO" "$reset"

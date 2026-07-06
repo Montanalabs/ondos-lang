@@ -1,19 +1,36 @@
 #!/usr/bin/env bash
-# eidos-pkg — install the dependencies declared in ./eidos.pkg into ./eidos_modules/
-# and write ./eidos.lock. The package manager itself is an Eidos program compiled
-# to a native binary (examples/pkg.eide -> native-codegen/build/eidos-pkg); no Rust
-# VM, no Python. Run it from a project directory (the one containing eidos.pkg).
+# eidos-pkg — the Eidos project/package manager. Scaffold a project, add deps, install
+# them into ./eidos_modules/ (+ ./eidos.lock), or publish to a registry. It is itself an
+# Eidos program compiled to a native binary (examples/pkg.eide -> build/eidos-pkg); no
+# Rust VM, no Python. Run it from a project directory (the one holding eidos.pkg).
+#
+#   eidos-pkg init [name]        scaffold eidos.pkg + main.eide + .gitignore (name = dir)
+#   eidos-pkg add <name> <ver>   add a registry dep (or: add <name> path <dir> | git <url> <rev>)
+#   eidos-pkg install            resolve + install deps -> eidos_modules/ + eidos.lock
+#   eidos-pkg publish            publish this package to $EIDOS_REGISTRY
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 PKG="$ROOT/native-codegen/build/eidos-pkg"
 [ -x "$PKG" ] || { echo "eidos-pkg: run native-codegen/bootstrap.sh first" >&2; exit 1; }
-[ -f eidos.pkg ] || { echo "eidos-pkg: no eidos.pkg in $(pwd)" >&2; exit 2; }
-# Registry: $EIDOS_REGISTRY (file-based index), default ~/.eidos/registry.
+# Registry: $EIDOS_REGISTRY (file-based index or http URL), default ~/.eidos/registry.
 : "${EIDOS_REGISTRY:=$HOME/.eidos/registry}"
-cmd="${1:-install}"
+export EIDOS_REGISTRY EIDOS_PKG_CMD EIDOS_PKG_NAME EIDOS_PKG_ADD
+
+cmd="${1:-install}"; shift || true
 case "$cmd" in
-  install|publish) EIDOS_PKG_CMD="$cmd" ;;
-  *) echo "usage: eidos-pkg [install|publish]" >&2; exit 2 ;;
+  init)
+    EIDOS_PKG_CMD=init
+    EIDOS_PKG_NAME="${1:-$(basename "$(pwd)")}"
+    ;;
+  add)
+    [ -n "${1:-}" ] || { echo "usage: eidos-pkg add <name> <version> | <name> path <dir> | <name> git <url> <rev>" >&2; exit 2; }
+    EIDOS_PKG_CMD=add
+    EIDOS_PKG_ADD="$*"
+    ;;
+  install|publish)
+    [ -f eidos.pkg ] || { echo "eidos-pkg: no eidos.pkg in $(pwd) — run 'eidos init' first" >&2; exit 2; }
+    EIDOS_PKG_CMD="$cmd"
+    ;;
+  *) echo "usage: eidos-pkg [init [name] | add <spec> | install | publish]" >&2; exit 2 ;;
 esac
-export EIDOS_REGISTRY EIDOS_PKG_CMD
-"$PKG"   # install: eidos.pkg -> eidos_modules/ + eidos.lock; publish: -> registry
+"$PKG"

@@ -70,10 +70,11 @@ attenuated inward with `using`, forbidden en masse with `allow`.
 curl -fsSL https://montanalabs.ai/eidos-lang/install.sh | bash
 ```
 
-Fetches the source, builds the toolchain with a C compiler, and puts `check`,
-`eidosc`, `eidoc`, `eidos-pkg`, `eidos-lint`, and `eidos-fmt` on your PATH. Only a C
-compiler is required — **no Node.js, Rust, or Python**. It also installs the Eidos
-syntax-highlighting extension into every editor it finds (VS Code, Cursor, …).
+Fetches the source, builds the toolchain with a C compiler, and puts the umbrella
+`eidos` command (plus `check`, `eidosc`, `eidoc`, `eidos-pkg`, `eidos-lint`, `eidos-fmt`)
+on your PATH. Only a C compiler is required — **no Node.js, Rust, or Python**. It also
+installs the Eidos syntax-highlighting extension into every editor it finds (VS Code,
+Cursor, …).
 
 Pin a reproducible [release](https://github.com/Montanalabs/eidos-lang/releases) with
 `EIDOS_VERSION`:
@@ -86,11 +87,25 @@ curl -fsSL https://montanalabs.ai/eidos-lang/install.sh | EIDOS_VERSION=v0.1.0 b
 > If the redirect isn't reachable, install directly from GitHub:
 > `curl -fsSL https://raw.githubusercontent.com/Montanalabs/eidos-lang/main/scripts/install.sh | bash`
 
+## Start a project
+
 ```bash
-check   app.eide            # prove injection-safe -> SAFE / UNSAFE
-eidosc  app.eide -o app     # compile to a standalone native executable
-eidos-fmt -w app.eide       # canonical, gofmt-style formatting
+eidos init myapp && cd myapp   # scaffolds eidos.pkg + an injection-safe main.eide + .gitignore
+eidos add mathx 1.2.0          # record a dependency (caret ^1.2.0)
+eidos run main.eide            # check (gate on SAFE), compile, and run
 ```
+
+`eidos` is the umbrella CLI over the whole toolchain:
+
+```bash
+eidos check app.eide           # prove injection-safe -> SAFE / UNSAFE
+eidos build app.eide -o app    # compile to a standalone native executable
+eidos fmt  -w app.eide         # canonical, gofmt-style formatting
+eidos lint app.eide            # cleanliness + eidoc doc-consistency
+```
+
+Each subcommand is also a standalone binary (`check`, `eidosc`, `eidos-fmt`, …) if you
+prefer calling them directly.
 
 ## Self-hosted and native
 

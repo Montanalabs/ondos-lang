@@ -202,8 +202,54 @@ fn copy_to(files, i, srcdir, destdir) {
   }
 }
 
+# --- init: scaffold a new project (idempotent; never clobbers existing files) ---
+fn starter_manifest(name) {
+  return "package " + name + " 0.1.0\n"
+       + "\n"
+       + "# Dependencies go below (or run `eidos add <name> <version>`):\n"
+       + "#   dep mathx 1.2.0              registry dep, caret ^1.2.0 (>=1.2.0, same major)\n"
+       + "#   dep utils path ../utils      path dep (vendored)\n"
+       + "#   dep fastjson git <url> <rev> git dep\n"
+}
+fn starter_main(name) {
+  return "#! " + name + " — a new injection-safe Eidos program. Untrusted input can only\n"
+       + "#! ever become one of a fixed set of commands before it reaches a privileged action.\n"
+       + "grant run\n"
+       + "type Command = Start | Stop | Status\n"
+       + "\n"
+       + "let input = fetch<web>                              # UNTRUSTED input — tainted\n"
+       + "quarantined { let cmd = extract<Command>(input) }  # the trust boundary\n"
+       + "privileged { run(cmd) }                            # act on the trusted command only\n"
+}
+fn starter_gitignore() { return "eidos_modules/\n" + "a.out\n" + "*.o\n" }
+fn write_new(path, content) {
+  if readPath(path) == "" { writeFile(path, content)  return 1 } else { return 0 }
+}
+
 # --- driver ---
 let registry = getEnv("EIDOS_REGISTRY")
+let cmd = getEnv("EIDOS_PKG_CMD")
+if cmd == "init" {
+  let name = getEnv("EIDOS_PKG_NAME")
+  if readPath("eidos.pkg") == "" {
+    writeFile("eidos.pkg", starter_manifest(name))
+    write_new("main.eide", starter_main(name))
+    write_new(".gitignore", starter_gitignore())
+    privileged { emit("eidos-pkg: initialized project '" + name + "' — wrote eidos.pkg, main.eide, .gitignore") }
+  } else { privileged { emit("eidos-pkg: eidos.pkg already exists here — leaving the project untouched") } }
+} else {
+if cmd == "add" {
+  let cur = readPath("eidos.pkg")
+  let spec = getEnv("EIDOS_PKG_ADD")
+  if cur == "" { privileged { emit("eidos-pkg: no eidos.pkg here — run `eidos init` first") } }
+  else {
+    if contains(cur, "\ndep " + spec) { privileged { emit("eidos-pkg: already present: dep " + spec) } }
+    else {
+      writeFile("eidos.pkg", cur + "dep " + spec + "\n")
+      privileged { emit("eidos-pkg: added dependency: dep " + spec + " (run `eidos install` to fetch it)") }
+    }
+  }
+} else {
 if getEnv("EIDOS_PKG_CMD") == "publish" {
   let pkg = find_package_line(split(readPath("eidos.pkg"), "\n"), 0)
   if len(pkg) >= 3 {
@@ -230,4 +276,6 @@ if getEnv("EIDOS_PKG_CMD") == "publish" {
       }
     }
   }
+}
+}
 }
