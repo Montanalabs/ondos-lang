@@ -17,3 +17,5 @@ jobs:
         run: ./native-codegen/bootstrap.sh
       - name: Native regression
         run: ./native-codegen/test.sh
+      - name: Formatting check (corpus)
+        run: native-codegen/eidos fmt --check examples/apps examples/services

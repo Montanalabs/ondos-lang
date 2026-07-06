@@ -42,6 +42,15 @@ One injection-safe app per domain, each extracting a payload-carrying closed typ
 | IoT / robotics | [thermostat-agent](thermostat-agent) | request → `Set(Temp)` → `actuate` |
 | Dev tooling | [cli-router](cli-router) | arg string → `Run(Command)` → `exec` (no shell injection) |
 
+### Consequence axes (beyond taint)
+
+Two apps isolate a specific axis so it's easy to see:
+
+| App | Axis | What it shows |
+|-----|------|---------------|
+| [allow-policy](allow-policy) | Capabilities (`allow`) | `allow io` makes a `net` exfiltration sink unreachable — even on trusted data |
+| [budget-cap](budget-cap) | Cost (`budget`/`cost`) | total static spend is bounded; an over-budget plan is rejected |
+
 ## Run one
 
 ```sh

@@ -10,6 +10,7 @@ apps=(
   "chargeback-handler:Contest(Fraud)" "appointment-scheduler:Book(Morning)" "ci-dispatcher:RunJob(Build)"
   "webhook-router:Handle(Push)" "autoresponder:Reply(Ack)" "redirect-gate:Redirect(Docs)"
   "function-router:Use(Search)" "thermostat-agent:Set(Comfort)" "cli-router:Run(Status)"
+  "allow-policy:Emit" "budget-cap:Small"
 )
 pass=0; fail=0
 for e in "${apps[@]}"; do
