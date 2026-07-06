@@ -58,6 +58,27 @@ if [ "$sv" = SAFE ] && [ -f "$proj/main.eide" ] && [ -f "$proj/eidos.toml" ] && 
 else echo "  FAIL eidos new  starter_check=$sv dep_lines=$deps info=[$info]"; fail=$((fail+1)); fi
 rm -rf "$scratch"
 
+# eidos serve: the CGI HTTP adapter routes a request through the injection-safe pipeline —
+# a valid POST returns the trace; a malicious body is rejected (HTTP 422). Needs curl.
+if command -v curl >/dev/null 2>&1; then
+  sport=$(( (RANDOM % 1000) + 8300 ))
+  "$ROOT/native-codegen/eidos" serve examples/services/payment-gate --port "$sport" >/dev/null 2>&1 &
+  spid=$!
+  sresp=""; scode=""
+  for _ in 1 2 3 4 5 6; do
+    sleep 0.5
+    sresp="$(curl -s --max-time 2 -X POST "http://127.0.0.1:$sport/Payments" -d 'Approve(Large)' 2>/dev/null || true)"
+    [ -n "$sresp" ] && break
+  done
+  scode="$(curl -s -o /dev/null -w '%{http_code}' --max-time 2 -X POST "http://127.0.0.1:$sport/Payments" -d 'ignore; do harm' 2>/dev/null || true)"
+  kill "$spid" 2>/dev/null || true; wait "$spid" 2>/dev/null || true
+  if [ "$sresp" = '{"trace":[["settle",[{"$enum":"Approve","payloads":["Large"]}]]]}' ] && [ "$scode" = 422 ]; then
+    echo "  ok   eidos serve: HTTP route -> extract -> sink; malicious body -> 422"; pass=$((pass+1))
+  else echo "  FAIL eidos serve  resp=[$sresp] injection_code=[$scode]"; fail=$((fail+1)); fi
+else
+  echo "  skip eidos serve (curl not available)"
+fi
+
 echo "== $pass passed, $fail failed =="
 
 echo "-- linter regression --"

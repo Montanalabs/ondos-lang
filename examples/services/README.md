@@ -58,3 +58,27 @@ imports and follows taint **across module boundaries** — so splitting an app i
 examples/services/payment-gate/demo.sh
 native-codegen/services-test.sh   # each: main SAFE, unsafe UNSAFE, both routes run, bad route rejected
 ```
+
+## Serve over HTTP
+
+A service is a one-shot handler (it reads its untrusted input from the environment and
+prints the trace). `eidos serve` puts an HTTP front end on it — a tiny CGI-style server
+that maps each request's **URL path → route** and **body → untrusted input**, runs the
+compiled service in a **fresh process per request**, and returns the trace:
+
+```sh
+eidos serve examples/services/payment-gate --port 8080      # default port 8080 (or $EIDOS_PORT)
+
+curl -X POST http://127.0.0.1:8080/Payments -d 'Approve(Large)'
+# {"trace":[["settle",[{"$enum":"Approve","payloads":["Large"]}]]]}
+curl -X POST http://127.0.0.1:8080/Refunds  -d 'Refund(Full)'
+# {"trace":[["refund",[{"$enum":"Refund","payloads":["Full"]}]]]}
+```
+
+The injection-safety boundary holds over HTTP: the untrusted body travels through an
+environment variable, **never the command line**, and the service still has to cross
+`extract<Endpoint>` / `extract<T>` before anything reaches a sink. A malicious body or an
+unknown route is rejected with **HTTP 422** (the extract boundary), and `eidos serve`
+refuses to start a program that isn't `SAFE`. The one-process-per-request model also means
+fresh isolation for every request. (It's a dev/reference server on `127.0.0.1` — cc-only,
+no Node/Python; put it behind a real proxy for production.)

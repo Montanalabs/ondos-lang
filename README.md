@@ -98,6 +98,7 @@ eidos new myapp && cd myapp    # scaffolds eidos.toml + an injection-safe main.e
 eidos add mathx 1.2.0          # record a dependency (caret ^1.2.0)
 eidos info                     # project metadata (author, license, …) + dependencies
 eidos run main.eide            # check (gate on SAFE), compile, and run
+eidos serve service/           # serve a multi-module service over HTTP (path → route, body → input)
 ```
 
 (`eidos init` does the same in the current directory.)

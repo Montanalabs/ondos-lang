@@ -11,6 +11,7 @@
 #   eidos check  <file>      prove a program injection-safe (SAFE / UNSAFE)
 #   eidos build  <file> [-o out]   compile to a native executable
 #   eidos run    <file>      check (gate on SAFE), compile, and run
+#   eidos serve  <file|dir> [--port N]   serve a service over HTTP (CGI-style; default 8080)
 #   eidos fmt   <file|dir>...  format in place (--stdout to print, --check for CI)
 #   eidos lint   <file>      code-cleanliness diagnostics
 #   eidos doc    <file>      extract eidoc docs -> Markdown
@@ -40,6 +41,7 @@ case "$cmd" in
   fmt)     exec "$ROOT/eidos-fmt"  "$@" ;;
   lint)    exec "$ROOT/eidos-lint" "$@" ;;
   doc)     exec "$ROOT/eidoc"      "$@" ;;
+  serve)   exec "$ROOT/eidos-serve" "$@" ;;
   run)
     in="${1:-}"; [ -n "$in" ] || { echo "usage: eidos run <file.eide>" >&2; exit 2; }
     verdict="$("$ROOT/check" "$in")" || { echo "eidos: $in is $verdict — refusing to run" >&2; exit 3; }
