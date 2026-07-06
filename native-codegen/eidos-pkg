@@ -16,7 +16,12 @@ PKG="$ROOT/native-codegen/build/eidos-pkg"
 # Registry: $EIDOS_REGISTRY (file-based index or http URL), default ~/.eidos/registry.
 : "${EIDOS_REGISTRY:=$HOME/.eidos/registry}"
 # EIDOS_RAW_EMIT: print emit()s as plain text, not the trace-JSON wrapper.
-export EIDOS_REGISTRY EIDOS_RAW_EMIT=1 EIDOS_PKG_CMD EIDOS_PKG_NAME EIDOS_PKG_ADD
+export EIDOS_REGISTRY EIDOS_RAW_EMIT=1 EIDOS_PKG_CMD EIDOS_PKG_NAME EIDOS_PKG_ADD EIDOS_PKG_AUTHOR
+# Author default for scaffolding (init/new): derive from git config if present.
+if [ -z "${EIDOS_PKG_AUTHOR:-}" ]; then
+  gn="$(git config user.name 2>/dev/null || true)"; ge="$(git config user.email 2>/dev/null || true)"
+  if [ -n "$gn" ] && [ -n "$ge" ]; then EIDOS_PKG_AUTHOR="$gn <$ge>"; elif [ -n "$gn" ]; then EIDOS_PKG_AUTHOR="$gn"; fi
+fi
 
 cmd="${1:-install}"; shift || true
 name=""
@@ -38,11 +43,11 @@ case "$cmd" in
     EIDOS_PKG_CMD=add
     EIDOS_PKG_ADD="$*"
     ;;
-  install|publish)
+  info|install|publish)
     [ -f eidos.pkg ] || { echo "eidos-pkg: no eidos.pkg in $(pwd) — run 'eidos init' first" >&2; exit 2; }
     EIDOS_PKG_CMD="$cmd"
     ;;
-  *) echo "usage: eidos-pkg [new <name> | init [name] | add <spec> | install | publish]" >&2; exit 2 ;;
+  *) echo "usage: eidos-pkg [new <name> | init [name] | add <spec> | info | install | publish]" >&2; exit 2 ;;
 esac
 if [ "$cmd" = new ]; then
   "$PKG" >/dev/null   # the "initialized" detail is subsumed by the "created" line below

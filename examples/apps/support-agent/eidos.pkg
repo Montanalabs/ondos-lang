@@ -1,1 +1,4 @@
 package support-agent 0.1.0
+description Injection-safe customer-support agent
+author Montana Labs <info@montanalabs.ai>
+license Apache-2.0

@@ -1,1 +1,4 @@
 package calendar-assistant 0.1.0
+description Injection-safe calendar assistant
+author Montana Labs <info@montanalabs.ai>
+license Apache-2.0

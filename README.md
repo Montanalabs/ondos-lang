@@ -92,6 +92,7 @@ curl -fsSL https://montanalabs.ai/eidos-lang/install.sh | EIDOS_VERSION=v0.1.0 b
 ```bash
 eidos new myapp && cd myapp    # scaffolds eidos.pkg + an injection-safe main.eide + .gitignore
 eidos add mathx 1.2.0          # record a dependency (caret ^1.2.0)
+eidos info                     # project metadata (author, license, …) + dependencies
 eidos run main.eide            # check (gate on SAFE), compile, and run
 ```
 

@@ -5,6 +5,7 @@
 #   eidos new <name>         create a new project directory and scaffold it
 #   eidos init [name]        scaffold a project in the current directory
 #   eidos add <name> <ver>   add a dependency to eidos.pkg
+#   eidos info               show project metadata (name, version, author, license, deps)
 #   eidos install            install dependencies -> eidos_modules/ + eidos.lock
 #   eidos publish            publish this package to the registry
 #   eidos check  <file>      prove a program injection-safe (SAFE / UNSAFE)
@@ -23,7 +24,7 @@ usage() {
 
 cmd="${1:-help}"; shift || true
 case "$cmd" in
-  new|init|add|install|publish) exec "$ROOT/eidos-pkg" "$cmd" "$@" ;;
+  new|init|add|info|install|publish) exec "$ROOT/eidos-pkg" "$cmd" "$@" ;;
   check)   exec "$ROOT/check"      "$@" ;;
   build)   exec "$ROOT/eidosc"     "$@" ;;
   fmt)     exec "$ROOT/eidos-fmt"  "$@" ;;

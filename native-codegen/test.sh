@@ -51,9 +51,11 @@ scratch="$(mktemp -d)"
 proj="$scratch/myapp"
 sv="$("$ROOT/native-codegen/check" "$proj/main.eide" 2>/dev/null || true)"
 deps="$(grep -c '^dep mathx 1.2.0$' "$proj/eidos.pkg" 2>/dev/null || true)"
-if [ "$sv" = SAFE ] && [ -f "$proj/main.eide" ] && [ -f "$proj/eidos.pkg" ] && [ "$deps" = 1 ]; then
-  echo "  ok   eidos new: scaffolds a SAFE starter project; eidos add records the dep"; pass=$((pass+1))
-else echo "  FAIL eidos new  starter_check=$sv dep_lines=$deps"; fail=$((fail+1)); fi
+info="$(cd "$proj" && EIDOS_REGISTRY="$scratch/reg" "$ROOT/native-codegen/eidos" info 2>/dev/null || true)"
+if [ "$sv" = SAFE ] && [ -f "$proj/main.eide" ] && [ -f "$proj/eidos.pkg" ] && [ "$deps" = 1 ] \
+   && printf '%s' "$info" | grep -q 'license' && printf '%s' "$info" | grep -q 'mathx'; then
+  echo "  ok   eidos new/add/info: SAFE starter, dep recorded, metadata reported"; pass=$((pass+1))
+else echo "  FAIL eidos new  starter_check=$sv dep_lines=$deps info=[$info]"; fail=$((fail+1)); fi
 rm -rf "$scratch"
 
 echo "== $pass passed, $fail failed =="

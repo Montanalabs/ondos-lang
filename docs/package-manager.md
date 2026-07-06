@@ -12,17 +12,34 @@ Line-based, space-separated (trivially parseable by the Eidos-written resolver):
 
 ```
 package myapp 0.1.0
+description A short one-line summary
+author Montana Labs <info@montanalabs.ai>
+license Apache-2.0
+repository https://github.com/you/myapp
+keywords agent injection-safe
 dep mathx 1.2.0                       # registry dep: ^1.2.0 (>=1.2.0, same major)
 dep utils path ../shared/utils       # path dep (vendored)
 dep fastjson git <url> <rev>         # git dep: clone <url>, checkout <rev>
 ```
 
+**Project fields** (`package` is required; the rest are optional metadata, carried
+verbatim by `publish` and shown by `eidos info`):
+
 - `package <name> <version>` — this project.
+- `description <text>` — a one-line summary.
+- `author <name> <email…>` — pre-filled from `git config` by `eidos init`/`new`.
+- `license <spdx>` — e.g. `Apache-2.0` (the scaffold default).
+- `repository <url>` · `keywords <w1> <w2> …` — optional.
+
+**Dependencies:**
+
 - `dep <name> path <dir>` — a **path dependency**: every `*.eide` file in `<dir>`.
 - `dep <name> <X.Y.Z>` — a **registry dependency**, caret-resolved: the highest
   available version with the same major that is `>= X.Y.Z`.
 - `dep <name> git <url> <rev>` — a **git dependency**: `git clone <url>` and
   `checkout <rev>`, then install its `*.eide` files (via the `runCmd` effect).
+
+Unknown lines (and anything after `#`) are ignored, so the format stays forward-compatible.
 
 ## Commands
 
@@ -30,6 +47,7 @@ dep fastjson git <url> <rev>         # git dep: clone <url>, checkout <rev>
 eidos-pkg new <name>       # create ./<name>/ and scaffold a project inside it
 eidos-pkg init [name]      # scaffold a project in the current dir: eidos.pkg + main.eide + .gitignore
 eidos-pkg add <name> <ver> # add a dependency line to eidos.pkg (also: add <name> path <dir> | git <url> <rev>)
+eidos-pkg info       # print project metadata (name, version, author, license) + dependencies
 eidos-pkg            # (= install) resolve + install deps into eidos_modules/ + eidos.lock
 eidos-pkg publish    # copy this package's *.eide + manifest into $EIDOS_REGISTRY/<name>/<version>/
 ```

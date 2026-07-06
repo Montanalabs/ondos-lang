@@ -1,1 +1,4 @@
 package autoresponder 0.1.0
+description Autoresponder
+author Montana Labs <info@montanalabs.ai>
+license Apache-2.0

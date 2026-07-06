@@ -203,14 +203,45 @@ fn copy_to(files, i, srcdir, destdir) {
 }
 
 # --- init: scaffold a new project (idempotent; never clobbers existing files) ---
-fn starter_manifest(name) {
+fn author_or_default(a) { if a == "" { return "Your Name <you@example.com>" } else { return a } }
+fn starter_manifest(name, author) {
   return "package " + name + " 0.1.0\n"
+       + "description A new injection-safe Eidos project\n"
+       + "author " + author_or_default(author) + "\n"
+       + "license Apache-2.0\n"
+       + "# repository https://github.com/you/" + name + "\n"
+       + "# keywords agent injection-safe\n"
        + "\n"
        + "# Dependencies go below (or run `eidos add <name> <version>`):\n"
        + "#   dep mathx 1.2.0              registry dep, caret ^1.2.0 (>=1.2.0, same major)\n"
        + "#   dep utils path ../utils      path dep (vendored)\n"
        + "#   dep fastjson git <url> <rev> git dep\n"
 }
+# --- manifest metadata: read an arbitrary `<key> <value...>` line (skips comments) ---
+fn join_from(toks, i) {
+  if i >= len(toks) { return "" }
+  else { if i == len(toks) - 1 { return toks[i] } else { return toks[i] + " " + join_from(toks, i + 1) } }
+}
+fn field_val(lines, i, key) {
+  if i >= len(lines) { return "" }
+  else {
+    let toks = split(trim(lines[i]), " ")
+    if toks[0] == key { return join_from(toks, 1) } else { return field_val(lines, i + 1, key) }
+  }
+}
+fn info_line(lines, key, label) {
+  let v = field_val(lines, 0, key)
+  if v == "" { return "" } else { return "\n  " + label + " " + v }
+}
+fn dep_one(d) {
+  if d.kind == "path" { return d.name + " (path " + d.val + ")" }
+  else { if d.kind == "git" { return d.name + " (git " + d.val + ")" } else { return d.name + " ^" + d.val } }
+}
+fn dep_join(deps, i) {
+  if i >= len(deps) { return "" }
+  else { if i == len(deps) - 1 { return dep_one(deps[i]) } else { return dep_one(deps[i]) + ", " + dep_join(deps, i + 1) } }
+}
+fn dep_lines(deps) { if len(deps) == 0 { return "" } else { return "\n  dependencies " + dep_join(deps, 0) } }
 fn starter_main(name) {
   return "#! " + name + " — a new injection-safe Eidos program. Untrusted input can only\n"
        + "#! ever become one of a fixed set of commands before it reaches a privileged action.\n"
@@ -232,7 +263,7 @@ let cmd = getEnv("EIDOS_PKG_CMD")
 if cmd == "init" {
   let name = getEnv("EIDOS_PKG_NAME")
   if readPath("eidos.pkg") == "" {
-    writeFile("eidos.pkg", starter_manifest(name))
+    writeFile("eidos.pkg", starter_manifest(name, getEnv("EIDOS_PKG_AUTHOR")))
     write_new("main.eide", starter_main(name))
     write_new(".gitignore", starter_gitignore())
     privileged { emit("eidos-pkg: initialized project '" + name + "' — wrote eidos.pkg, main.eide, .gitignore") }
@@ -249,6 +280,22 @@ if cmd == "add" {
       privileged { emit("eidos-pkg: added dependency: dep " + spec + " (run `eidos install` to fetch it)") }
     }
   }
+} else {
+if cmd == "info" {
+  let lines = split(readPath("eidos.pkg"), "\n")
+  let pkg = find_package_line(lines, 0)
+  if len(pkg) >= 3 {
+    let deps = _parse_deps(lines, 0, [])
+    privileged {
+      emit(pkg[1] + " " + pkg[2]
+        + info_line(lines, "description", "description")
+        + info_line(lines, "author", "author     ")
+        + info_line(lines, "license", "license    ")
+        + info_line(lines, "repository", "repository ")
+        + info_line(lines, "keywords", "keywords   ")
+        + dep_lines(deps))
+    }
+  } else { privileged { emit("eidos-pkg: no 'package <name> <version>' line in eidos.pkg") } }
 } else {
 if getEnv("EIDOS_PKG_CMD") == "publish" {
   let pkg = find_package_line(split(readPath("eidos.pkg"), "\n"), 0)
@@ -276,6 +323,7 @@ if getEnv("EIDOS_PKG_CMD") == "publish" {
       }
     }
   }
+}
 }
 }
 }

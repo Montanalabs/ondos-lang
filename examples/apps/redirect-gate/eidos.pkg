@@ -1,1 +1,4 @@
 package redirect-gate 0.1.0
+description Redirect-safety gate
+author Montana Labs <info@montanalabs.ai>
+license Apache-2.0
