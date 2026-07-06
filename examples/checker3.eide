@@ -248,9 +248,15 @@ fn taint_of(e, tnt, ft, rt, smap) {
     VarRef(nm) => { return includes(tnt, nm) }
     IntLit(v) => { return false }
     Call(nm, ar) => {
+      # An INDIRECT call — through a variable/param holding a function value — cannot
+      # be resolved by name, so its result is conservatively tainted (closes the
+      # first-class-fn laundering hole: `let f = getit; f()`, `apply(getit)`).
       # An input-capability call is itself a taint source; a fn that ALWAYS returns
       # tainted data (internal source reaches a return, no tainted param needed) is
       # tainted regardless of args; otherwise fall to interprocedural param-flow.
+      if includes(smap.fvars, nm) {
+        return true
+      } else {
       if includes(smap.inputs, nm) {
         return true
       } else {
@@ -259,6 +265,7 @@ fn taint_of(e, tnt, ft, rt, smap) {
         } else {
           if includes(smap.names, nm) { return call_flows_tainted(ar, nm, 0, tnt, ft, rt, smap) } else { return taint_any(ar, tnt, ft, rt, smap, 0) }
         }
+      }
       }
     }
     Bin(op, l, r) => { return taint_of(l, tnt, ft, rt, smap) or taint_of(r, tnt, ft, rt, smap) }
@@ -533,7 +540,11 @@ fn leak_pos_bad(nm, ar, p, tnt, ft, rt, smap) {
 fn leak_bad(e, tnt, ft, rt, ctx, env, att, avail, seen) {
   match e {
     Call(nm, ar) => {
-      let base = leak_pos_bad(nm, ar, 0, tnt, ft, rt, env.smap) + b2i(includes(env.smap.aleak, nm)) + leak_bad_list(ar, 0, tnt, ft, rt, ctx, env, att, avail, seen)
+      # An INDIRECT call (through a fn-value var/param) cannot be verified in this
+      # context — the callee body is not resolvable by name, so its internal effects
+      # (a captured-global sink, an irreversible effect, an attenuation escape) are
+      # invisible. Conservatively count it a violation.
+      let base = leak_pos_bad(nm, ar, 0, tnt, ft, rt, env.smap) + b2i(includes(env.smap.aleak, nm)) + b2i(includes(env.smap.fvars, nm)) + leak_bad_list(ar, 0, tnt, ft, rt, ctx, env, att, avail, seen)
       if includes(env.smap.names, nm) { return base + fnbody_bad(nm, ar, tnt, ft, rt, ctx, env, att, avail, seen) } else { return base }
     }
     Bin(op, l, r) => { return leak_bad(l, tnt, ft, rt, ctx, env, att, avail, seen) + leak_bad(r, tnt, ft, rt, ctx, env, att, avail, seen) }
@@ -618,10 +629,100 @@ fn build_aret(ss, i, acc, es) {
 
 # Fixpoint: a fn returning the result of ANOTHER aret fn (`fn f(){return g()}`)
 # only becomes visible once g is known, so iterate until the set stops growing.
-fn build_aret_fix(ss, prev, inputs) {
-  let es = { names : [], flowset : [], inputs : inputs, aret : prev }
+fn build_aret_fix(ss, prev, inputs, fvars) {
+  let es = { names : [], flowset : [], inputs : inputs, aret : prev, fvars : fvars }
   let next = build_aret(ss, 0, [], es)
-  if len(next) == len(prev) { return next } else { return build_aret_fix(ss, next, inputs) }
+  if len(next) == len(prev) { return next } else { return build_aret_fix(ss, next, inputs, fvars) }
+}
+
+# --- first-class function VALUES (points-to over-approximation) --------------
+# The by-name call analysis resolves `f(x)` by looking `f` up in `smap.names`.
+# A function VALUE stored in a variable (`let f = getit`, `let g = f`) or passed
+# to a parameter (`apply(getit)`) is invoked INDIRECTLY (`f()`, the param `h()`)
+# and escapes that resolution — so a fn that captured/returns tainted data could
+# launder it. `fvars` is the set of variable/param NAMES that may hold a function
+# value; a call through any of them is treated as tainted (sound: never
+# under-taints). Builtins, sinks, and variant constructors are never in `fvars`,
+# so legitimate calls are unaffected. Computed to a fixpoint over the program.
+fn is_fnval(v, names, cur) { return includes(names, v) or includes(cur, v) }
+
+fn add_uniq(set, x) { if includes(set, x) { return set } else { return append(set, x) } }
+
+# An expression is a bare function reference iff it is a variable holding a fn value.
+fn arg_fnval(e, names, cur) {
+  let v = var_name(e)
+  if v == "" { return false } else { return is_fnval(v, names, cur) }
+}
+
+# A fn-value passed at arg position i makes callee param i function-valued.
+fn prop_params(ps, args, i, cur, names) {
+  if i >= len(args) or i >= len(ps) {
+    return cur
+  } else {
+    if arg_fnval(args[i], names, cur) { return prop_params(ps, args, i + 1, add_uniq(cur, ps[i]), names) } else { return prop_params(ps, args, i + 1, cur, names) }
+  }
+}
+
+# Scan an expression for calls that pass a fn-value to a known fn's parameter.
+fn fvars_expr(e, names, cur, ss) {
+  match e {
+    Call(nm, ar) => {
+      if includes(names, nm) { return fvars_exprs(ar, 0, names, prop_params(find_fn_params(ss, nm, 0), ar, 0, cur, names), ss) } else { return fvars_exprs(ar, 0, names, cur, ss) }
+    }
+    Bin(op, l, r) => { return fvars_expr(r, names, fvars_expr(l, names, cur, ss), ss) }
+    Extract(ty, inner, conf) => { return fvars_expr(inner, names, cur, ss) }
+    RecLit(fnames, fvals) => { return fvars_exprs(fvals, 0, names, cur, ss) }
+    ListLit(elems) => { return fvars_exprs(elems, 0, names, cur, ss) }
+    MapLit(kx, vx) => { return fvars_exprs(vx, 0, names, fvars_exprs(kx, 0, names, cur, ss), ss) }
+    IndexAcc(cont, idx) => { return fvars_expr(idx, names, fvars_expr(cont, names, cur, ss), ss) }
+    FieldAcc(rec, fname) => { return fvars_expr(rec, names, cur, ss) }
+    _ => { return cur }
+  }
+}
+
+fn fvars_exprs(ar, i, names, cur, ss) {
+  if i >= len(ar) { return cur } else { return fvars_exprs(ar, i + 1, names, fvars_expr(ar[i], names, cur, ss), ss) }
+}
+
+fn fvars_arms(arms, i, names, cur, ss) {
+  if i >= len(arms) { return cur } else { return fvars_arms(arms, i + 1, names, fvars_stmts(arms[i].body, 0, names, cur, ss), ss) }
+}
+
+# Walk a statement body: `let/asgn x = <fn value>` binds x as a fn-value; recurse
+# into blocks, control flow, match arms, and nested fn bodies.
+fn fvars_stmts(body, i, names, cur, ss) {
+  if i >= len(body) {
+    return cur
+  } else {
+    match body[i] {
+      Let(nm, e) => {
+        let c1 = fvars_expr(e, names, cur, ss)
+        if arg_fnval(e, names, c1) { return fvars_stmts(body, i + 1, names, add_uniq(c1, nm), ss) } else { return fvars_stmts(body, i + 1, names, c1, ss) }
+      }
+      Asgn(nm, e) => {
+        let c1 = fvars_expr(e, names, cur, ss)
+        if arg_fnval(e, names, c1) { return fvars_stmts(body, i + 1, names, add_uniq(c1, nm), ss) } else { return fvars_stmts(body, i + 1, names, c1, ss) }
+      }
+      Call(nm, ar) => { return fvars_stmts(body, i + 1, names, fvars_expr(Call(nm, ar), names, cur, ss), ss) }
+      Ret(e) => { return fvars_stmts(body, i + 1, names, fvars_expr(e, names, cur, ss), ss) }
+      If(c, tb, eb) => { return fvars_stmts(body, i + 1, names, fvars_stmts(eb, 0, names, fvars_stmts(tb, 0, names, cur, ss), ss), ss) }
+      While(c, wb) => { return fvars_stmts(body, i + 1, names, fvars_stmts(wb, 0, names, cur, ss), ss) }
+      Quar(bd) => { return fvars_stmts(body, i + 1, names, fvars_stmts(bd, 0, names, cur, ss), ss) }
+      Priv(bd) => { return fvars_stmts(body, i + 1, names, fvars_stmts(bd, 0, names, cur, ss), ss) }
+      Commit(bd) => { return fvars_stmts(body, i + 1, names, fvars_stmts(bd, 0, names, cur, ss), ss) }
+      Using(caps, bd) => { return fvars_stmts(body, i + 1, names, fvars_stmts(bd, 0, names, cur, ss), ss) }
+      Match(scrut, arms) => { return fvars_stmts(body, i + 1, names, fvars_arms(arms, 0, names, cur, ss), ss) }
+      FnDef(fname, ps, fbody) => { return fvars_stmts(body, i + 1, names, fvars_stmts(fbody, 0, names, cur, ss), ss) }
+      _ => { return fvars_stmts(body, i + 1, names, cur, ss) }
+    }
+  }
+}
+
+# Fixpoint: `let g = f` only resolves after `f` is known; passing g onward can
+# taint another param, so iterate until the fn-value set stops growing.
+fn build_fvars_fix(ss, names, prev) {
+  let next = fvars_stmts(ss, 0, names, prev, ss)
+  if len(next) == len(prev) { return next } else { return build_fvars_fix(ss, names, next) }
 }
 
 # The flow summary: user-fn names, the flat flowset of "fn#position" keys, the
@@ -635,12 +736,14 @@ fn build_aret_fix(ss, prev, inputs) {
 ## @returns — the flow-summary record
 ## @pure
 fn build_smap(ss) {
+  let names = collect_fnames(ss, 0, [])
   let inputs = collect_inputs(ss, 0, [])
-  let aret = build_aret_fix(ss, [], inputs)
-  let es = { names : [], flowset : [], inputs : inputs, aret : aret }
+  let fvars = build_fvars_fix(ss, names, [])
+  let aret = build_aret_fix(ss, [], inputs, fvars)
+  let es = { names : [], flowset : [], inputs : inputs, aret : aret, fvars : fvars }
   let sinks = collect_sinks(ss, 0, [])
   let pl = build_leakset_fix(ss, [], sinks, es)
-  return { names : collect_fnames(ss, 0, []), flowset : build_flowset(ss, 0, [], es), leakset : pl, aleak : build_aleak(ss, 0, [], sinks, pl, es), inputs : inputs, aret : aret }
+  return { names : names, flowset : build_flowset(ss, 0, [], es), leakset : pl, aleak : build_aleak(ss, 0, [], sinks, pl, es), inputs : inputs, aret : aret, fvars : fvars }
 }
 
 # Is `e` a CONTAINER-typed value? (record/list/map literal, or an alias thereof)

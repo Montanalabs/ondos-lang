@@ -56,13 +56,17 @@ regardless of any other quality.
   regression suite — including an adversarial **red-team corpus** of laundering
   attempts (`native-codegen/tests/redteam/`) that must all be caught — but **not** on
   a second independent implementation, external audit, or coverage-guided fuzzing.
-- **Indirect calls through first-class function values.** The taint analysis resolves
-  calls by name; it does **not** do points-to analysis for function *values*. A
-  function that captures a tainted value and is invoked indirectly (`let f = getit;
-  f()`) can launder it. The direct forms — `emit(getit())`, and a helper that sinks a
-  captured global (`fn leak() { emit(u) }`) — **are** caught. Keep the `extract`
-  boundary on a named call path; don't route untrusted data through stored/passed
-  function values. (Recorded and testable in `tests/redteam/known-limitations/`.)
+- **Indirect calls through first-class function values are conservatively rejected
+  (a precision limit, not a soundness hole).** The taint analysis resolves calls by
+  name. A function stored in / passed as a value and invoked indirectly (`let f =
+  getit; f()`, `let g = f; g()`, or a higher-order `apply(getit)` that calls its
+  parameter) is not name-resolvable, so the checker treats every such call as *both*
+  tainted-returning *and* an unverifiable effect — i.e. it reports **UNSAFE**. This
+  closes the former laundering gap (a light points-to over the program's function
+  values, `smap.fvars`), at the cost of rejecting *benign* higher-order calls too.
+  Eidos programs are expected to call by name; route data, not behavior, through
+  values. (The laundering attempts are asserted UNSAFE in `tests/redteam/attacks/`
+  — `fnval_*` — and the named-call equivalent stays SAFE.)
 - **Runtime resource limits.** A *compiled* program runs under normal OS limits;
   the runtime does not impose per-program instruction/time caps.
 - **Side channels, and the C runtime shim + libc.** No timing/side-channel

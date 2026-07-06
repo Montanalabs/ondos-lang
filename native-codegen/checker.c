@@ -146,6 +146,15 @@ Value f_arms_ret_tainted(const Value *argv);
 Value f_body_ret_tainted(const Value *argv);
 Value f_build_aret(const Value *argv);
 Value f_build_aret_fix(const Value *argv);
+Value f_is_fnval(const Value *argv);
+Value f_add_uniq(const Value *argv);
+Value f_arg_fnval(const Value *argv);
+Value f_prop_params(const Value *argv);
+Value f_fvars_expr(const Value *argv);
+Value f_fvars_exprs(const Value *argv);
+Value f_fvars_arms(const Value *argv);
+Value f_fvars_stmts(const Value *argv);
+Value f_build_fvars_fix(const Value *argv);
 Value f_build_smap(const Value *argv);
 Value f_is_container_expr(const Value *argv);
 Value f_add_fields(const Value *argv);
@@ -2306,6 +2315,9 @@ Value f_taint_of(const Value *argv) {
   else if (strcmp(ei_enum_tag(_m), "Call") == 0) {
     Value v_nm = ei_payload(_m, 0);
     Value v_ar = ei_payload(_m, 1);
+  if (ei_truthy(f_includes((const Value[]){ei_field(v_smap, "fvars"), v_nm}))) {
+  return ei_bool(1);
+  } else {
   if (ei_truthy(f_includes((const Value[]){ei_field(v_smap, "inputs"), v_nm}))) {
   return ei_bool(1);
   } else {
@@ -2316,6 +2328,7 @@ Value f_taint_of(const Value *argv) {
   return f_call_flows_tainted((const Value[]){v_ar, v_nm, ei_int(0), v_tnt, v_ft, v_rt, v_smap});
   } else {
   return f_taint_any((const Value[]){v_ar, v_tnt, v_ft, v_rt, v_smap, ei_int(0)});
+  }
   }
   }
   }
@@ -2997,7 +3010,7 @@ Value f_leak_bad(const Value *argv) {
   if (strcmp(ei_enum_tag(_m), "Call") == 0) {
     Value v_nm = ei_payload(_m, 0);
     Value v_ar = ei_payload(_m, 1);
-  Value v_base = ei_add(ei_add(f_leak_pos_bad((const Value[]){v_nm, v_ar, ei_int(0), v_tnt, v_ft, v_rt, ei_field(v_env, "smap")}), f_b2i((const Value[]){f_includes((const Value[]){ei_field(ei_field(v_env, "smap"), "aleak"), v_nm})})), f_leak_bad_list((const Value[]){v_ar, ei_int(0), v_tnt, v_ft, v_rt, v_ctx, v_env, v_att, v_avail, v_seen}));
+  Value v_base = ei_add(ei_add(ei_add(f_leak_pos_bad((const Value[]){v_nm, v_ar, ei_int(0), v_tnt, v_ft, v_rt, ei_field(v_env, "smap")}), f_b2i((const Value[]){f_includes((const Value[]){ei_field(ei_field(v_env, "smap"), "aleak"), v_nm})})), f_b2i((const Value[]){f_includes((const Value[]){ei_field(ei_field(v_env, "smap"), "fvars"), v_nm})})), f_leak_bad_list((const Value[]){v_ar, ei_int(0), v_tnt, v_ft, v_rt, v_ctx, v_env, v_att, v_avail, v_seen}));
   if (ei_truthy(f_includes((const Value[]){ei_field(ei_field(v_env, "smap"), "names"), v_nm}))) {
   return ei_add(v_base, f_fnbody_bad((const Value[]){v_nm, v_ar, v_tnt, v_ft, v_rt, v_ctx, v_env, v_att, v_avail, v_seen}));
   } else {
@@ -3216,24 +3229,262 @@ Value f_build_aret_fix(const Value *argv) {
   Value v_ss = argv[0];
   Value v_prev = argv[1];
   Value v_inputs = argv[2];
-  Value v_es = ei_rec((const char*[]){"names", "flowset", "inputs", "aret"}, (Value[]){ei_list(0, 0), ei_list(0, 0), v_inputs, v_prev}, 4);
+  Value v_fvars = argv[3];
+  Value v_es = ei_rec((const char*[]){"names", "flowset", "inputs", "aret", "fvars"}, (Value[]){ei_list(0, 0), ei_list(0, 0), v_inputs, v_prev, v_fvars}, 5);
   Value v_next = f_build_aret((const Value[]){v_ss, ei_int(0), ei_list(0, 0), v_es});
   if (ei_truthy(ei_eq(ei_len(v_next), ei_len(v_prev)))) {
   return v_next;
   } else {
-  return f_build_aret_fix((const Value[]){v_ss, v_next, v_inputs});
+  return f_build_aret_fix((const Value[]){v_ss, v_next, v_inputs, v_fvars});
+  }
+  return ei_unit();
+}
+Value f_is_fnval(const Value *argv) {
+  (void)argv;
+  Value v_v = argv[0];
+  Value v_names = argv[1];
+  Value v_cur = argv[2];
+  return ei_bool(ei_truthy(f_includes((const Value[]){v_names, v_v})) || ei_truthy(f_includes((const Value[]){v_cur, v_v})));
+  return ei_unit();
+}
+Value f_add_uniq(const Value *argv) {
+  (void)argv;
+  Value v_set = argv[0];
+  Value v_x = argv[1];
+  if (ei_truthy(f_includes((const Value[]){v_set, v_x}))) {
+  return v_set;
+  } else {
+  return ei_append(v_set, v_x);
+  }
+  return ei_unit();
+}
+Value f_arg_fnval(const Value *argv) {
+  (void)argv;
+  Value v_e = argv[0];
+  Value v_names = argv[1];
+  Value v_cur = argv[2];
+  Value v_v = f_var_name((const Value[]){v_e});
+  if (ei_truthy(ei_eq(v_v, ei_str("")))) {
+  return ei_bool(0);
+  } else {
+  return f_is_fnval((const Value[]){v_v, v_names, v_cur});
+  }
+  return ei_unit();
+}
+Value f_prop_params(const Value *argv) {
+  (void)argv;
+  Value v_ps = argv[0];
+  Value v_args = argv[1];
+  Value v_i = argv[2];
+  Value v_cur = argv[3];
+  Value v_names = argv[4];
+  if (ei_truthy(ei_bool(ei_truthy(ei_ge(v_i, ei_len(v_args))) || ei_truthy(ei_ge(v_i, ei_len(v_ps)))))) {
+  return v_cur;
+  } else {
+  if (ei_truthy(f_arg_fnval((const Value[]){ei_index(v_args, v_i), v_names, v_cur}))) {
+  return f_prop_params((const Value[]){v_ps, v_args, ei_add(v_i, ei_int(1)), f_add_uniq((const Value[]){v_cur, ei_index(v_ps, v_i)}), v_names});
+  } else {
+  return f_prop_params((const Value[]){v_ps, v_args, ei_add(v_i, ei_int(1)), v_cur, v_names});
+  }
+  }
+  return ei_unit();
+}
+Value f_fvars_expr(const Value *argv) {
+  (void)argv;
+  Value v_e = argv[0];
+  Value v_names = argv[1];
+  Value v_cur = argv[2];
+  Value v_ss = argv[3];
+  { Value _m = v_e;
+  if (strcmp(ei_enum_tag(_m), "Call") == 0) {
+    Value v_nm = ei_payload(_m, 0);
+    Value v_ar = ei_payload(_m, 1);
+  if (ei_truthy(f_includes((const Value[]){v_names, v_nm}))) {
+  return f_fvars_exprs((const Value[]){v_ar, ei_int(0), v_names, f_prop_params((const Value[]){f_find_fn_params((const Value[]){v_ss, v_nm, ei_int(0)}), v_ar, ei_int(0), v_cur, v_names}), v_ss});
+  } else {
+  return f_fvars_exprs((const Value[]){v_ar, ei_int(0), v_names, v_cur, v_ss});
+  }
+  }
+  else if (strcmp(ei_enum_tag(_m), "Bin") == 0) {
+    Value v_op = ei_payload(_m, 0);
+    Value v_l = ei_payload(_m, 1);
+    Value v_r = ei_payload(_m, 2);
+  return f_fvars_expr((const Value[]){v_r, v_names, f_fvars_expr((const Value[]){v_l, v_names, v_cur, v_ss}), v_ss});
+  }
+  else if (strcmp(ei_enum_tag(_m), "Extract") == 0) {
+    Value v_ty = ei_payload(_m, 0);
+    Value v_inner = ei_payload(_m, 1);
+    Value v_conf = ei_payload(_m, 2);
+  return f_fvars_expr((const Value[]){v_inner, v_names, v_cur, v_ss});
+  }
+  else if (strcmp(ei_enum_tag(_m), "RecLit") == 0) {
+    Value v_fnames = ei_payload(_m, 0);
+    Value v_fvals = ei_payload(_m, 1);
+  return f_fvars_exprs((const Value[]){v_fvals, ei_int(0), v_names, v_cur, v_ss});
+  }
+  else if (strcmp(ei_enum_tag(_m), "ListLit") == 0) {
+    Value v_elems = ei_payload(_m, 0);
+  return f_fvars_exprs((const Value[]){v_elems, ei_int(0), v_names, v_cur, v_ss});
+  }
+  else if (strcmp(ei_enum_tag(_m), "MapLit") == 0) {
+    Value v_kx = ei_payload(_m, 0);
+    Value v_vx = ei_payload(_m, 1);
+  return f_fvars_exprs((const Value[]){v_vx, ei_int(0), v_names, f_fvars_exprs((const Value[]){v_kx, ei_int(0), v_names, v_cur, v_ss}), v_ss});
+  }
+  else if (strcmp(ei_enum_tag(_m), "IndexAcc") == 0) {
+    Value v_cont = ei_payload(_m, 0);
+    Value v_idx = ei_payload(_m, 1);
+  return f_fvars_expr((const Value[]){v_idx, v_names, f_fvars_expr((const Value[]){v_cont, v_names, v_cur, v_ss}), v_ss});
+  }
+  else if (strcmp(ei_enum_tag(_m), "FieldAcc") == 0) {
+    Value v_rec = ei_payload(_m, 0);
+    Value v_fname = ei_payload(_m, 1);
+  return f_fvars_expr((const Value[]){v_rec, v_names, v_cur, v_ss});
+  }
+  else {
+  return v_cur;
+  }
+  }
+  return ei_unit();
+}
+Value f_fvars_exprs(const Value *argv) {
+  (void)argv;
+  Value v_ar = argv[0];
+  Value v_i = argv[1];
+  Value v_names = argv[2];
+  Value v_cur = argv[3];
+  Value v_ss = argv[4];
+  if (ei_truthy(ei_ge(v_i, ei_len(v_ar)))) {
+  return v_cur;
+  } else {
+  return f_fvars_exprs((const Value[]){v_ar, ei_add(v_i, ei_int(1)), v_names, f_fvars_expr((const Value[]){ei_index(v_ar, v_i), v_names, v_cur, v_ss}), v_ss});
+  }
+  return ei_unit();
+}
+Value f_fvars_arms(const Value *argv) {
+  (void)argv;
+  Value v_arms = argv[0];
+  Value v_i = argv[1];
+  Value v_names = argv[2];
+  Value v_cur = argv[3];
+  Value v_ss = argv[4];
+  if (ei_truthy(ei_ge(v_i, ei_len(v_arms)))) {
+  return v_cur;
+  } else {
+  return f_fvars_arms((const Value[]){v_arms, ei_add(v_i, ei_int(1)), v_names, f_fvars_stmts((const Value[]){ei_field(ei_index(v_arms, v_i), "body"), ei_int(0), v_names, v_cur, v_ss}), v_ss});
+  }
+  return ei_unit();
+}
+Value f_fvars_stmts(const Value *argv) {
+  (void)argv;
+  Value v_body = argv[0];
+  Value v_i = argv[1];
+  Value v_names = argv[2];
+  Value v_cur = argv[3];
+  Value v_ss = argv[4];
+  if (ei_truthy(ei_ge(v_i, ei_len(v_body)))) {
+  return v_cur;
+  } else {
+  { Value _m = ei_index(v_body, v_i);
+  if (strcmp(ei_enum_tag(_m), "Let") == 0) {
+    Value v_nm = ei_payload(_m, 0);
+    Value v_e = ei_payload(_m, 1);
+  Value v_c1 = f_fvars_expr((const Value[]){v_e, v_names, v_cur, v_ss});
+  if (ei_truthy(f_arg_fnval((const Value[]){v_e, v_names, v_c1}))) {
+  return f_fvars_stmts((const Value[]){v_body, ei_add(v_i, ei_int(1)), v_names, f_add_uniq((const Value[]){v_c1, v_nm}), v_ss});
+  } else {
+  return f_fvars_stmts((const Value[]){v_body, ei_add(v_i, ei_int(1)), v_names, v_c1, v_ss});
+  }
+  }
+  else if (strcmp(ei_enum_tag(_m), "Asgn") == 0) {
+    Value v_nm = ei_payload(_m, 0);
+    Value v_e = ei_payload(_m, 1);
+  Value v_c1 = f_fvars_expr((const Value[]){v_e, v_names, v_cur, v_ss});
+  if (ei_truthy(f_arg_fnval((const Value[]){v_e, v_names, v_c1}))) {
+  return f_fvars_stmts((const Value[]){v_body, ei_add(v_i, ei_int(1)), v_names, f_add_uniq((const Value[]){v_c1, v_nm}), v_ss});
+  } else {
+  return f_fvars_stmts((const Value[]){v_body, ei_add(v_i, ei_int(1)), v_names, v_c1, v_ss});
+  }
+  }
+  else if (strcmp(ei_enum_tag(_m), "Call") == 0) {
+    Value v_nm = ei_payload(_m, 0);
+    Value v_ar = ei_payload(_m, 1);
+  return f_fvars_stmts((const Value[]){v_body, ei_add(v_i, ei_int(1)), v_names, f_fvars_expr((const Value[]){ei_enumv("Call", (Value[]){v_nm, v_ar}, 2), v_names, v_cur, v_ss}), v_ss});
+  }
+  else if (strcmp(ei_enum_tag(_m), "Ret") == 0) {
+    Value v_e = ei_payload(_m, 0);
+  return f_fvars_stmts((const Value[]){v_body, ei_add(v_i, ei_int(1)), v_names, f_fvars_expr((const Value[]){v_e, v_names, v_cur, v_ss}), v_ss});
+  }
+  else if (strcmp(ei_enum_tag(_m), "If") == 0) {
+    Value v_c = ei_payload(_m, 0);
+    Value v_tb = ei_payload(_m, 1);
+    Value v_eb = ei_payload(_m, 2);
+  return f_fvars_stmts((const Value[]){v_body, ei_add(v_i, ei_int(1)), v_names, f_fvars_stmts((const Value[]){v_eb, ei_int(0), v_names, f_fvars_stmts((const Value[]){v_tb, ei_int(0), v_names, v_cur, v_ss}), v_ss}), v_ss});
+  }
+  else if (strcmp(ei_enum_tag(_m), "While") == 0) {
+    Value v_c = ei_payload(_m, 0);
+    Value v_wb = ei_payload(_m, 1);
+  return f_fvars_stmts((const Value[]){v_body, ei_add(v_i, ei_int(1)), v_names, f_fvars_stmts((const Value[]){v_wb, ei_int(0), v_names, v_cur, v_ss}), v_ss});
+  }
+  else if (strcmp(ei_enum_tag(_m), "Quar") == 0) {
+    Value v_bd = ei_payload(_m, 0);
+  return f_fvars_stmts((const Value[]){v_body, ei_add(v_i, ei_int(1)), v_names, f_fvars_stmts((const Value[]){v_bd, ei_int(0), v_names, v_cur, v_ss}), v_ss});
+  }
+  else if (strcmp(ei_enum_tag(_m), "Priv") == 0) {
+    Value v_bd = ei_payload(_m, 0);
+  return f_fvars_stmts((const Value[]){v_body, ei_add(v_i, ei_int(1)), v_names, f_fvars_stmts((const Value[]){v_bd, ei_int(0), v_names, v_cur, v_ss}), v_ss});
+  }
+  else if (strcmp(ei_enum_tag(_m), "Commit") == 0) {
+    Value v_bd = ei_payload(_m, 0);
+  return f_fvars_stmts((const Value[]){v_body, ei_add(v_i, ei_int(1)), v_names, f_fvars_stmts((const Value[]){v_bd, ei_int(0), v_names, v_cur, v_ss}), v_ss});
+  }
+  else if (strcmp(ei_enum_tag(_m), "Using") == 0) {
+    Value v_caps = ei_payload(_m, 0);
+    Value v_bd = ei_payload(_m, 1);
+  return f_fvars_stmts((const Value[]){v_body, ei_add(v_i, ei_int(1)), v_names, f_fvars_stmts((const Value[]){v_bd, ei_int(0), v_names, v_cur, v_ss}), v_ss});
+  }
+  else if (strcmp(ei_enum_tag(_m), "Match") == 0) {
+    Value v_scrut = ei_payload(_m, 0);
+    Value v_arms = ei_payload(_m, 1);
+  return f_fvars_stmts((const Value[]){v_body, ei_add(v_i, ei_int(1)), v_names, f_fvars_arms((const Value[]){v_arms, ei_int(0), v_names, v_cur, v_ss}), v_ss});
+  }
+  else if (strcmp(ei_enum_tag(_m), "FnDef") == 0) {
+    Value v_fname = ei_payload(_m, 0);
+    Value v_ps = ei_payload(_m, 1);
+    Value v_fbody = ei_payload(_m, 2);
+  return f_fvars_stmts((const Value[]){v_body, ei_add(v_i, ei_int(1)), v_names, f_fvars_stmts((const Value[]){v_fbody, ei_int(0), v_names, v_cur, v_ss}), v_ss});
+  }
+  else {
+  return f_fvars_stmts((const Value[]){v_body, ei_add(v_i, ei_int(1)), v_names, v_cur, v_ss});
+  }
+  }
+  }
+  return ei_unit();
+}
+Value f_build_fvars_fix(const Value *argv) {
+  (void)argv;
+  Value v_ss = argv[0];
+  Value v_names = argv[1];
+  Value v_prev = argv[2];
+  Value v_next = f_fvars_stmts((const Value[]){v_ss, ei_int(0), v_names, v_prev, v_ss});
+  if (ei_truthy(ei_eq(ei_len(v_next), ei_len(v_prev)))) {
+  return v_next;
+  } else {
+  return f_build_fvars_fix((const Value[]){v_ss, v_names, v_next});
   }
   return ei_unit();
 }
 Value f_build_smap(const Value *argv) {
   (void)argv;
   Value v_ss = argv[0];
+  Value v_names = f_collect_fnames((const Value[]){v_ss, ei_int(0), ei_list(0, 0)});
   Value v_inputs = f_collect_inputs((const Value[]){v_ss, ei_int(0), ei_list(0, 0)});
-  Value v_aret = f_build_aret_fix((const Value[]){v_ss, ei_list(0, 0), v_inputs});
-  Value v_es = ei_rec((const char*[]){"names", "flowset", "inputs", "aret"}, (Value[]){ei_list(0, 0), ei_list(0, 0), v_inputs, v_aret}, 4);
+  Value v_fvars = f_build_fvars_fix((const Value[]){v_ss, v_names, ei_list(0, 0)});
+  Value v_aret = f_build_aret_fix((const Value[]){v_ss, ei_list(0, 0), v_inputs, v_fvars});
+  Value v_es = ei_rec((const char*[]){"names", "flowset", "inputs", "aret", "fvars"}, (Value[]){ei_list(0, 0), ei_list(0, 0), v_inputs, v_aret, v_fvars}, 5);
   Value v_sinks = f_collect_sinks((const Value[]){v_ss, ei_int(0), ei_list(0, 0)});
   Value v_pl = f_build_leakset_fix((const Value[]){v_ss, ei_list(0, 0), v_sinks, v_es});
-  return ei_rec((const char*[]){"names", "flowset", "leakset", "aleak", "inputs", "aret"}, (Value[]){f_collect_fnames((const Value[]){v_ss, ei_int(0), ei_list(0, 0)}), f_build_flowset((const Value[]){v_ss, ei_int(0), ei_list(0, 0), v_es}), v_pl, f_build_aleak((const Value[]){v_ss, ei_int(0), ei_list(0, 0), v_sinks, v_pl, v_es}), v_inputs, v_aret}, 6);
+  return ei_rec((const char*[]){"names", "flowset", "leakset", "aleak", "inputs", "aret", "fvars"}, (Value[]){v_names, f_build_flowset((const Value[]){v_ss, ei_int(0), ei_list(0, 0), v_es}), v_pl, f_build_aleak((const Value[]){v_ss, ei_int(0), ei_list(0, 0), v_sinks, v_pl, v_es}), v_inputs, v_aret, v_fvars}, 7);
   return ei_unit();
 }
 Value f_is_container_expr(const Value *argv) {
