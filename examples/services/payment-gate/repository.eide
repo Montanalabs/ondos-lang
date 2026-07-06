@@ -1,0 +1,11 @@
+#! Repository layer — the irreversible payment sink. `record` records a trusted
+#! Decision; `settle` is the point of no return, so it runs inside `commit`, costs
+#! 10 against the budget, and requires a confidence floor of 70.
+#! @requires settle — the irreversible payment effect
+#! @effect io
+import types
+grant settle cost 10 irreversible confidence 70
+
+fn record(decision) {
+  commit { settle(decision) }
+}

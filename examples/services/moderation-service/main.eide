@@ -1,0 +1,7 @@
+#! Content-moderation service — a layered, injection-safe moderation service. An untrusted user message flows
+#! routes -> handler (the trust boundary) -> service (budget + confidence) ->
+#! repository (the irreversible sink). Tainted data can only reach the sink as a
+#! Verdict that cleared `extract`; the payload is itself a closed set.
+import routes
+let request = fetch<web>  # UNTRUSTED user message — tainted
+route(request)  # routes -> handler(extract) -> service -> repository

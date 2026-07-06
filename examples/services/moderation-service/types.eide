@@ -1,0 +1,4 @@
+#! Content-moderation service — domain types. The closed command set an untrusted user message may become; the
+#! payload Duration is itself closed, so a request cannot smuggle an arbitrary value.
+type Duration = Hour | Day | Week
+type Verdict = Delete | Warn | Ban(Duration)

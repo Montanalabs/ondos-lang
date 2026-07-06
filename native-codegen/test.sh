@@ -69,4 +69,7 @@ fmt_rc=0; ./native-codegen/fmt-test.sh || fmt_rc=$?
 echo "-- example-app regression --"
 apps_rc=0; ./native-codegen/apps-test.sh || apps_rc=$?
 
-[ "$fail" -eq 0 ] && [ "$lint_rc" -eq 0 ] && [ "$fmt_rc" -eq 0 ] && [ "$apps_rc" -eq 0 ]
+echo "-- layered-service regression --"
+svc_rc=0; ./native-codegen/services-test.sh || svc_rc=$?
+
+[ "$fail" -eq 0 ] && [ "$lint_rc" -eq 0 ] && [ "$fmt_rc" -eq 0 ] && [ "$apps_rc" -eq 0 ] && [ "$svc_rc" -eq 0 ]

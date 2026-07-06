@@ -1,0 +1,7 @@
+#! Deployment approval gate — a layered, injection-safe deploy service. An untrusted deploy request flows
+#! routes -> handler (the trust boundary) -> service (budget + confidence) ->
+#! repository (the irreversible sink). Tainted data can only reach the sink as a
+#! Action that cleared `extract`; the payload is itself a closed set.
+import routes
+let request = fetch<web>  # UNTRUSTED deploy request — tainted
+route(request)  # routes -> handler(extract) -> service -> repository

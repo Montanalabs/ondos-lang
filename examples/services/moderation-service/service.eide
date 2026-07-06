@@ -1,0 +1,7 @@
+#! Service layer — business logic under a program `budget` of 100; delegates the
+#! effect to the repository. Per-action cost is bounded, so a flood of requests cannot
+#! exceed the budget.
+import repository
+budget 100
+
+fn moderate(decision) { return enact(decision) }

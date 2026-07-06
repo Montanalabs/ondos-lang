@@ -1,0 +1,6 @@
+#! VULNERABLE variant — imports the real repository and calls its sink with the
+#! untrusted user message directly, skipping the extract boundary. The import-aware checker
+#! follows the taint across the module and rejects it: check -> UNSAFE.
+import repository
+let request = fetch<web>
+enact(request)  # tainted -> repository sink: REJECTED
