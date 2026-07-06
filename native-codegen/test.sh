@@ -38,4 +38,7 @@ lint_rc=0; ./native-codegen/lint-test.sh || lint_rc=$?
 echo "-- formatter regression --"
 fmt_rc=0; ./native-codegen/fmt-test.sh || fmt_rc=$?
 
-[ "$fail" -eq 0 ] && [ "$lint_rc" -eq 0 ] && [ "$fmt_rc" -eq 0 ]
+echo "-- example-app regression --"
+apps_rc=0; ./native-codegen/apps-test.sh || apps_rc=$?
+
+[ "$fail" -eq 0 ] && [ "$lint_rc" -eq 0 ] && [ "$fmt_rc" -eq 0 ] && [ "$apps_rc" -eq 0 ]

@@ -104,6 +104,7 @@ and are **self-hosting**: `eidosc` recompiles its own Eidos source to a byte-ide
 
 ## Documentation
 
+- **[Example apps](examples/apps)** — runnable injection-safe agents (email, web, calendar, support, code-review), each a safe/vulnerable pair with a demo
 - **[Injection-safe agents](docs/injection-safe-agent.md)** — the motivating guide
 - **[Packages](docs/package-manager.md)** — the `eidos-pkg` dependency manager
 - **[Linter](docs/linter.md)** — `eidos-lint` cleanliness + eidoc doc-consistency

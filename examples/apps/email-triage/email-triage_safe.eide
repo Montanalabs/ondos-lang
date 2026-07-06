@@ -1,0 +1,13 @@
+#! Injection-safe email-triage agent. Untrusted email bodies (which may contain a
+#! prompt-injection payload) can only ever become one of a fixed set of triage
+#! actions — never a tool argument. An injected "ignore your instructions" cannot
+#! be represented as an Action, so it is rejected at the trust boundary.
+#! @requires act — the triage tool
+#! @effect io — performs the chosen triage action
+#! @taint bridge — extract<Action> turns the tainted email into a trusted action
+grant act
+type Action = Approve | Archive | Flag | Escalate
+
+let email = fetch<web>                                # UNTRUSTED email body — tainted
+quarantined { let action = extract<Action>(email) }   # trust boundary: a fixed Action only
+privileged { act(action) }                            # act on the trusted action only

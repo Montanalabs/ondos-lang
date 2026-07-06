@@ -1,0 +1,12 @@
+#! Injection-safe web-research agent. Fetched pages are untrusted; the agent may only
+#! Summarize, cite a source, or Stop — page text can never drive the tool. The browse
+#! capability is attenuated inward with `using` (principle of least authority).
+#! @requires browse — the research tool
+#! @effect net — reads/cites the web
+#! @taint bridge — extract<Step> turns the tainted page into a trusted step
+grant browse
+type Step = Summarize | CiteSource | Stop
+
+let page = fetch<web>                                 # UNTRUSTED page content — tainted
+quarantined { let step = extract<Step>(page) }        # only a fixed Step crosses
+using browse { privileged { browse(step) } }          # attenuate authority to `browse`
