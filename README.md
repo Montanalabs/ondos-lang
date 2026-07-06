@@ -103,8 +103,10 @@ eidos run main.eide            # check (gate on SAFE), compile, and run
 ```bash
 eidos check app.eide           # prove injection-safe -> SAFE / UNSAFE
 eidos build app.eide -o app    # compile to a standalone native executable
-eidos fmt  -w app.eide         # canonical, gofmt-style formatting
+eidos fmt  -w app.eide         # canonical, gofmt-style formatting (a file or a whole dir)
 eidos lint app.eide            # cleanliness + eidoc doc-consistency
+eidos version                  # print the toolchain version
+eidos help                     # list all commands
 ```
 
 Each subcommand is also a standalone binary (`check`, `eidosc`, `eidos-fmt`, …) if you

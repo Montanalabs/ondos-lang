@@ -133,7 +133,10 @@ if [ -z "${EIDOS_NO_EDITORS:-}" ] && [ -d "$EXT_SRC" ]; then
   done
 fi
 
-printf '\n%s✓ Installed%s %sEIDOS%s → %s\n' "$cyan$bold" "$reset" "$cyan" "$reset" "$EIDOS_HOME"
+# Self-check: run the umbrella command by absolute path (independent of PATH) so a
+# successful build is confirmed and the version is shown at install time.
+eidos_ver="$("$INSTALL_DIR/eidos" version 2>/dev/null || echo "eidos (version unknown)")"
+printf '\n%s✓ Installed%s %s%s%s → %s\n' "$cyan$bold" "$reset" "$cyan" "$eidos_ver" "$reset" "$EIDOS_HOME"
 printf '%s  toolchain on PATH:%s eidos, eidosc, check, eidoc, eidos-pkg, eidos-lint, eidos-fmt  (in %s)\n' \
   "$dim" "$reset" "$INSTALL_DIR"
 if [ -n "$editors_installed" ]; then

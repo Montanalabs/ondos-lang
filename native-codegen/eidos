@@ -14,12 +14,22 @@
 #   eidos fmt   [-w] <file|dir>...  canonical gofmt-style formatting (-w rewrites in place)
 #   eidos lint   <file>      code-cleanliness diagnostics
 #   eidos doc    <file>      extract eidoc docs -> Markdown
+#   eidos version            print the toolchain version
+#   eidos help               show this help
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")" && pwd)"    # native-codegen/
+REPO="$(cd "$ROOT/.." && pwd)"           # repo root (holds VERSION)
 
 usage() {
   echo "eidos — the injection-safe language toolchain. Commands:"
   grep -E '^#   eidos ' "$0" | sed 's/^#   //'
+}
+
+version() {
+  local v="unknown" sha
+  [ -f "$REPO/VERSION" ] && v="$(cat "$REPO/VERSION")"
+  sha="$(git -C "$REPO" rev-parse --short HEAD 2>/dev/null || true)"
+  if [ -n "$sha" ]; then echo "eidos $v ($sha)"; else echo "eidos $v"; fi
 }
 
 cmd="${1:-help}"; shift || true
@@ -37,6 +47,7 @@ case "$cmd" in
     "$ROOT/eidosc" "$in" -o "$bin"
     "$bin"
     ;;
+  version|--version|-v|-V) version ;;
   help|-h|--help|"") usage ;;
   *) echo "eidos: unknown command '$cmd'" >&2; echo >&2; usage >&2; exit 2 ;;
 esac
