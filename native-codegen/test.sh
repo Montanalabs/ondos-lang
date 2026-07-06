@@ -44,15 +44,16 @@ if [ "$pben" = '{"trace":[["runTool",[{"$enum":"Refund","payloads":["Small"]}]]]
 else echo "  FAIL payload  benign=$pben badpayload_exit=$prc"; fail=$((fail+1)); fi
 rm -f "$payf" "$paybin"
 
-# project scaffolding: `eidos init` produces a SAFE starter project, `eidos add` records a dep.
+# project scaffolding: `eidos new` creates a project dir with a SAFE starter; `eidos add` records a dep.
 scratch="$(mktemp -d)"
-( cd "$scratch" && EIDOS_REGISTRY="$scratch/reg" "$ROOT/native-codegen/eidos" init myapp >/dev/null \
-  && EIDOS_REGISTRY="$scratch/reg" "$ROOT/native-codegen/eidos" add mathx 1.2.0 >/dev/null )
-sv="$("$ROOT/native-codegen/check" "$scratch/main.eide" 2>/dev/null || true)"
-deps="$(grep -c '^dep mathx 1.2.0$' "$scratch/eidos.pkg" 2>/dev/null || true)"
-if [ "$sv" = SAFE ] && [ -f "$scratch/main.eide" ] && [ "$deps" = 1 ]; then
-  echo "  ok   eidos init: scaffolds a SAFE starter project; eidos add records the dep"; pass=$((pass+1))
-else echo "  FAIL eidos init  starter_check=$sv dep_lines=$deps"; fail=$((fail+1)); fi
+( cd "$scratch" && EIDOS_REGISTRY="$scratch/reg" "$ROOT/native-codegen/eidos" new myapp >/dev/null \
+  && cd myapp && EIDOS_REGISTRY="$scratch/reg" "$ROOT/native-codegen/eidos" add mathx 1.2.0 >/dev/null )
+proj="$scratch/myapp"
+sv="$("$ROOT/native-codegen/check" "$proj/main.eide" 2>/dev/null || true)"
+deps="$(grep -c '^dep mathx 1.2.0$' "$proj/eidos.pkg" 2>/dev/null || true)"
+if [ "$sv" = SAFE ] && [ -f "$proj/main.eide" ] && [ -f "$proj/eidos.pkg" ] && [ "$deps" = 1 ]; then
+  echo "  ok   eidos new: scaffolds a SAFE starter project; eidos add records the dep"; pass=$((pass+1))
+else echo "  FAIL eidos new  starter_check=$sv dep_lines=$deps"; fail=$((fail+1)); fi
 rm -rf "$scratch"
 
 echo "== $pass passed, $fail failed =="

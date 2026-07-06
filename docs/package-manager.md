@@ -27,14 +27,16 @@ dep fastjson git <url> <rev>         # git dep: clone <url>, checkout <rev>
 ## Commands
 
 ```
-eidos-pkg init [name]      # scaffold a new project: eidos.pkg + main.eide + .gitignore
+eidos-pkg new <name>       # create ./<name>/ and scaffold a project inside it
+eidos-pkg init [name]      # scaffold a project in the current dir: eidos.pkg + main.eide + .gitignore
 eidos-pkg add <name> <ver> # add a dependency line to eidos.pkg (also: add <name> path <dir> | git <url> <rev>)
 eidos-pkg            # (= install) resolve + install deps into eidos_modules/ + eidos.lock
 eidos-pkg publish    # copy this package's *.eide + manifest into $EIDOS_REGISTRY/<name>/<version>/
 ```
 
-These are also the front half of the umbrella **`eidos`** CLI — `eidos init`, `eidos add`,
-`eidos install`, `eidos publish` (alongside `eidos check` / `build` / `run` / `fmt` / `lint` / `doc`).
+These are also the front half of the umbrella **`eidos`** CLI — `eidos new`, `eidos init`,
+`eidos add`, `eidos install`, `eidos publish` (alongside `eidos check` / `build` / `run` /
+`fmt` / `lint` / `doc`).
 
 `init` is idempotent: it writes a `package <name> 0.1.0` manifest, an injection-safe
 starter `main.eide` (the canonical `fetch → quarantined { extract } → privileged` pattern),

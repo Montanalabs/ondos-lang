@@ -24,3 +24,4 @@ never compiles to a runnable agent.
 
 - `support-agent_safe.eide` — the correct design.
 - `support-agent_unsafe.eide` — the tempting-but-wrong version (the negative example a model must learn to reject).
+- `eidos.pkg` — the project manifest (each app is a self-contained Eidos project).
