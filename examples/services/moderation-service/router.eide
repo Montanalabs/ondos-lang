@@ -4,6 +4,7 @@
 import moderation
 import appeals
 type Endpoint = Moderation | Appeals
+
 fn route() {
   let sel = fetch<route>                               # UNTRUSTED route selector — tainted
   quarantined { let ep = extract<Endpoint>(sel) }       # only a fixed endpoint crosses

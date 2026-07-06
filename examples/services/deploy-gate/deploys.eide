@@ -6,6 +6,7 @@
 import capabilities
 type Env = Staging | Prod
 type DeployCmd = Deploy(Env) | Skip
+
 fn deployHandle() {
   let body = fetch<web>                                # UNTRUSTED body — tainted
   quarantined { let decision = extract<DeployCmd>(body) confidence 70 }

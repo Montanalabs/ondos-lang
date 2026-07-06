@@ -6,6 +6,7 @@
 import capabilities
 type Level = Eco | Comfort | Boost
 type ClimateCmd = SetTemp(Level) | Hold
+
 fn climateHandle() {
   let body = fetch<web>                                # UNTRUSTED body — tainted
   quarantined { let decision = extract<ClimateCmd>(body) confidence 50 }

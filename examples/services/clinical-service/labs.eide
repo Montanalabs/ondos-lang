@@ -6,6 +6,7 @@
 import capabilities
 type Severity = Routine | Urgent | Critical
 type LabAction = Escalate(Severity) | File
+
 fn labHandle() {
   let body = fetch<web>                                # UNTRUSTED body — tainted
   quarantined { let decision = extract<LabAction>(body) confidence 70 }

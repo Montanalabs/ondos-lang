@@ -6,6 +6,7 @@
 import capabilities
 type Tool = Search | Calc | Weather
 type ToolCall = Use(Tool) | Refuse
+
 fn toolHandle() {
   let body = fetch<web>                                # UNTRUSTED body — tainted
   quarantined { let decision = extract<ToolCall>(body) confidence 60 }

@@ -6,6 +6,7 @@
 import capabilities
 type Duration = Hour | Day | Week
 type Verdict = Delete | Warn | Ban(Duration)
+
 fn moderateHandle() {
   let body = fetch<web>                                # UNTRUSTED body — tainted
   quarantined { let decision = extract<Verdict>(body) confidence 60 }

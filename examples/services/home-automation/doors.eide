@@ -6,6 +6,7 @@
 import capabilities
 type Door = Front | Garage | Office
 type DoorCmd = Unlock(Door) | Deny
+
 fn doorHandle() {
   let body = fetch<web>                                # UNTRUSTED body — tainted
   quarantined { let decision = extract<DoorCmd>(body) confidence 80 }

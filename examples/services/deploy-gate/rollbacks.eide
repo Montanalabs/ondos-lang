@@ -6,6 +6,7 @@
 import capabilities
 type Target = Last | Pinned
 type RollbackCmd = Rollback(Target) | Keep
+
 fn rollbackHandle() {
   let body = fetch<web>                                # UNTRUSTED body — tainted
   quarantined { let decision = extract<RollbackCmd>(body) confidence 60 }

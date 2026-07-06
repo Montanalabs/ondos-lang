@@ -6,6 +6,7 @@
 import capabilities
 type PayTier = Small | Medium | Large
 type PayDecision = Approve(PayTier) | Review | Deny
+
 fn payHandle() {
   let body = fetch<web>                                # UNTRUSTED body — tainted
   quarantined { let decision = extract<PayDecision>(body) confidence 80 }

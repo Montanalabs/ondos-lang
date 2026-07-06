@@ -4,6 +4,7 @@
 import payments
 import refunds
 type Endpoint = Payments | Refunds
+
 fn route() {
   let sel = fetch<route>                               # UNTRUSTED route selector — tainted
   quarantined { let ep = extract<Endpoint>(sel) }       # only a fixed endpoint crosses

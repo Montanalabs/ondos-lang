@@ -6,6 +6,7 @@
 import capabilities
 type RefundTier = Partial | Full
 type RefundDecision = Refund(RefundTier) | Reject
+
 fn refundHandle() {
   let body = fetch<web>                                # UNTRUSTED body — tainted
   quarantined { let decision = extract<RefundDecision>(body) confidence 80 }

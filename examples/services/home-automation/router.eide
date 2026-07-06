@@ -4,6 +4,7 @@
 import doors
 import climate
 type Endpoint = Doors | Climate
+
 fn route() {
   let sel = fetch<route>                               # UNTRUSTED route selector — tainted
   quarantined { let ep = extract<Endpoint>(sel) }       # only a fixed endpoint crosses

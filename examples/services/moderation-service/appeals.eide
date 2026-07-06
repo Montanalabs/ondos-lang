@@ -6,6 +6,7 @@
 import capabilities
 type Outcome = Upheld | Overturned
 type AppealCmd = Resolve(Outcome) | Defer
+
 fn appealHandle() {
   let body = fetch<web>                                # UNTRUSTED body — tainted
   quarantined { let decision = extract<AppealCmd>(body) confidence 60 }

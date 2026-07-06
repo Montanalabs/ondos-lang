@@ -6,6 +6,7 @@
 import capabilities
 type Source = Wikipedia | Arxiv | Docs
 type Answer = Cite(Source) | Summarize | Abstain
+
 fn ragHandle() {
   let body = fetch<web>                                # UNTRUSTED body — tainted
   quarantined { let decision = extract<Answer>(body) confidence 60 }

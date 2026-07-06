@@ -6,6 +6,7 @@
 import capabilities
 type Formulary = Amoxicillin | Ibuprofen | Insulin
 type Rx = Prescribe(Formulary) | Refer | Deny
+
 fn prescribeHandle() {
   let body = fetch<web>                                # UNTRUSTED body — tainted
   quarantined { let decision = extract<Rx>(body) confidence 90 }

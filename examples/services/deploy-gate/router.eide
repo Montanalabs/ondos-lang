@@ -4,6 +4,7 @@
 import deploys
 import rollbacks
 type Endpoint = Deploys | Rollbacks
+
 fn route() {
   let sel = fetch<route>                               # UNTRUSTED route selector — tainted
   quarantined { let ep = extract<Endpoint>(sel) }       # only a fixed endpoint crosses
