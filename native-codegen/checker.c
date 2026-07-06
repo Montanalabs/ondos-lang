@@ -199,6 +199,9 @@ Value f_conf_stmt(const Value *argv);
 Value f_conf_arms(const Value *argv);
 Value f_conf_stmts(const Value *argv);
 Value f_conf_check(const Value *argv);
+Value f_prog_stmts(const Value *argv);
+Value f_collect_imports(const Value *argv);
+Value f_resolve_all(const Value *argv);
 Value f_map(const Value *argv) {
   (void)argv;
   Value v_f = argv[0];
@@ -5046,9 +5049,68 @@ Value f_conf_check(const Value *argv) {
   }
   return ei_unit();
 }
+Value f_prog_stmts(const Value *argv) {
+  (void)argv;
+  Value v_tree = argv[0];
+  { Value _m = v_tree;
+  if (strcmp(ei_enum_tag(_m), "Prog") == 0) {
+    Value v_ss = ei_payload(_m, 0);
+  return v_ss;
+  }
+  else {
+  return ei_list((Value[]){v_tree}, 1);
+  }
+  }
+  return ei_unit();
+}
+Value f_collect_imports(const Value *argv) {
+  (void)argv;
+  Value v_stmts = argv[0];
+  Value v_i = argv[1];
+  Value v_loaded = argv[2];
+  Value v_defs = argv[3];
+  if (ei_truthy(ei_ge(v_i, ei_len(v_stmts)))) {
+  return ei_enumv("IRc", (Value[]){v_loaded, v_defs}, 2);
+  } else {
+  { Value _m = ei_index(v_stmts, v_i);
+  if (strcmp(ei_enum_tag(_m), "Import") == 0) {
+    Value v_m = ei_payload(_m, 0);
+  if (ei_truthy(f_includes((const Value[]){v_loaded, v_m}))) {
+  return f_collect_imports((const Value[]){v_stmts, ei_add(v_i, ei_int(1)), v_loaded, v_defs});
+  } else {
+  Value v_modstmts = f_prog_stmts((const Value[]){f_parse_program((const Value[]){f_lex((const Value[]){ei_loadSource(v_m)})})});
+  { Value _m = f_collect_imports((const Value[]){v_modstmts, ei_int(0), ei_append(v_loaded, v_m), v_defs});
+  if (strcmp(ei_enum_tag(_m), "IRc") == 0) {
+    Value v_loaded2 = ei_payload(_m, 0);
+    Value v_defs2 = ei_payload(_m, 1);
+  return f_collect_imports((const Value[]){v_stmts, ei_add(v_i, ei_int(1)), v_loaded2, ei_concat(v_defs2, v_modstmts)});
+  }
+  }
+  }
+  }
+  else {
+  return f_collect_imports((const Value[]){v_stmts, ei_add(v_i, ei_int(1)), v_loaded, v_defs});
+  }
+  }
+  }
+  return ei_unit();
+}
+Value f_resolve_all(const Value *argv) {
+  (void)argv;
+  Value v_mainsrc = argv[0];
+  Value v_mainstmts = f_prog_stmts((const Value[]){f_parse_program((const Value[]){f_lex((const Value[]){v_mainsrc})})});
+  { Value _m = f_collect_imports((const Value[]){v_mainstmts, ei_int(0), ei_list(0, 0), ei_list(0, 0)});
+  if (strcmp(ei_enum_tag(_m), "IRc") == 0) {
+    Value v_loaded = ei_payload(_m, 0);
+    Value v_defs = ei_payload(_m, 1);
+  return ei_concat(v_defs, v_mainstmts);
+  }
+  }
+  return ei_unit();
+}
 static void _ei_top(void) {
   Value v_src = ei_loadSource(ei_str("input.eide"));
-  Value v_tree = f_parse_program((const Value[]){f_lex((const Value[]){v_src})});
+  Value v_tree = ei_enumv("Prog", (Value[]){f_resolve_all((const Value[]){v_src})}, 1);
   Value v_result = f_check_program((const Value[]){v_tree});
   Value v_cbad = f_cost_check((const Value[]){v_tree});
   Value v_confbad = f_conf_check((const Value[]){v_tree});

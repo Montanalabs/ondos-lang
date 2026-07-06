@@ -1415,8 +1415,38 @@ fn conf_check(tree) {
   }
 }
 
+# --- import resolution: flatten `import`ed modules ahead of the program, so the
+# checker analyzes the WHOLE program. A sink hidden in an imported module must never
+# escape analysis (else splitting an app into modules could launder taint past the
+# checker). Mirrors the compiler's resolve_all_c. ---
+type IRc = IRc(loaded, defs)
+fn prog_stmts(tree) { match tree { Prog(ss) => { return ss } _ => { return [tree] } } }
+fn collect_imports(stmts, i, loaded, defs) {
+  if i >= len(stmts) { return IRc(loaded, defs) }
+  else {
+    match stmts[i] {
+      Import(m) => {
+        if includes(loaded, m) { return collect_imports(stmts, i + 1, loaded, defs) }
+        else {
+          let modstmts = prog_stmts(parse_program(lex(loadSource(m))))
+          match collect_imports(modstmts, 0, append(loaded, m), defs) {
+            IRc(loaded2, defs2) => { return collect_imports(stmts, i + 1, loaded2, concat(defs2, modstmts)) }
+          }
+        }
+      }
+      _ => { return collect_imports(stmts, i + 1, loaded, defs) }
+    }
+  }
+}
+fn resolve_all(mainsrc) {
+  let mainstmts = prog_stmts(parse_program(lex(mainsrc)))
+  match collect_imports(mainstmts, 0, [], []) {
+    IRc(loaded, defs) => { return concat(defs, mainstmts) }
+  }
+}
+
 let src = loadSource("input.eide")
-let tree = parse_program(lex(src))
+let tree = Prog(resolve_all(src))
 let result = check_program(tree)
 let cbad = cost_check(tree)
 let confbad = conf_check(tree)
