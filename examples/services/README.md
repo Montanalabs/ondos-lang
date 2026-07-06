@@ -19,6 +19,9 @@ Even routing is injection-safe: the untrusted route selector is extracted into a
 | [payment-gate](payment-gate) | payments | payments · refunds | `commit`, `budget`/`cost`, confidence, `using` |
 | [deploy-gate](deploy-gate) | devops | deploys · rollbacks | `commit`, `budget`/`cost`, confidence, `using` |
 | [moderation-service](moderation-service) | trust & safety | moderation · appeals | `commit`, `budget`/`cost`, confidence, `using` |
+| [clinical-service](clinical-service) | healthcare | prescriptions · labs | `commit`, `budget`/`cost`, confidence, `using` |
+| [agent-runtime](agent-runtime) | LLM / RAG | tool-calls · rag-answers | `commit`, `budget`/`cost`, confidence, `using` |
+| [home-automation](home-automation) | IoT | doors · climate | `commit`, `budget`/`cost`, confidence, `using` |
 
 ## The shape (same in each)
 

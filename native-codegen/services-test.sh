@@ -13,6 +13,9 @@ svcs=(
   "payment-gate:Payments:Approve(Large):Refunds:Refund(Full)"
   "deploy-gate:Deploys:Deploy(Staging):Rollbacks:Rollback(Last)"
   "moderation-service:Moderation:Ban(Day):Appeals:Resolve(Overturned)"
+  "clinical-service:Prescriptions:Prescribe(Insulin):Labs:Escalate(Critical)"
+  "agent-runtime:Tools:Use(Search):Rag:Cite(Arxiv)"
+  "home-automation:Doors:Unlock(Front):Climate:SetTemp(Comfort)"
 )
 pass=0; fail=0
 for e in "${svcs[@]}"; do

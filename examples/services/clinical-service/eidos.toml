@@ -1,0 +1,7 @@
+name = "clinical-service"
+version = "0.1.0"
+description = "Clinical order service"
+author = "Montana Labs <info@montanalabs.ai>"
+license = "Apache-2.0"
+
+[dependencies]
