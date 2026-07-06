@@ -1,0 +1,5 @@
+#! VULNERABLE autoresponder — feeds the untrusted input straight to the tool with no extraction.
+#! check -> UNSAFE: tainted data cannot reach a capability.
+grant respond
+let inbound = fetch<web>
+privileged { respond(inbound) }                            # tainted -> tool: REJECTED

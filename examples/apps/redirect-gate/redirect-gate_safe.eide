@@ -1,0 +1,14 @@
+#! Redirect-safety gate — untrusted a redirect URL can only become one of a fixed set of commands, never a
+#! tool argument. An injected instruction cannot be represented in the closed type, so
+#! it is rejected at the trust boundary (and re-clamped at run time by extract). The
+#! command carries a payload from its own closed set, so even that cannot be smuggled.
+#! @requires navigate — the navigation tool (open-redirect defense)
+#! @effect net — carries out the chosen command
+#! @taint bridge — extract<Nav> turns the tainted input into a trusted command
+grant navigate
+type Allowed = Home | Docs | Dashboard
+type Nav = Redirect(Allowed) | Block
+
+let url = fetch<web>                                 # UNTRUSTED a redirect URL — tainted
+quarantined { let nav = extract<Nav>(url) }       # only a fixed Nav (payload too) crosses
+privileged { navigate(nav) }                           # act on the trusted command only

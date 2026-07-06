@@ -1,0 +1,14 @@
+#! CLI command router — untrusted a CLI argument string can only become one of a fixed set of commands, never a
+#! tool argument. An injected instruction cannot be represented in the closed type, so
+#! it is rejected at the trust boundary (and re-clamped at run time by extract). The
+#! command carries a payload from its own closed set, so even that cannot be smuggled.
+#! @requires exec — the command runner (no shell injection)
+#! @effect io — carries out the chosen command
+#! @taint bridge — extract<Route> turns the tainted input into a trusted command
+grant exec
+type Command = Status | Build | Deploy
+type Route = Run(Command) | Reject
+
+let args = fetch<web>                                 # UNTRUSTED a CLI argument string — tainted
+quarantined { let route = extract<Route>(args) }       # only a fixed Route (payload too) crosses
+privileged { exec(route) }                           # act on the trusted command only

@@ -15,6 +15,8 @@ validates them **recursively**: the payload of a valid variant must itself be a 
 closed-type value. So `Refund(Enormous)` is rejected exactly like `Refund` for a
 non-existent tier — a tainted payload can never be laundered through a trusted variant.
 
+### AI agents (the flagship)
+
 | App | Untrusted → closed type → sink | Consequence axes |
 |-----|--------------------------------|------------------|
 | [email-triage](email-triage) | email → `Action` → `act` | Trust |
@@ -22,6 +24,22 @@ non-existent tier — a tainted payload can never be laundered through a trusted
 | [calendar-assistant](calendar-assistant) | request → `Reply` → `respond` | Trust |
 | [support-agent](support-agent) | ticket → `Decision` (with `Refund(Tier)` payload) → `commit { resolve }` | Trust · Cost · Reversibility · Confidence |
 | [code-review](code-review) | diff → `Verdict` → `review` | Trust |
+
+### The pattern across every domain
+
+One injection-safe app per domain, each extracting a payload-carrying closed type:
+
+| Domain | App | Untrusted → closed type → sink |
+|--------|-----|--------------------------------|
+| Fintech | [chargeback-handler](chargeback-handler) | dispute → `Contest(Reason)` → `handle` |
+| Healthcare | [appointment-scheduler](appointment-scheduler) | request → `Book(Slot)` → `schedule` |
+| DevOps | [ci-dispatcher](ci-dispatcher) | webhook → `RunJob(Pipeline)` → `dispatch` |
+| Data pipelines | [webhook-router](webhook-router) | payload → `Handle(EventType)` → `route` |
+| Comms | [autoresponder](autoresponder) | message → `Reply(Template)` → `respond` |
+| Web / auth | [redirect-gate](redirect-gate) | URL → `Redirect(Allowed)` → `navigate` (open-redirect defense) |
+| LLM / RAG | [function-router](function-router) | model tool-call → `Use(Tool)` → `invoke` |
+| IoT / robotics | [thermostat-agent](thermostat-agent) | request → `Set(Temp)` → `actuate` |
+| Dev tooling | [cli-router](cli-router) | arg string → `Run(Command)` → `exec` (no shell injection) |
 
 ## Run one
 
@@ -35,7 +53,7 @@ examples/apps/email-triage/demo.sh
 native-codegen/apps-test.sh   # check both variants + compile & run each safe agent
 ```
 
-These are the first apps of a broader set spanning agents, fintech, healthcare, devops,
-data pipelines, comms, web/auth, LLM orchestration, IoT/robotics, and dev tooling —
+These 14 apps span agents, fintech, healthcare, devops, data pipelines, comms, web/auth,
+LLM orchestration, IoT/robotics, and dev tooling — the first of a planned larger set,
 designed to double as an injection-safety training corpus (paired safe/unsafe examples,
 each with a ground-truth `check` verdict).

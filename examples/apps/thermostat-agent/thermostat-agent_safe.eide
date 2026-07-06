@@ -1,0 +1,14 @@
+#! Thermostat agent — untrusted a thermostat request can only become one of a fixed set of commands, never a
+#! tool argument. An injected instruction cannot be represented in the closed type, so
+#! it is rejected at the trust boundary (and re-clamped at run time by extract). The
+#! command carries a payload from its own closed set, so even that cannot be smuggled.
+#! @requires actuate — the actuator
+#! @effect io — carries out the chosen command
+#! @taint bridge — extract<Cmd> turns the tainted input into a trusted command
+grant actuate
+type Temp = Cool | Comfort | Warm
+type Cmd = Set(Temp) | NoOp
+
+let request = fetch<web>                                 # UNTRUSTED a thermostat request — tainted
+quarantined { let cmd = extract<Cmd>(request) }       # only a fixed Cmd (payload too) crosses
+privileged { actuate(cmd) }                           # act on the trusted command only

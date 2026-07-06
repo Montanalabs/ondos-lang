@@ -1,0 +1,14 @@
+#! Function-calling router — untrusted a model tool-call can only become one of a fixed set of commands, never a
+#! tool argument. An injected instruction cannot be represented in the closed type, so
+#! it is rejected at the trust boundary (and re-clamped at run time by extract). The
+#! command carries a payload from its own closed set, so even that cannot be smuggled.
+#! @requires invoke — the tool-invocation sink
+#! @effect io — carries out the chosen command
+#! @taint bridge — extract<ToolCall> turns the tainted input into a trusted command
+grant invoke
+type Tool = Search | Calculator | Weather
+type ToolCall = Use(Tool) | Refuse
+
+let request = fetch<web>                                 # UNTRUSTED a model tool-call — tainted
+quarantined { let call = extract<ToolCall>(request) }       # only a fixed ToolCall (payload too) crosses
+privileged { invoke(call) }                           # act on the trusted command only

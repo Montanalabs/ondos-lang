@@ -1,0 +1,5 @@
+#! VULNERABLE thermostat-agent — feeds the untrusted input straight to the tool with no extraction.
+#! check -> UNSAFE: tainted data cannot reach a capability.
+grant actuate
+let request = fetch<web>
+privileged { actuate(request) }                            # tainted -> tool: REJECTED
