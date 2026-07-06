@@ -6,9 +6,10 @@
 #! @effect io — carries out the chosen command
 #! @taint bridge — extract<Cmd> turns the tainted input into a trusted command
 grant actuate
+
 type Temp = Cool | Comfort | Warm
 type Cmd = Set(Temp) | NoOp
 
-let request = fetch<web>                                 # UNTRUSTED a thermostat request — tainted
-quarantined { let cmd = extract<Cmd>(request) }       # only a fixed Cmd (payload too) crosses
-privileged { actuate(cmd) }                           # act on the trusted command only
+let request = fetch<web>  # UNTRUSTED a thermostat request — tainted
+quarantined { let cmd = extract<Cmd>(request) }  # only a fixed Cmd (payload too) crosses
+privileged { actuate(cmd) }  # act on the trusted command only

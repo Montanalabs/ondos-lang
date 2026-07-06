@@ -6,9 +6,10 @@
 #! @effect io — carries out the chosen command
 #! @taint bridge — extract<ToolCall> turns the tainted input into a trusted command
 grant invoke
+
 type Tool = Search | Calculator | Weather
 type ToolCall = Use(Tool) | Refuse
 
-let request = fetch<web>                                 # UNTRUSTED a model tool-call — tainted
-quarantined { let call = extract<ToolCall>(request) }       # only a fixed ToolCall (payload too) crosses
-privileged { invoke(call) }                           # act on the trusted command only
+let request = fetch<web>  # UNTRUSTED a model tool-call — tainted
+quarantined { let call = extract<ToolCall>(request) }  # only a fixed ToolCall (payload too) crosses
+privileged { invoke(call) }  # act on the trusted command only

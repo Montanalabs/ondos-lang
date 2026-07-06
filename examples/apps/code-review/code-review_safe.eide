@@ -5,8 +5,9 @@
 #! @effect io — posts the review verdict
 #! @taint bridge — extract<Verdict> turns the tainted diff into a trusted verdict
 grant review
+
 type Verdict = Comment | RequestChanges | Approve
 
-let diff = fetch<web>                                 # UNTRUSTED PR diff — tainted
+let diff = fetch<web>  # UNTRUSTED PR diff — tainted
 quarantined { let verdict = extract<Verdict>(diff) }  # only a fixed Verdict crosses
-privileged { review(verdict) }                        # post the trusted verdict only
+privileged { review(verdict) }  # post the trusted verdict only

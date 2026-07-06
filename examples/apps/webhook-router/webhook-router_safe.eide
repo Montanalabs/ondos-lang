@@ -6,9 +6,10 @@
 #! @effect net — carries out the chosen command
 #! @taint bridge — extract<Handling> turns the tainted input into a trusted command
 grant route
+
 type EventType = Push | Issue | Release
 type Handling = Handle(EventType) | Drop
 
-let payload = fetch<web>                                 # UNTRUSTED a webhook payload — tainted
-quarantined { let handling = extract<Handling>(payload) }       # only a fixed Handling (payload too) crosses
-privileged { route(handling) }                           # act on the trusted command only
+let payload = fetch<web>  # UNTRUSTED a webhook payload — tainted
+quarantined { let handling = extract<Handling>(payload) }  # only a fixed Handling (payload too) crosses
+privileged { route(handling) }  # act on the trusted command only

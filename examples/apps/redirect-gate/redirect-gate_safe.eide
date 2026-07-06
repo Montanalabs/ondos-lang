@@ -6,9 +6,10 @@
 #! @effect net — carries out the chosen command
 #! @taint bridge — extract<Nav> turns the tainted input into a trusted command
 grant navigate
+
 type Allowed = Home | Docs | Dashboard
 type Nav = Redirect(Allowed) | Block
 
-let url = fetch<web>                                 # UNTRUSTED a redirect URL — tainted
-quarantined { let nav = extract<Nav>(url) }       # only a fixed Nav (payload too) crosses
-privileged { navigate(nav) }                           # act on the trusted command only
+let url = fetch<web>  # UNTRUSTED a redirect URL — tainted
+quarantined { let nav = extract<Nav>(url) }  # only a fixed Nav (payload too) crosses
+privileged { navigate(nav) }  # act on the trusted command only

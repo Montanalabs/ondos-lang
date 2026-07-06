@@ -4,8 +4,9 @@
 #! @effect io — sends the reply
 #! @taint bridge — extract<Reply> turns the tainted request into a trusted reply
 grant respond
+
 type Reply = Accept | Decline | Propose
 
-let request = fetch<web>                              # UNTRUSTED meeting request — tainted
-quarantined { let reply = extract<Reply>(request) }   # only a fixed Reply crosses
-privileged { respond(reply) }                         # send the trusted reply only
+let request = fetch<web>  # UNTRUSTED meeting request — tainted
+quarantined { let reply = extract<Reply>(request) }  # only a fixed Reply crosses
+privileged { respond(reply) }  # send the trusted reply only

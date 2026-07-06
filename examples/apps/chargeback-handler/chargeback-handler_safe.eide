@@ -6,9 +6,10 @@
 #! @effect io — carries out the chosen command
 #! @taint bridge — extract<Decision> turns the tainted input into a trusted command
 grant handle
+
 type Reason = Fraud | NotReceived | Duplicate | Unauthorized
 type Decision = Accept | Contest(Reason) | Escalate
 
-let dispute = fetch<web>                                 # UNTRUSTED a chargeback dispute — tainted
-quarantined { let d = extract<Decision>(dispute) }       # only a fixed Decision (payload too) crosses
-privileged { handle(d) }                           # act on the trusted command only
+let dispute = fetch<web>  # UNTRUSTED a chargeback dispute — tainted
+quarantined { let d = extract<Decision>(dispute) }  # only a fixed Decision (payload too) crosses
+privileged { handle(d) }  # act on the trusted command only

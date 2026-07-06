@@ -1,5 +1,6 @@
 #! VULNERABLE web-research agent — passes untrusted page text straight to the tool.
 #! `check` -> UNSAFE: a page could carry injected instructions to the browse tool.
 grant browse
+
 let page = fetch<web>
-privileged { browse(page) }                           # tainted page -> tool: REJECTED
+privileged { browse(page) }  # tainted page -> tool: REJECTED

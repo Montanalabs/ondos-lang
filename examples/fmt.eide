@@ -347,20 +347,56 @@ fn is_fn(n) {
     _ => { return false }
   }
 }
+# The top-level GROUP an item belongs to: functions each stand alone, imports / type
+# decls / capability decls (grant|budget|allow) / the executable flow are each a group.
+# One blank line separates adjacent groups of different kinds.
+fn item_kind(toks, r) {
+  match r.n {
+    Fn(a, b, body, cl) => { return "fn" }
+    Leaf(a, b) => {
+      let kw = tok_val(toks, a)
+      if kw == "import" { return "import" }
+      else {
+        if kw == "type" { return "type" }
+        else {
+          if kw == "grant" or kw == "budget" or kw == "allow" { return "cap" }
+          else { return "flow" }
+        }
+      }
+    }
+    _ => { return "flow" }
+  }
+}
 
 fn last_e(body, headLine) {
   if len(body) == 0 { return headLine } else { return body[len(body) - 1].e }
 }
 
+# A block inlines to `{ ... }` on one line when it holds exactly one statement that is
+# itself inline-friendly (a leaf, or a nested block that inlines — e.g. `using x { commit
+# { f(y) } }`) and there is no OWN-LINE comment inside it. A trailing comment after the
+# block does not block inlining — it is appended once by the enclosing statement.
 fn inlineable(toks, cms, body, headLine) {
   if len(body) == 1 {
-    if is_leaf(body[0].n) {
-      if has_comment_in(cms, headLine, body[0].e) { return false } else { return true }
-    } else {
-      return false
-    }
+    if has_own_comment_in(cms, headLine, body[0].e) { return false } else { return inl_node(toks, cms, body[0].n, headLine) }
   } else {
     return false
+  }
+}
+fn inl_node(toks, cms, n, headLine) {
+  match n {
+    Leaf(a, b) => { return true }
+    Block(oi, kw, bd, cl) => { return inlineable(toks, cms, bd, headLine) }
+    Using(a, b, bd, cl) => { return inlineable(toks, cms, bd, headLine) }
+    _ => { return false }
+  }
+}
+fn has_own_comment_in(cms, lo, hi) { return hoci(cms, 0, lo, hi) }
+fn hoci(cms, k, lo, hi) {
+  if k >= len(cms) {
+    return false
+  } else {
+    if cms[k].own and cms[k].line >= lo and cms[k].line <= hi { return true } else { return hoci(cms, k + 1, lo, hi) }
   }
 }
 
@@ -423,11 +459,19 @@ fn blank_str2(prevE, firstL) {
   }
 }
 
-# Blank-line policy: at the top level, always put exactly one blank line around a
-# `fn` definition (so functions are consistently separated regardless of how the
-# source spaced them). Elsewhere, preserve the source's own blank lines.
+# Blank-line policy: at the top level, put exactly one blank line between adjacent items
+# of DIFFERENT groups (imports | capability decls | type decls | functions | flow) — so
+# functions stand alone and imports/types/etc. are visually separated regardless of how
+# the source spaced them. Within a group, and below the top level, preserve the source's
+# own blank lines (collapsed to at most one).
 fn blank_before_item(toks, cms, recs, i, indent, prevE) {
-  if indent == 0 and i > 0 and (is_fn(recs[i].n) or is_fn(recs[i - 1].n)) { return "\n" } else { return blank_str2(prevE, first_block_line(cms, prevE, recs[i].s)) }
+  if indent == 0 and i > 0 {
+    if is_fn(recs[i].n) or is_fn(recs[i - 1].n) { return "\n" }
+    else {
+      if item_kind(toks, recs[i]) == item_kind(toks, recs[i - 1]) { return blank_str2(prevE, first_block_line(cms, prevE, recs[i].s)) }
+      else { return "\n" }
+    }
+  } else { return blank_str2(prevE, first_block_line(cms, prevE, recs[i].s)) }
 }
 
 fn p_seq(toks, cms, recs, i, indent, prevE) {

@@ -6,9 +6,10 @@
 #! @effect io — carries out the chosen command
 #! @taint bridge — extract<Booking> turns the tainted input into a trusted command
 grant schedule
+
 type Slot = Morning | Afternoon | Evening
 type Booking = Book(Slot) | Waitlist | Decline
 
-let request = fetch<web>                                 # UNTRUSTED a booking request — tainted
-quarantined { let booking = extract<Booking>(request) }       # only a fixed Booking (payload too) crosses
-privileged { schedule(booking) }                           # act on the trusted command only
+let request = fetch<web>  # UNTRUSTED a booking request — tainted
+quarantined { let booking = extract<Booking>(request) }  # only a fixed Booking (payload too) crosses
+privileged { schedule(booking) }  # act on the trusted command only

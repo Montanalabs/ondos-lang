@@ -1,5 +1,6 @@
 #! VULNERABLE function-router — feeds the untrusted input straight to the tool with no extraction.
 #! check -> UNSAFE: tainted data cannot reach a capability.
 grant invoke
+
 let request = fetch<web>
-privileged { invoke(request) }                            # tainted -> tool: REJECTED
+privileged { invoke(request) }  # tainted -> tool: REJECTED

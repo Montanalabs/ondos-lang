@@ -7,9 +7,10 @@
 #! @effect net — reads/cites the web
 #! @taint bridge — extract<Step> turns the tainted page into a trusted step
 grant browse
+
 type Source = Wikipedia | Arxiv | Docs
 type Step = Summarize | Cite(Source) | Stop
 
-let page = fetch<web>                                 # UNTRUSTED page content — tainted
-quarantined { let step = extract<Step>(page) }        # only a fixed Step (with a fixed Source) crosses
-using browse { privileged { browse(step) } }          # attenuate authority to `browse`
+let page = fetch<web>  # UNTRUSTED page content — tainted
+quarantined { let step = extract<Step>(page) }  # only a fixed Step (with a fixed Source) crosses
+using browse { privileged { browse(step) } }  # attenuate authority to `browse`

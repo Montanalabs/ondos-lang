@@ -4,11 +4,12 @@
 #! capabilities.eide and attenuated here to just invoke via using (least authority).
 #! @taint bridge — extract<ToolCall> turns the tainted body into a trusted command
 import capabilities
+
 type Tool = Search | Calc | Weather
 type ToolCall = Use(Tool) | Refuse
 
 fn toolHandle() {
-  let body = fetch<web>                                # UNTRUSTED body — tainted
+  let body = fetch<web>  # UNTRUSTED body — tainted
   quarantined { let decision = extract<ToolCall>(body) confidence 60 }
-  using invoke { commit { invoke(decision) } }                 # attenuated to invoke; irreversible
+  using invoke { commit { invoke(decision) } }  # attenuated to invoke; irreversible
 }

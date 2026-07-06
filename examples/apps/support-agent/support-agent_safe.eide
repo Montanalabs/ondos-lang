@@ -11,9 +11,10 @@
 #! @irreversible
 grant resolve cost 20 irreversible
 budget 100
+
 type Tier = Small | Medium | Large
 type Decision = Refund(Tier) | ReplyTemplate | Escalate
 
-let ticket = fetch<web>                                            # UNTRUSTED ticket — tainted
+let ticket = fetch<web>  # UNTRUSTED ticket — tainted
 quarantined { let decision = extract<Decision>(ticket) confidence 80 }  # closed (payload Tier too) + confidence floor
-commit { resolve(decision) }                                       # irreversible, cost-bounded
+commit { resolve(decision) }  # irreversible, cost-bounded

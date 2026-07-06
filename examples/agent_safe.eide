@@ -10,8 +10,9 @@
 # represented as a Cmd, and is rejected (at compile time as a type, and at
 # runtime by the extract domain-clamp).
 grant runTool
+
 type Cmd = Approve | Deny | Escalate
 
-let untrusted = fetch<web>                       # tainted: attacker-controllable
-quarantined { let cmd = extract<Cmd>(untrusted) } # the trust boundary
-privileged { runTool(cmd) }                      # act only on the trusted command
+let untrusted = fetch<web>  # tainted: attacker-controllable
+quarantined { let cmd = extract<Cmd>(untrusted) }  # the trust boundary
+privileged { runTool(cmd) }  # act only on the trusted command

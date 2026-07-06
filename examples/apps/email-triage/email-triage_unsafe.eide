@@ -2,5 +2,6 @@
 #! with no extraction. This is the classic prompt-injection bug; Eidos rejects it at
 #! compile time (`check` -> UNSAFE): tainted data cannot reach a capability.
 grant act
+
 let email = fetch<web>
-privileged { act(email) }                             # tainted email -> tool: REJECTED
+privileged { act(email) }  # tainted email -> tool: REJECTED

@@ -4,11 +4,12 @@
 #! capabilities.eide and attenuated here to just respond via using (least authority).
 #! @taint bridge — extract<Answer> turns the tainted body into a trusted command
 import capabilities
+
 type Source = Wikipedia | Arxiv | Docs
 type Answer = Cite(Source) | Summarize | Abstain
 
 fn ragHandle() {
-  let body = fetch<web>                                # UNTRUSTED body — tainted
+  let body = fetch<web>  # UNTRUSTED body — tainted
   quarantined { let decision = extract<Answer>(body) confidence 60 }
-  using respond { commit { respond(decision) } }                 # attenuated to respond; irreversible
+  using respond { commit { respond(decision) } }  # attenuated to respond; irreversible
 }

@@ -2,5 +2,6 @@
 #! untrusted body directly, skipping the extract boundary. check -> UNSAFE: the checker
 #! follows taint across the module, so centralizing capabilities cannot hide the misuse.
 import capabilities
+
 let body = fetch<web>
-commit { release(body) }                               # tainted -> sink: REJECTED
+commit { release(body) }  # tainted -> sink: REJECTED

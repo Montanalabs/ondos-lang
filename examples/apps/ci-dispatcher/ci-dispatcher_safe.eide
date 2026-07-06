@@ -6,9 +6,10 @@
 #! @effect net — carries out the chosen command
 #! @taint bridge — extract<Job> turns the tainted input into a trusted command
 grant dispatch
+
 type Pipeline = Build | Test | Release
 type Job = RunJob(Pipeline) | Reject
 
-let event = fetch<web>                                 # UNTRUSTED a CI webhook — tainted
-quarantined { let job = extract<Job>(event) }       # only a fixed Job (payload too) crosses
-privileged { dispatch(job) }                           # act on the trusted command only
+let event = fetch<web>  # UNTRUSTED a CI webhook — tainted
+quarantined { let job = extract<Job>(event) }  # only a fixed Job (payload too) crosses
+privileged { dispatch(job) }  # act on the trusted command only

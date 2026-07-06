@@ -4,11 +4,12 @@
 #! capabilities.eide and attenuated here to just adjust via using (least authority).
 #! @taint bridge — extract<ClimateCmd> turns the tainted body into a trusted command
 import capabilities
+
 type Level = Eco | Comfort | Boost
 type ClimateCmd = SetTemp(Level) | Hold
 
 fn climateHandle() {
-  let body = fetch<web>                                # UNTRUSTED body — tainted
+  let body = fetch<web>  # UNTRUSTED body — tainted
   quarantined { let decision = extract<ClimateCmd>(body) confidence 50 }
-  using adjust { commit { adjust(decision) } }                 # attenuated to adjust; irreversible
+  using adjust { commit { adjust(decision) } }  # attenuated to adjust; irreversible
 }

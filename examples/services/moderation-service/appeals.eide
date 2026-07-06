@@ -4,11 +4,12 @@
 #! capabilities.eide and attenuated here to just restore via using (least authority).
 #! @taint bridge — extract<AppealCmd> turns the tainted body into a trusted command
 import capabilities
+
 type Outcome = Upheld | Overturned
 type AppealCmd = Resolve(Outcome) | Defer
 
 fn appealHandle() {
-  let body = fetch<web>                                # UNTRUSTED body — tainted
+  let body = fetch<web>  # UNTRUSTED body — tainted
   quarantined { let decision = extract<AppealCmd>(body) confidence 60 }
-  using restore { commit { restore(decision) } }                 # attenuated to restore; irreversible
+  using restore { commit { restore(decision) } }  # attenuated to restore; irreversible
 }

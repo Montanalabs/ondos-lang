@@ -4,11 +4,12 @@
 #! capabilities.eide and attenuated here to just release via using (least authority).
 #! @taint bridge — extract<DeployCmd> turns the tainted body into a trusted command
 import capabilities
+
 type Env = Staging | Prod
 type DeployCmd = Deploy(Env) | Skip
 
 fn deployHandle() {
-  let body = fetch<web>                                # UNTRUSTED body — tainted
+  let body = fetch<web>  # UNTRUSTED body — tainted
   quarantined { let decision = extract<DeployCmd>(body) confidence 70 }
-  using release { commit { release(decision) } }                 # attenuated to release; irreversible
+  using release { commit { release(decision) } }  # attenuated to release; irreversible
 }

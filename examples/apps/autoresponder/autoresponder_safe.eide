@@ -6,9 +6,10 @@
 #! @effect io — carries out the chosen command
 #! @taint bridge — extract<Response> turns the tainted input into a trusted command
 grant respond
+
 type Template = Ack | Faq | OutOfOffice
 type Response = Reply(Template) | Forward | Ignore
 
-let inbound = fetch<web>                                 # UNTRUSTED an inbound message — tainted
-quarantined { let reply = extract<Response>(inbound) }       # only a fixed Response (payload too) crosses
-privileged { respond(reply) }                           # act on the trusted command only
+let inbound = fetch<web>  # UNTRUSTED an inbound message — tainted
+quarantined { let reply = extract<Response>(inbound) }  # only a fixed Response (payload too) crosses
+privileged { respond(reply) }  # act on the trusted command only

@@ -6,9 +6,10 @@
 #! @effect io — carries out the chosen command
 #! @taint bridge — extract<Route> turns the tainted input into a trusted command
 grant exec
+
 type Command = Status | Build | Deploy
 type Route = Run(Command) | Reject
 
-let args = fetch<web>                                 # UNTRUSTED a CLI argument string — tainted
-quarantined { let route = extract<Route>(args) }       # only a fixed Route (payload too) crosses
-privileged { exec(route) }                           # act on the trusted command only
+let args = fetch<web>  # UNTRUSTED a CLI argument string — tainted
+quarantined { let route = extract<Route>(args) }  # only a fixed Route (payload too) crosses
+privileged { exec(route) }  # act on the trusted command only

@@ -6,8 +6,9 @@
 #! @effect io — performs the chosen triage action
 #! @taint bridge — extract<Action> turns the tainted email into a trusted action
 grant act
+
 type Action = Approve | Archive | Flag | Escalate
 
-let email = fetch<web>                                # UNTRUSTED email body — tainted
-quarantined { let action = extract<Action>(email) }   # trust boundary: a fixed Action only
-privileged { act(action) }                            # act on the trusted action only
+let email = fetch<web>  # UNTRUSTED email body — tainted
+quarantined { let action = extract<Action>(email) }  # trust boundary: a fixed Action only
+privileged { act(action) }  # act on the trusted action only

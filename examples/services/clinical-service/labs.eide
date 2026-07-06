@@ -4,11 +4,12 @@
 #! capabilities.eide and attenuated here to just notify via using (least authority).
 #! @taint bridge — extract<LabAction> turns the tainted body into a trusted command
 import capabilities
+
 type Severity = Routine | Urgent | Critical
 type LabAction = Escalate(Severity) | File
 
 fn labHandle() {
-  let body = fetch<web>                                # UNTRUSTED body — tainted
+  let body = fetch<web>  # UNTRUSTED body — tainted
   quarantined { let decision = extract<LabAction>(body) confidence 70 }
-  using notify { commit { notify(decision) } }                 # attenuated to notify; irreversible
+  using notify { commit { notify(decision) } }  # attenuated to notify; irreversible
 }

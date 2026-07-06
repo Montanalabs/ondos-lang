@@ -1,5 +1,6 @@
 #! VULNERABLE redirect-gate — feeds the untrusted input straight to the tool with no extraction.
 #! check -> UNSAFE: tainted data cannot reach a capability.
 grant navigate
+
 let url = fetch<web>
-privileged { navigate(url) }                            # tainted -> tool: REJECTED
+privileged { navigate(url) }  # tainted -> tool: REJECTED
