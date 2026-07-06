@@ -22,12 +22,25 @@ INSTALL_DIR="${EIDOS_INSTALL_DIR:-$HOME/.local/bin}"
 # Color only when stdout is a terminal (respects the NO_COLOR convention). The brand
 # accent is #00bcd4, rendered as a 24-bit truecolor escape.
 if [ -t 1 ] && [ -z "${NO_COLOR:-}" ]; then
-  bold=$'\033[1m'; dim=$'\033[2m'; cyan=$'\033[38;2;0;188;212m'; red=$'\033[31m'; reset=$'\033[0m'
+  bold=$'\033[1m'; dim=$'\033[2m'; cyan=$'\033[38;2;0;188;212m'; red=$'\033[31m'; reset=$'\033[0m'; tty=1
 else
-  bold=''; dim=''; cyan=''; red=''; reset=''
+  bold=''; dim=''; cyan=''; red=''; reset=''; tty=0
 fi
 
-err() { printf '%serror:%s %s\n' "$red$bold" "$reset" "$1" >&2; exit 1; }
+# --- progress bar (interactive), or plain phase lines (piped / CI) ------------
+BAR_W=26
+bar() { # pct label — redraw a single-line bar in place
+  local pct=$1 label=$2 i done_c='' rest='' filled
+  filled=$(( pct * BAR_W / 100 ))
+  for ((i = 0; i < BAR_W; i++)); do if [ "$i" -lt "$filled" ]; then done_c+='█'; else rest+='░'; fi; done
+  printf '\r  %s%s%s%s%s %3d%%  %-30s' "$cyan" "$done_c" "$dim" "$rest" "$reset" "$pct" "$label"
+}
+phase() { # pct label
+  if [ "$tty" = 1 ]; then bar "$1" "$2"; else printf '%s→%s %s\n' "$cyan" "$reset" "$2"; fi
+}
+bar_end() { [ "$tty" = 1 ] && printf '\n' || true; }
+
+err() { [ "$tty" = 1 ] && printf '\n'; printf '%serror:%s %s\n' "$red$bold" "$reset" "$1" >&2; exit 1; }
 have() { command -v "$1" >/dev/null 2>&1; }
 
 # A C compiler is required — it builds the toolchain and every program eidosc compiles.
@@ -61,15 +74,14 @@ fi
 printf '\n%sInstalling %sEIDOS%s %s%s%s for %s-%s %s(cc: %s)%s\n\n' \
   "$bold" "$cyan" "$reset$bold" "$dim" "$label" "$reset" "$os" "$arch" "$dim" "$CC" "$reset"
 
-# Fetch the source into EIDOS_HOME (git clone, or a tarball via curl+tar as a fallback).
+# [1/4] Fetch the source into EIDOS_HOME (git clone, or a tarball via curl+tar).
+phase 6 "fetching source"
 mkdir -p "$(dirname "$EIDOS_HOME")"
 if have git; then
   if [ -d "$EIDOS_HOME/.git" ]; then
-    printf '%s→%s updating %s to %s\n' "$cyan" "$reset" "$EIDOS_HOME" "$ref"
     git -C "$EIDOS_HOME" fetch --depth 1 origin "$ref" >/dev/null 2>&1 || err "git fetch failed for $ref"
     git -C "$EIDOS_HOME" reset --hard FETCH_HEAD >/dev/null 2>&1 || err "git reset failed"
   else
-    printf '%s→%s cloning %s@%s\n' "$cyan" "$reset" "$REPO" "$ref"
     rm -rf "$EIDOS_HOME"
     git clone --depth 1 --branch "$ref" "https://github.com/${REPO}.git" "$EIDOS_HOME" >/dev/null 2>&1 \
       || err "git clone failed: https://github.com/${REPO}.git @ $ref"
@@ -77,23 +89,34 @@ if have git; then
 elif have curl && have tar; then
   if [ "$ref_kind" = "tag" ]; then tarurl="https://github.com/${REPO}/archive/refs/tags/${ref}.tar.gz"
   else tarurl="https://github.com/${REPO}/archive/refs/heads/${ref}.tar.gz"; fi
-  printf '%s→%s downloading %s@%s\n' "$cyan" "$reset" "$REPO" "$ref"
   rm -rf "$EIDOS_HOME"; mkdir -p "$EIDOS_HOME"
   tmp="$(mktemp)"
-  curl -fSL --progress-bar "$tarurl" -o "$tmp" || err "download failed: $tarurl"
+  curl -fSL "$tarurl" -o "$tmp" >/dev/null 2>&1 || err "download failed: $tarurl"
   tar -xzf "$tmp" -C "$EIDOS_HOME" --strip-components=1 || err "extract failed"
   rm -f "$tmp"
 else
   err "need git, or curl + tar, to fetch the source"
 fi
 
-# Build the toolchain with the C compiler (compiler + checker + package manager + linter).
-printf '\n%s→%s building the toolchain with %s\n\n' "$cyan" "$reset" "$CC"
-CC="$CC" bash "$EIDOS_HOME/native-codegen/bootstrap.sh" >/dev/null 2>&1 \
-  || err "build failed — re-run: CC=$CC bash $EIDOS_HOME/native-codegen/bootstrap.sh"
+# [2/4] Build the toolchain with the C compiler (the long pole — animate the bar).
+phase 22 "building the toolchain (cc)"
+if [ "$tty" = 1 ]; then
+  CC="$CC" bash "$EIDOS_HOME/native-codegen/bootstrap.sh" >/dev/null 2>&1 &
+  bpid=$!; p=22
+  while kill -0 "$bpid" 2>/dev/null; do
+    bar "$p" "building the toolchain (cc)"
+    [ "$p" -lt 74 ] && p=$((p + 1))
+    sleep 0.3
+  done
+  wait "$bpid" || err "build failed — re-run: CC=$CC bash $EIDOS_HOME/native-codegen/bootstrap.sh"
+else
+  CC="$CC" bash "$EIDOS_HOME/native-codegen/bootstrap.sh" >/dev/null 2>&1 \
+    || err "build failed — re-run: CC=$CC bash $EIDOS_HOME/native-codegen/bootstrap.sh"
+fi
 
-# Wrap each driver onto PATH. The drivers resolve the repo relative to their own
+# [3/4] Wrap each driver onto PATH. The drivers resolve the repo relative to their own
 # location, so they must run in place inside EIDOS_HOME — wrap, don't symlink.
+phase 82 "installing tools"
 mkdir -p "$INSTALL_DIR"
 for tool in eidos eidosc check eidoc eidos-pkg eidos-lint eidos-fmt; do
   wrapper="$INSTALL_DIR/$tool"
@@ -101,9 +124,10 @@ for tool in eidos eidosc check eidoc eidos-pkg eidos-lint eidos-fmt; do
   chmod +x "$wrapper"
 done
 
-# Install the Eidos syntax-highlighting extension into every editor we can find.
+# [4/4] Install the Eidos syntax-highlighting extension into every editor we can find.
 # It is a plain declarative (grammar) package, so a folder copy into each editor's
 # extensions dir is all it needs — no Node, no vsce. Set EIDOS_NO_EDITORS=1 to skip.
+phase 92 "installing editor support"
 EXT_SRC="$EIDOS_HOME/editors/vscode"
 editors_installed=""
 if [ -z "${EIDOS_NO_EDITORS:-}" ] && [ -d "$EXT_SRC" ]; then
@@ -127,11 +151,14 @@ if [ -z "${EIDOS_NO_EDITORS:-}" ] && [ -d "$EXT_SRC" ]; then
     if [ -d "$extdir" ] || { [ -n "$cli" ] && have "$cli"; }; then
       target="$extdir/$dest_name"
       mkdir -p "$extdir" && rm -rf "$target" && mkdir -p "$target" && cp -R "$EXT_SRC/." "$target/" || continue
-      label="$(basename "$(dirname "$extdir")")"; label="${label#.}"
-      editors_installed="${editors_installed:+$editors_installed, }$label"
+      elabel="$(basename "$(dirname "$extdir")")"; elabel="${elabel#.}"
+      editors_installed="${editors_installed:+$editors_installed, }$elabel"
     fi
   done
 fi
+
+phase 100 "done"
+bar_end
 
 # Self-check: run the umbrella command by absolute path (independent of PATH) so a
 # successful build is confirmed and the version is shown at install time.
