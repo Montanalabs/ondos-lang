@@ -283,7 +283,7 @@ fn taint_of(e, tnt, ft, rt, smap) {
     ListLit(elems) => { return taint_any(elems, tnt, ft, rt, smap, 0) }
     MapLit(kexprs, vexprs) => { return taint_any(kexprs, tnt, ft, rt, smap, 0) or taint_any(vexprs, tnt, ft, rt, smap, 0) }
     IndexAcc(cont, idx) => { return taint_of(cont, tnt, ft, rt, smap) or taint_of(idx, tnt, ft, rt, smap) }
-    TypeDecl(tname, vnames, arities) => { return false }
+    TypeDecl(tname, vnames, ptypes) => { return false }
     Match(scrut, arms) => { return false }
     Import(mname) => { return false }
     Grant(names, mods) => { return false }
@@ -668,7 +668,7 @@ fn is_container_expr(e, tntc) {
     Asgn(nm, x) => { return false }
     FieldAcc(rec, fname) => { return false }
     IndexAcc(cont, idx) => { return false }
-    TypeDecl(tname, vnames, arities) => { return false }
+    TypeDecl(tname, vnames, ptypes) => { return false }
     Match(scrut, arms) => { return false }
     Import(mname) => { return false }
     Grant(names, mods) => { return false }
@@ -772,7 +772,7 @@ fn expr_bad(e, tnt, tntc, ctx) {
     If(c, tb, eb) => { return 0 }
     While(c, wb) => { return 0 }
     Asgn(nm, x) => { return 0 }
-    TypeDecl(tname, vnames, arities) => { return 0 }
+    TypeDecl(tname, vnames, ptypes) => { return 0 }
     Match(scrut, arms) => { return 0 }
     Import(mname) => { return 0 }
     Grant(names, mods) => { return 0 }
@@ -952,7 +952,7 @@ fn check_stmt(nd, st, ctx, env, att, avail, seen) {
         FnDef(fname, ps, body) => {
           return St(tnt, tntc, ft, rt, bad)  # bodies not inter-procedural here
         }
-        TypeDecl(tname, vnames, arities) => { return St(tnt, tntc, ft, rt, bad) }
+        TypeDecl(tname, vnames, ptypes) => { return St(tnt, tntc, ft, rt, bad) }
         Import(mname) => { return St(tnt, tntc, ft, rt, bad) }
         Grant(names, mods) => { return St(tnt, tntc, ft, rt, bad) }
         Budget(n) => { return St(tnt, tntc, ft, rt, bad) }
@@ -995,7 +995,7 @@ fn check_program(tree) {
     ListLit(elems) => { return St([], [], [], [], 0) }
     MapLit(kexprs, vexprs) => { return St([], [], [], [], 0) }
     IndexAcc(cont, idx) => { return St([], [], [], [], 0) }
-    TypeDecl(tname, vnames, arities) => { return St([], [], [], [], 0) }
+    TypeDecl(tname, vnames, ptypes) => { return St([], [], [], [], 0) }
     Match(scrut, arms) => { return St([], [], [], [], 0) }
     Import(mname) => { return St([], [], [], [], 0) }
     Grant(names, mods) => { return St([], [], [], [], 0) }

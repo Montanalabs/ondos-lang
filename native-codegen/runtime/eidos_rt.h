@@ -293,6 +293,73 @@ static Value ei_extract(Value v, const char *const *domain, int n) {
     return ei_unit();
 }
 
+/* ---- typed (recursive) extract: sound closed-type validation WITH payloads ----
+ * A closed type is described by a table of variants; each variant names its head
+ * and the closed types of its payloads. Untrusted input is a string of the form
+ *     Head             (nullary)
+ *     Head(a, b, ...)  (payloads, each itself a closed-type value, recursively)
+ * `ei_extract_typed` parses that string and validates EVERY level against the type,
+ * rejecting (exit 3) any head or payload outside its domain — so a tainted payload
+ * can never be laundered through as a trusted value. Payload-free types still use
+ * the flat `ei_extract` above; this path is emitted only for types with payloads. */
+typedef struct EiType EiType;
+typedef struct EiVariant {
+    const char *name;
+    int arity;
+    const EiType *const *args;   /* `arity` payload types, in order */
+} EiVariant;
+struct EiType { int nv; const EiVariant *vs; };
+
+static const char *_ei_ws(const char *p) {
+    while (*p == ' ' || *p == '\t' || *p == '\n' || *p == '\r') p++;
+    return p;
+}
+static Value _ei_parse_typed(const char **pp, const EiType *t) {
+    const char *p = _ei_ws(*pp);
+    const char *start = p;
+    while ((*p >= 'A' && *p <= 'Z') || (*p >= 'a' && *p <= 'z') ||
+           (*p >= '0' && *p <= '9') || *p == '_') p++;
+    int hlen = (int)(p - start);
+    if (hlen == 0) ei_die("extract: expected a variant name (untrusted input did not conform)");
+    const EiVariant *var = 0;
+    for (int i = 0; i < t->nv; i++)
+        if ((int)strlen(t->vs[i].name) == hlen && strncmp(t->vs[i].name, start, hlen) == 0) { var = &t->vs[i]; break; }
+    if (!var) ei_die("extract: value outside the closed-type domain (untrusted input did not conform)");
+    p = _ei_ws(p);
+    if (var->arity == 0) {
+        if (*p == '(') ei_die("extract: nullary variant given a payload (untrusted input did not conform)");
+        *pp = p;
+        return ei_enum(var->name);
+    }
+    if (*p != '(') ei_die("extract: variant missing its payload (untrusted input did not conform)");
+    p++;
+    Value *args = (Value *)malloc(sizeof(Value) * var->arity);
+    for (int i = 0; i < var->arity; i++) {
+        if (i > 0) {
+            p = _ei_ws(p);
+            if (*p != ',') ei_die("extract: wrong payload count (untrusted input did not conform)");
+            p++;
+        }
+        args[i] = _ei_parse_typed(&p, var->args[i]);
+    }
+    p = _ei_ws(p);
+    if (*p != ')') ei_die("extract: wrong payload count (untrusted input did not conform)");
+    p++;
+    *pp = p;
+    Value v = ei_enumv(var->name, args, var->arity);
+    free(args);
+    return v;
+}
+static Value ei_extract_typed(Value v, const EiType *t) {
+    const char *s = (v.tag == EI_STR || v.tag == EI_ENUM) ? v.s : 0;
+    if (!s) ei_die("extract: value outside the closed-type domain (untrusted input did not conform)");
+    const char *p = s;
+    Value out = _ei_parse_typed(&p, t);
+    p = _ei_ws(p);
+    if (*p != '\0') ei_die("extract: trailing input after value (untrusted input did not conform)");
+    return out;
+}
+
 /* --- I/O effects (for the self-hosted toolchain running natively) --- */
 static Value ei_read_file(const char *path) {
     FILE *f = fopen(path, "rb");

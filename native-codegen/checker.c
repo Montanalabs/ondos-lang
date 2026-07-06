@@ -59,7 +59,7 @@ Value f_parse_if(const Value *argv);
 Value f_parse_while(const Value *argv);
 Value f_parse_type(const Value *argv);
 Value f_parse_variants(const Value *argv);
-Value f_count_arity(const Value *argv);
+Value f_count_ptypes(const Value *argv);
 Value f_parse_match(const Value *argv);
 Value f_parse_arms(const Value *argv);
 Value f_parse_arm(const Value *argv);
@@ -960,41 +960,41 @@ Value f_parse_variants(const Value *argv) {
   Value v_tname = argv[1];
   Value v_i = argv[2];
   Value v_vnames = argv[3];
-  Value v_arities = argv[4];
+  Value v_ptypess = argv[4];
   Value v_vname = f_tok_val((const Value[]){v_toks, v_i});
   if (ei_truthy(ei_eq(f_tok_val((const Value[]){v_toks, ei_add(v_i, ei_int(1))}), ei_str("(")))) {
-  { Value _m = f_count_arity((const Value[]){v_toks, ei_add(v_i, ei_int(2)), ei_int(0)});
+  { Value _m = f_count_ptypes((const Value[]){v_toks, ei_add(v_i, ei_int(2)), ei_list(0, 0)});
   if (strcmp(ei_enum_tag(_m), "PR") == 0) {
-    Value v_ar = ei_payload(_m, 0);
+    Value v_pl = ei_payload(_m, 0);
     Value v_p = ei_payload(_m, 1);
   if (ei_truthy(ei_eq(f_tok_val((const Value[]){v_toks, v_p}), ei_str("|")))) {
-  return f_parse_variants((const Value[]){v_toks, v_tname, ei_add(v_p, ei_int(1)), ei_append(v_vnames, v_vname), ei_append(v_arities, v_ar)});
+  return f_parse_variants((const Value[]){v_toks, v_tname, ei_add(v_p, ei_int(1)), ei_append(v_vnames, v_vname), ei_append(v_ptypess, v_pl)});
   } else {
-  return ei_enumv("PR", (Value[]){ei_enumv("TypeDecl", (Value[]){v_tname, ei_append(v_vnames, v_vname), ei_append(v_arities, v_ar)}, 3), v_p}, 2);
+  return ei_enumv("PR", (Value[]){ei_enumv("TypeDecl", (Value[]){v_tname, ei_append(v_vnames, v_vname), ei_append(v_ptypess, v_pl)}, 3), v_p}, 2);
   }
   }
   }
   } else {
   if (ei_truthy(ei_eq(f_tok_val((const Value[]){v_toks, ei_add(v_i, ei_int(1))}), ei_str("|")))) {
-  return f_parse_variants((const Value[]){v_toks, v_tname, ei_add(v_i, ei_int(2)), ei_append(v_vnames, v_vname), ei_append(v_arities, ei_int(0))});
+  return f_parse_variants((const Value[]){v_toks, v_tname, ei_add(v_i, ei_int(2)), ei_append(v_vnames, v_vname), ei_append(v_ptypess, ei_list(0, 0))});
   } else {
-  return ei_enumv("PR", (Value[]){ei_enumv("TypeDecl", (Value[]){v_tname, ei_append(v_vnames, v_vname), ei_append(v_arities, ei_int(0))}, 3), ei_add(v_i, ei_int(1))}, 2);
+  return ei_enumv("PR", (Value[]){ei_enumv("TypeDecl", (Value[]){v_tname, ei_append(v_vnames, v_vname), ei_append(v_ptypess, ei_list(0, 0))}, 3), ei_add(v_i, ei_int(1))}, 2);
   }
   }
   return ei_unit();
 }
-Value f_count_arity(const Value *argv) {
+Value f_count_ptypes(const Value *argv) {
   (void)argv;
   Value v_toks = argv[0];
   Value v_i = argv[1];
-  Value v_n = argv[2];
+  Value v_acc = argv[2];
   if (ei_truthy(ei_eq(f_tok_val((const Value[]){v_toks, v_i}), ei_str(")")))) {
-  return ei_enumv("PR", (Value[]){v_n, ei_add(v_i, ei_int(1))}, 2);
+  return ei_enumv("PR", (Value[]){v_acc, ei_add(v_i, ei_int(1))}, 2);
   } else {
   if (ei_truthy(ei_eq(f_tok_val((const Value[]){v_toks, v_i}), ei_str(",")))) {
-  return f_count_arity((const Value[]){v_toks, ei_add(v_i, ei_int(1)), v_n});
+  return f_count_ptypes((const Value[]){v_toks, ei_add(v_i, ei_int(1)), v_acc});
   } else {
-  return f_count_arity((const Value[]){v_toks, ei_add(v_i, ei_int(1)), ei_add(v_n, ei_int(1))});
+  return f_count_ptypes((const Value[]){v_toks, ei_add(v_i, ei_int(1)), ei_append(v_acc, f_tok_val((const Value[]){v_toks, v_i}))});
   }
   }
   return ei_unit();
@@ -1302,7 +1302,7 @@ Value f_var_name(const Value *argv) {
   else if (strcmp(ei_enum_tag(_m), "TypeDecl") == 0) {
     Value v_tname = ei_payload(_m, 0);
     Value v_vnames = ei_payload(_m, 1);
-    Value v_arities = ei_payload(_m, 2);
+    Value v_ptypes = ei_payload(_m, 2);
   return ei_str("");
   }
   else if (strcmp(ei_enum_tag(_m), "Match") == 0) {
@@ -1875,7 +1875,7 @@ Value f_render(const Value *argv) {
   else if (strcmp(ei_enum_tag(_m), "TypeDecl") == 0) {
     Value v_tname = ei_payload(_m, 0);
     Value v_vnames = ei_payload(_m, 1);
-    Value v_arities = ei_payload(_m, 2);
+    Value v_ptypes = ei_payload(_m, 2);
   return ei_add(ei_add(ei_add(ei_add(ei_str("Type("), v_tname), ei_str(",[")), f_join_strs((const Value[]){v_vnames, ei_int(0)})), ei_str("])"));
   }
   else if (strcmp(ei_enum_tag(_m), "Match") == 0) {
@@ -2404,7 +2404,7 @@ Value f_taint_of(const Value *argv) {
   else if (strcmp(ei_enum_tag(_m), "TypeDecl") == 0) {
     Value v_tname = ei_payload(_m, 0);
     Value v_vnames = ei_payload(_m, 1);
-    Value v_arities = ei_payload(_m, 2);
+    Value v_ptypes = ei_payload(_m, 2);
   return ei_bool(0);
   }
   else if (strcmp(ei_enum_tag(_m), "Match") == 0) {
@@ -3343,7 +3343,7 @@ Value f_is_container_expr(const Value *argv) {
   else if (strcmp(ei_enum_tag(_m), "TypeDecl") == 0) {
     Value v_tname = ei_payload(_m, 0);
     Value v_vnames = ei_payload(_m, 1);
-    Value v_arities = ei_payload(_m, 2);
+    Value v_ptypes = ei_payload(_m, 2);
   return ei_bool(0);
   }
   else if (strcmp(ei_enum_tag(_m), "Match") == 0) {
@@ -3606,7 +3606,7 @@ Value f_expr_bad(const Value *argv) {
   else if (strcmp(ei_enum_tag(_m), "TypeDecl") == 0) {
     Value v_tname = ei_payload(_m, 0);
     Value v_vnames = ei_payload(_m, 1);
-    Value v_arities = ei_payload(_m, 2);
+    Value v_ptypes = ei_payload(_m, 2);
   return ei_int(0);
   }
   else if (strcmp(ei_enum_tag(_m), "Match") == 0) {
@@ -4003,7 +4003,7 @@ Value f_check_stmt(const Value *argv) {
   else if (strcmp(ei_enum_tag(_m), "TypeDecl") == 0) {
     Value v_tname = ei_payload(_m, 0);
     Value v_vnames = ei_payload(_m, 1);
-    Value v_arities = ei_payload(_m, 2);
+    Value v_ptypes = ei_payload(_m, 2);
   return ei_enumv("St", (Value[]){v_tnt, v_tntc, v_ft, v_rt, v_bad}, 5);
   }
   else if (strcmp(ei_enum_tag(_m), "Import") == 0) {
@@ -4141,7 +4141,7 @@ Value f_check_program(const Value *argv) {
   else if (strcmp(ei_enum_tag(_m), "TypeDecl") == 0) {
     Value v_tname = ei_payload(_m, 0);
     Value v_vnames = ei_payload(_m, 1);
-    Value v_arities = ei_payload(_m, 2);
+    Value v_ptypes = ei_payload(_m, 2);
   return ei_enumv("St", (Value[]){ei_list(0, 0), ei_list(0, 0), ei_list(0, 0), ei_list(0, 0), ei_int(0)}, 5);
   }
   else if (strcmp(ei_enum_tag(_m), "Match") == 0) {

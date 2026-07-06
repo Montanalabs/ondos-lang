@@ -59,7 +59,7 @@ Value f_parse_if(const Value *argv);
 Value f_parse_while(const Value *argv);
 Value f_parse_type(const Value *argv);
 Value f_parse_variants(const Value *argv);
-Value f_count_arity(const Value *argv);
+Value f_count_ptypes(const Value *argv);
 Value f_parse_match(const Value *argv);
 Value f_parse_arms(const Value *argv);
 Value f_parse_arm(const Value *argv);
@@ -109,6 +109,22 @@ Value f_collect_sinks(const Value *argv);
 Value f_all_nullary(const Value *argv);
 Value f_quoted_join(const Value *argv);
 Value f_emit_domains(const Value *argv);
+Value f_has_type(const Value *argv);
+Value f_get_vnames(const Value *argv);
+Value f_get_ptypes(const Value *argv);
+Value f_is_closed(const Value *argv);
+Value f_variants_closed(const Value *argv);
+Value f_payloads_closed(const Value *argv);
+Value f_payload_roots(const Value *argv);
+Value f_desc_set(const Value *argv);
+Value f_add_closure(const Value *argv);
+Value f_add_variants(const Value *argv);
+Value f_add_payloads(const Value *argv);
+Value f_emit_fwds(const Value *argv);
+Value f_ptype_refs(const Value *argv);
+Value f_arg_arrays(const Value *argv);
+Value f_variant_rows(const Value *argv);
+Value f_emit_descs(const Value *argv);
 Value f_c_binop(const Value *argv);
 Value f_gen_expr(const Value *argv);
 Value f_call_args(const Value *argv);
@@ -892,41 +908,41 @@ Value f_parse_variants(const Value *argv) {
   Value v_tname = argv[1];
   Value v_i = argv[2];
   Value v_vnames = argv[3];
-  Value v_arities = argv[4];
+  Value v_ptypess = argv[4];
   Value v_vname = f_tok_val((const Value[]){v_toks, v_i});
   if (ei_truthy(ei_eq(f_tok_val((const Value[]){v_toks, ei_add(v_i, ei_int(1))}), ei_str("(")))) {
-  { Value _m = f_count_arity((const Value[]){v_toks, ei_add(v_i, ei_int(2)), ei_int(0)});
+  { Value _m = f_count_ptypes((const Value[]){v_toks, ei_add(v_i, ei_int(2)), ei_list(0, 0)});
   if (strcmp(ei_enum_tag(_m), "PR") == 0) {
-    Value v_ar = ei_payload(_m, 0);
+    Value v_pl = ei_payload(_m, 0);
     Value v_p = ei_payload(_m, 1);
   if (ei_truthy(ei_eq(f_tok_val((const Value[]){v_toks, v_p}), ei_str("|")))) {
-  return f_parse_variants((const Value[]){v_toks, v_tname, ei_add(v_p, ei_int(1)), ei_append(v_vnames, v_vname), ei_append(v_arities, v_ar)});
+  return f_parse_variants((const Value[]){v_toks, v_tname, ei_add(v_p, ei_int(1)), ei_append(v_vnames, v_vname), ei_append(v_ptypess, v_pl)});
   } else {
-  return ei_enumv("PR", (Value[]){ei_enumv("TypeDecl", (Value[]){v_tname, ei_append(v_vnames, v_vname), ei_append(v_arities, v_ar)}, 3), v_p}, 2);
+  return ei_enumv("PR", (Value[]){ei_enumv("TypeDecl", (Value[]){v_tname, ei_append(v_vnames, v_vname), ei_append(v_ptypess, v_pl)}, 3), v_p}, 2);
   }
   }
   }
   } else {
   if (ei_truthy(ei_eq(f_tok_val((const Value[]){v_toks, ei_add(v_i, ei_int(1))}), ei_str("|")))) {
-  return f_parse_variants((const Value[]){v_toks, v_tname, ei_add(v_i, ei_int(2)), ei_append(v_vnames, v_vname), ei_append(v_arities, ei_int(0))});
+  return f_parse_variants((const Value[]){v_toks, v_tname, ei_add(v_i, ei_int(2)), ei_append(v_vnames, v_vname), ei_append(v_ptypess, ei_list(0, 0))});
   } else {
-  return ei_enumv("PR", (Value[]){ei_enumv("TypeDecl", (Value[]){v_tname, ei_append(v_vnames, v_vname), ei_append(v_arities, ei_int(0))}, 3), ei_add(v_i, ei_int(1))}, 2);
+  return ei_enumv("PR", (Value[]){ei_enumv("TypeDecl", (Value[]){v_tname, ei_append(v_vnames, v_vname), ei_append(v_ptypess, ei_list(0, 0))}, 3), ei_add(v_i, ei_int(1))}, 2);
   }
   }
   return ei_unit();
 }
-Value f_count_arity(const Value *argv) {
+Value f_count_ptypes(const Value *argv) {
   (void)argv;
   Value v_toks = argv[0];
   Value v_i = argv[1];
-  Value v_n = argv[2];
+  Value v_acc = argv[2];
   if (ei_truthy(ei_eq(f_tok_val((const Value[]){v_toks, v_i}), ei_str(")")))) {
-  return ei_enumv("PR", (Value[]){v_n, ei_add(v_i, ei_int(1))}, 2);
+  return ei_enumv("PR", (Value[]){v_acc, ei_add(v_i, ei_int(1))}, 2);
   } else {
   if (ei_truthy(ei_eq(f_tok_val((const Value[]){v_toks, v_i}), ei_str(",")))) {
-  return f_count_arity((const Value[]){v_toks, ei_add(v_i, ei_int(1)), v_n});
+  return f_count_ptypes((const Value[]){v_toks, ei_add(v_i, ei_int(1)), v_acc});
   } else {
-  return f_count_arity((const Value[]){v_toks, ei_add(v_i, ei_int(1)), ei_add(v_n, ei_int(1))});
+  return f_count_ptypes((const Value[]){v_toks, ei_add(v_i, ei_int(1)), ei_append(v_acc, f_tok_val((const Value[]){v_toks, v_i}))});
   }
   }
   return ei_unit();
@@ -1234,7 +1250,7 @@ Value f_var_name(const Value *argv) {
   else if (strcmp(ei_enum_tag(_m), "TypeDecl") == 0) {
     Value v_tname = ei_payload(_m, 0);
     Value v_vnames = ei_payload(_m, 1);
-    Value v_arities = ei_payload(_m, 2);
+    Value v_ptypes = ei_payload(_m, 2);
   return ei_str("");
   }
   else if (strcmp(ei_enum_tag(_m), "Match") == 0) {
@@ -1807,7 +1823,7 @@ Value f_render(const Value *argv) {
   else if (strcmp(ei_enum_tag(_m), "TypeDecl") == 0) {
     Value v_tname = ei_payload(_m, 0);
     Value v_vnames = ei_payload(_m, 1);
-    Value v_arities = ei_payload(_m, 2);
+    Value v_ptypes = ei_payload(_m, 2);
   return ei_add(ei_add(ei_add(ei_add(ei_str("Type("), v_tname), ei_str(",[")), f_join_strs((const Value[]){v_vnames, ei_int(0)})), ei_str("])"));
   }
   else if (strcmp(ei_enum_tag(_m), "Match") == 0) {
@@ -1969,13 +1985,13 @@ Value f_collect_sinks(const Value *argv) {
 }
 Value f_all_nullary(const Value *argv) {
   (void)argv;
-  Value v_arities = argv[0];
+  Value v_ptypess = argv[0];
   Value v_i = argv[1];
-  if (ei_truthy(ei_ge(v_i, ei_len(v_arities)))) {
+  if (ei_truthy(ei_ge(v_i, ei_len(v_ptypess)))) {
   return ei_bool(1);
   } else {
-  if (ei_truthy(ei_eq(ei_index(v_arities, v_i), ei_int(0)))) {
-  return f_all_nullary((const Value[]){v_arities, ei_add(v_i, ei_int(1))});
+  if (ei_truthy(ei_eq(ei_len(ei_index(v_ptypess, v_i)), ei_int(0)))) {
+  return f_all_nullary((const Value[]){v_ptypess, ei_add(v_i, ei_int(1))});
   } else {
   return ei_bool(0);
   }
@@ -2009,8 +2025,8 @@ Value f_emit_domains(const Value *argv) {
   if (strcmp(ei_enum_tag(_m), "TypeDecl") == 0) {
     Value v_tname = ei_payload(_m, 0);
     Value v_vnames = ei_payload(_m, 1);
-    Value v_arities = ei_payload(_m, 2);
-  if (ei_truthy(f_all_nullary((const Value[]){v_arities, ei_int(0)}))) {
+    Value v_ptypes = ei_payload(_m, 2);
+  if (ei_truthy(f_all_nullary((const Value[]){v_ptypes, ei_int(0)}))) {
   return f_emit_domains((const Value[]){v_ss, ei_add(v_i, ei_int(1)), ei_add(ei_add(ei_add(ei_add(ei_add(v_acc, ei_str("static const char *const ")), v_tname), ei_str("_domain[] = { ")), f_quoted_join((const Value[]){v_vnames, ei_int(0)})), ei_str(" };\n"))});
   } else {
   return f_emit_domains((const Value[]){v_ss, ei_add(v_i, ei_int(1)), v_acc});
@@ -2020,6 +2036,307 @@ Value f_emit_domains(const Value *argv) {
   return f_emit_domains((const Value[]){v_ss, ei_add(v_i, ei_int(1)), v_acc});
   }
   }
+  }
+  return ei_unit();
+}
+Value f_has_type(const Value *argv) {
+  (void)argv;
+  Value v_ss = argv[0];
+  Value v_tname = argv[1];
+  Value v_i = argv[2];
+  if (ei_truthy(ei_ge(v_i, ei_len(v_ss)))) {
+  return ei_bool(0);
+  } else {
+  { Value _m = ei_index(v_ss, v_i);
+  if (strcmp(ei_enum_tag(_m), "TypeDecl") == 0) {
+    Value v_t = ei_payload(_m, 0);
+    Value v_vn = ei_payload(_m, 1);
+    Value v_pt = ei_payload(_m, 2);
+  if (ei_truthy(ei_eq(v_t, v_tname))) {
+  return ei_bool(1);
+  } else {
+  return f_has_type((const Value[]){v_ss, v_tname, ei_add(v_i, ei_int(1))});
+  }
+  }
+  else {
+  return f_has_type((const Value[]){v_ss, v_tname, ei_add(v_i, ei_int(1))});
+  }
+  }
+  }
+  return ei_unit();
+}
+Value f_get_vnames(const Value *argv) {
+  (void)argv;
+  Value v_ss = argv[0];
+  Value v_tname = argv[1];
+  Value v_i = argv[2];
+  if (ei_truthy(ei_ge(v_i, ei_len(v_ss)))) {
+  return ei_list(0, 0);
+  } else {
+  { Value _m = ei_index(v_ss, v_i);
+  if (strcmp(ei_enum_tag(_m), "TypeDecl") == 0) {
+    Value v_t = ei_payload(_m, 0);
+    Value v_vn = ei_payload(_m, 1);
+    Value v_pt = ei_payload(_m, 2);
+  if (ei_truthy(ei_eq(v_t, v_tname))) {
+  return v_vn;
+  } else {
+  return f_get_vnames((const Value[]){v_ss, v_tname, ei_add(v_i, ei_int(1))});
+  }
+  }
+  else {
+  return f_get_vnames((const Value[]){v_ss, v_tname, ei_add(v_i, ei_int(1))});
+  }
+  }
+  }
+  return ei_unit();
+}
+Value f_get_ptypes(const Value *argv) {
+  (void)argv;
+  Value v_ss = argv[0];
+  Value v_tname = argv[1];
+  Value v_i = argv[2];
+  if (ei_truthy(ei_ge(v_i, ei_len(v_ss)))) {
+  return ei_list(0, 0);
+  } else {
+  { Value _m = ei_index(v_ss, v_i);
+  if (strcmp(ei_enum_tag(_m), "TypeDecl") == 0) {
+    Value v_t = ei_payload(_m, 0);
+    Value v_vn = ei_payload(_m, 1);
+    Value v_pt = ei_payload(_m, 2);
+  if (ei_truthy(ei_eq(v_t, v_tname))) {
+  return v_pt;
+  } else {
+  return f_get_ptypes((const Value[]){v_ss, v_tname, ei_add(v_i, ei_int(1))});
+  }
+  }
+  else {
+  return f_get_ptypes((const Value[]){v_ss, v_tname, ei_add(v_i, ei_int(1))});
+  }
+  }
+  }
+  return ei_unit();
+}
+Value f_is_closed(const Value *argv) {
+  (void)argv;
+  Value v_ss = argv[0];
+  Value v_tname = argv[1];
+  Value v_seen = argv[2];
+  if (ei_truthy(f_includes((const Value[]){v_seen, v_tname}))) {
+  return ei_bool(1);
+  } else {
+  if (ei_truthy(f_has_type((const Value[]){v_ss, v_tname, ei_int(0)}))) {
+  return f_variants_closed((const Value[]){v_ss, f_get_ptypes((const Value[]){v_ss, v_tname, ei_int(0)}), ei_int(0), ei_append(v_seen, v_tname)});
+  } else {
+  return ei_bool(0);
+  }
+  }
+  return ei_unit();
+}
+Value f_variants_closed(const Value *argv) {
+  (void)argv;
+  Value v_ss = argv[0];
+  Value v_ptypess = argv[1];
+  Value v_i = argv[2];
+  Value v_seen = argv[3];
+  if (ei_truthy(ei_ge(v_i, ei_len(v_ptypess)))) {
+  return ei_bool(1);
+  } else {
+  if (ei_truthy(f_payloads_closed((const Value[]){v_ss, ei_index(v_ptypess, v_i), ei_int(0), v_seen}))) {
+  return f_variants_closed((const Value[]){v_ss, v_ptypess, ei_add(v_i, ei_int(1)), v_seen});
+  } else {
+  return ei_bool(0);
+  }
+  }
+  return ei_unit();
+}
+Value f_payloads_closed(const Value *argv) {
+  (void)argv;
+  Value v_ss = argv[0];
+  Value v_pl = argv[1];
+  Value v_j = argv[2];
+  Value v_seen = argv[3];
+  if (ei_truthy(ei_ge(v_j, ei_len(v_pl)))) {
+  return ei_bool(1);
+  } else {
+  if (ei_truthy(f_is_closed((const Value[]){v_ss, ei_index(v_pl, v_j), v_seen}))) {
+  return f_payloads_closed((const Value[]){v_ss, v_pl, ei_add(v_j, ei_int(1)), v_seen});
+  } else {
+  return ei_bool(0);
+  }
+  }
+  return ei_unit();
+}
+Value f_payload_roots(const Value *argv) {
+  (void)argv;
+  Value v_ss = argv[0];
+  Value v_i = argv[1];
+  Value v_acc = argv[2];
+  if (ei_truthy(ei_ge(v_i, ei_len(v_ss)))) {
+  return v_acc;
+  } else {
+  { Value _m = ei_index(v_ss, v_i);
+  if (strcmp(ei_enum_tag(_m), "TypeDecl") == 0) {
+    Value v_tname = ei_payload(_m, 0);
+    Value v_vnames = ei_payload(_m, 1);
+    Value v_ptypes = ei_payload(_m, 2);
+  if (ei_truthy(f_all_nullary((const Value[]){v_ptypes, ei_int(0)}))) {
+  return f_payload_roots((const Value[]){v_ss, ei_add(v_i, ei_int(1)), v_acc});
+  } else {
+  if (ei_truthy(f_is_closed((const Value[]){v_ss, v_tname, ei_list(0, 0)}))) {
+  return f_payload_roots((const Value[]){v_ss, ei_add(v_i, ei_int(1)), ei_append(v_acc, v_tname)});
+  } else {
+  return f_payload_roots((const Value[]){v_ss, ei_add(v_i, ei_int(1)), v_acc});
+  }
+  }
+  }
+  else {
+  return f_payload_roots((const Value[]){v_ss, ei_add(v_i, ei_int(1)), v_acc});
+  }
+  }
+  }
+  return ei_unit();
+}
+Value f_desc_set(const Value *argv) {
+  (void)argv;
+  Value v_ss = argv[0];
+  Value v_i = argv[1];
+  Value v_acc = argv[2];
+  if (ei_truthy(ei_ge(v_i, ei_len(v_ss)))) {
+  return v_acc;
+  } else {
+  { Value _m = ei_index(v_ss, v_i);
+  if (strcmp(ei_enum_tag(_m), "TypeDecl") == 0) {
+    Value v_tname = ei_payload(_m, 0);
+    Value v_vnames = ei_payload(_m, 1);
+    Value v_ptypes = ei_payload(_m, 2);
+  if (ei_truthy(f_all_nullary((const Value[]){v_ptypes, ei_int(0)}))) {
+  return f_desc_set((const Value[]){v_ss, ei_add(v_i, ei_int(1)), v_acc});
+  } else {
+  if (ei_truthy(f_is_closed((const Value[]){v_ss, v_tname, ei_list(0, 0)}))) {
+  return f_desc_set((const Value[]){v_ss, ei_add(v_i, ei_int(1)), f_add_closure((const Value[]){v_ss, v_tname, v_acc})});
+  } else {
+  return f_desc_set((const Value[]){v_ss, ei_add(v_i, ei_int(1)), v_acc});
+  }
+  }
+  }
+  else {
+  return f_desc_set((const Value[]){v_ss, ei_add(v_i, ei_int(1)), v_acc});
+  }
+  }
+  }
+  return ei_unit();
+}
+Value f_add_closure(const Value *argv) {
+  (void)argv;
+  Value v_ss = argv[0];
+  Value v_tname = argv[1];
+  Value v_set = argv[2];
+  if (ei_truthy(f_includes((const Value[]){v_set, v_tname}))) {
+  return v_set;
+  } else {
+  return f_add_variants((const Value[]){v_ss, f_get_ptypes((const Value[]){v_ss, v_tname, ei_int(0)}), ei_int(0), ei_append(v_set, v_tname)});
+  }
+  return ei_unit();
+}
+Value f_add_variants(const Value *argv) {
+  (void)argv;
+  Value v_ss = argv[0];
+  Value v_ptypess = argv[1];
+  Value v_i = argv[2];
+  Value v_set = argv[3];
+  if (ei_truthy(ei_ge(v_i, ei_len(v_ptypess)))) {
+  return v_set;
+  } else {
+  return f_add_variants((const Value[]){v_ss, v_ptypess, ei_add(v_i, ei_int(1)), f_add_payloads((const Value[]){v_ss, ei_index(v_ptypess, v_i), ei_int(0), v_set})});
+  }
+  return ei_unit();
+}
+Value f_add_payloads(const Value *argv) {
+  (void)argv;
+  Value v_ss = argv[0];
+  Value v_pl = argv[1];
+  Value v_j = argv[2];
+  Value v_set = argv[3];
+  if (ei_truthy(ei_ge(v_j, ei_len(v_pl)))) {
+  return v_set;
+  } else {
+  return f_add_payloads((const Value[]){v_ss, v_pl, ei_add(v_j, ei_int(1)), f_add_closure((const Value[]){v_ss, ei_index(v_pl, v_j), v_set})});
+  }
+  return ei_unit();
+}
+Value f_emit_fwds(const Value *argv) {
+  (void)argv;
+  Value v_set = argv[0];
+  Value v_i = argv[1];
+  if (ei_truthy(ei_ge(v_i, ei_len(v_set)))) {
+  return ei_str("");
+  } else {
+  return ei_add(ei_add(ei_add(ei_str("static const EiType "), ei_index(v_set, v_i)), ei_str("_type;\n")), f_emit_fwds((const Value[]){v_set, ei_add(v_i, ei_int(1))}));
+  }
+  return ei_unit();
+}
+Value f_ptype_refs(const Value *argv) {
+  (void)argv;
+  Value v_pl = argv[0];
+  Value v_i = argv[1];
+  if (ei_truthy(ei_ge(v_i, ei_len(v_pl)))) {
+  return ei_str("");
+  } else {
+  if (ei_truthy(ei_eq(v_i, ei_int(0)))) {
+  return ei_add(ei_add(ei_add(ei_str("&"), ei_index(v_pl, v_i)), ei_str("_type")), f_ptype_refs((const Value[]){v_pl, ei_add(v_i, ei_int(1))}));
+  } else {
+  return ei_add(ei_add(ei_add(ei_str(", &"), ei_index(v_pl, v_i)), ei_str("_type")), f_ptype_refs((const Value[]){v_pl, ei_add(v_i, ei_int(1))}));
+  }
+  }
+  return ei_unit();
+}
+Value f_arg_arrays(const Value *argv) {
+  (void)argv;
+  Value v_tname = argv[0];
+  Value v_vnames = argv[1];
+  Value v_ptypess = argv[2];
+  Value v_i = argv[3];
+  if (ei_truthy(ei_ge(v_i, ei_len(v_vnames)))) {
+  return ei_str("");
+  } else {
+  if (ei_truthy(ei_eq(ei_len(ei_index(v_ptypess, v_i)), ei_int(0)))) {
+  return f_arg_arrays((const Value[]){v_tname, v_vnames, v_ptypess, ei_add(v_i, ei_int(1))});
+  } else {
+  return ei_add(ei_add(ei_add(ei_add(ei_add(ei_add(ei_add(ei_str("static const EiType *const "), v_tname), ei_str("_")), ei_index(v_vnames, v_i)), ei_str("_args[] = { ")), f_ptype_refs((const Value[]){ei_index(v_ptypess, v_i), ei_int(0)})), ei_str(" };\n")), f_arg_arrays((const Value[]){v_tname, v_vnames, v_ptypess, ei_add(v_i, ei_int(1))}));
+  }
+  }
+  return ei_unit();
+}
+Value f_variant_rows(const Value *argv) {
+  (void)argv;
+  Value v_tname = argv[0];
+  Value v_vnames = argv[1];
+  Value v_ptypess = argv[2];
+  Value v_i = argv[3];
+  if (ei_truthy(ei_ge(v_i, ei_len(v_vnames)))) {
+  return ei_str("");
+  } else {
+  if (ei_truthy(ei_eq(ei_len(ei_index(v_ptypess, v_i)), ei_int(0)))) {
+  return ei_add(ei_add(ei_add(ei_str("{ "), f_cstr((const Value[]){ei_index(v_vnames, v_i)})), ei_str(", 0, 0 }, ")), f_variant_rows((const Value[]){v_tname, v_vnames, v_ptypess, ei_add(v_i, ei_int(1))}));
+  } else {
+  return ei_add(ei_add(ei_add(ei_add(ei_add(ei_add(ei_add(ei_add(ei_add(ei_str("{ "), f_cstr((const Value[]){ei_index(v_vnames, v_i)})), ei_str(", ")), f_int_str((const Value[]){ei_len(ei_index(v_ptypess, v_i))})), ei_str(", ")), v_tname), ei_str("_")), ei_index(v_vnames, v_i)), ei_str("_args }, ")), f_variant_rows((const Value[]){v_tname, v_vnames, v_ptypess, ei_add(v_i, ei_int(1))}));
+  }
+  }
+  return ei_unit();
+}
+Value f_emit_descs(const Value *argv) {
+  (void)argv;
+  Value v_ss = argv[0];
+  Value v_set = argv[1];
+  Value v_i = argv[2];
+  if (ei_truthy(ei_ge(v_i, ei_len(v_set)))) {
+  return ei_str("");
+  } else {
+  Value v_tname = ei_index(v_set, v_i);
+  Value v_vnames = f_get_vnames((const Value[]){v_ss, v_tname, ei_int(0)});
+  Value v_ptypess = f_get_ptypes((const Value[]){v_ss, v_tname, ei_int(0)});
+  return ei_add(ei_add(ei_add(ei_add(ei_add(ei_add(ei_add(ei_add(ei_add(ei_add(ei_add(ei_add(ei_add(f_arg_arrays((const Value[]){v_tname, v_vnames, v_ptypess, ei_int(0)}), ei_str("static const EiVariant ")), v_tname), ei_str("_vs[] = { ")), f_variant_rows((const Value[]){v_tname, v_vnames, v_ptypess, ei_int(0)})), ei_str("};\n")), ei_str("static const EiType ")), v_tname), ei_str("_type = { ")), f_int_str((const Value[]){ei_len(v_vnames)})), ei_str(", ")), v_tname), ei_str("_vs };\n")), f_emit_descs((const Value[]){v_ss, v_set, ei_add(v_i, ei_int(1))}));
   }
   return ei_unit();
 }
@@ -2169,7 +2486,11 @@ Value f_gen_expr(const Value *argv) {
     Value v_ty = ei_payload(_m, 0);
     Value v_e = ei_payload(_m, 1);
     Value v_conf = ei_payload(_m, 2);
+  if (ei_truthy(f_includes((const Value[]){ei_field(v_cx, "payload_types"), v_ty}))) {
+  return ei_add(ei_add(ei_add(ei_add(ei_str("ei_extract_typed("), f_gen_expr((const Value[]){v_e, v_cx})), ei_str(", &")), v_ty), ei_str("_type)"));
+  } else {
   return ei_add(ei_add(ei_add(ei_add(ei_add(ei_add(ei_add(ei_add(ei_str("ei_extract("), f_gen_expr((const Value[]){v_e, v_cx})), ei_str(", ")), v_ty), ei_str("_domain, (int)(sizeof(")), v_ty), ei_str("_domain)/sizeof(*")), v_ty), ei_str("_domain)))"));
+  }
   }
   else {
   return ei_str("ei_unit() /* expr Phase 2 */");
@@ -2458,12 +2779,15 @@ Value f_gen_fndefs(const Value *argv) {
 Value f_emit_program(const Value *argv) {
   (void)argv;
   Value v_ss = argv[0];
-  Value v_cx = ei_rec((const char*[]){"sinks", "fns"}, (Value[]){f_collect_sinks((const Value[]){v_ss, ei_int(0), ei_list(0, 0)}), f_collect_fns((const Value[]){v_ss, ei_int(0), ei_list(0, 0)})}, 2);
+  Value v_cx = ei_rec((const char*[]){"sinks", "fns", "payload_types"}, (Value[]){f_collect_sinks((const Value[]){v_ss, ei_int(0), ei_list(0, 0)}), f_collect_fns((const Value[]){v_ss, ei_int(0), ei_list(0, 0)}), f_payload_roots((const Value[]){v_ss, ei_int(0), ei_list(0, 0)})}, 3);
+  Value v_dset = f_desc_set((const Value[]){v_ss, ei_int(0), ei_list(0, 0)});
+  Value v_fwds = f_emit_fwds((const Value[]){v_dset, ei_int(0)});
   Value v_doms = f_emit_domains((const Value[]){v_ss, ei_int(0), ei_str("")});
+  Value v_descs = f_emit_descs((const Value[]){v_ss, v_dset, ei_int(0)});
   Value v_protos = f_gen_protos((const Value[]){v_ss, ei_int(0), ei_str("")});
   Value v_fns = f_gen_fndefs((const Value[]){v_ss, ei_int(0), ei_str(""), v_cx});
   Value v_body = f_gen_stmts((const Value[]){v_ss, ei_int(0), ei_str(""), v_cx});
-  return ei_add(ei_add(ei_add(ei_add(ei_add(ei_add(ei_add(ei_str("#include \"eidos_rt.h\"\n"), v_doms), v_protos), v_fns), ei_str("static void _ei_top(void) {\n")), v_body), ei_str("}\n")), ei_str("int main(void) {\n  ei_trace_start();\n  ei_run_big_stack(_ei_top);\n  ei_trace_end();\n  return 0;\n}\n"));
+  return ei_add(ei_add(ei_add(ei_add(ei_add(ei_add(ei_add(ei_add(ei_add(ei_str("#include \"eidos_rt.h\"\n"), v_fwds), v_doms), v_descs), v_protos), v_fns), ei_str("static void _ei_top(void) {\n")), v_body), ei_str("}\n")), ei_str("int main(void) {\n  ei_trace_start();\n  ei_run_big_stack(_ei_top);\n  ei_trace_end();\n  return 0;\n}\n"));
   return ei_unit();
 }
 Value f_prog_stmts_c(const Value *argv) {

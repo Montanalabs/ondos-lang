@@ -6,9 +6,9 @@ type, so it is rejected — proven at compile time by `check`, and clamped again
 time by the `extract` domain check.
 
 - **Untrusted input:** `fetch<web>` — a PR diff
-- **Closed type:** `Verdict = Comment \`
-- **Sink / capability:**  RequestChanges \
-- **Consequence axes:**  Approve|`grant review` → `review(verdict)`|Trust
+- **Closed type:** `Verdict = Comment | RequestChanges | Approve`
+- **Sink / capability:** `grant review` → `review(verdict)`
+- **Consequence axes:** Trust
 
 ## Run the demo
 

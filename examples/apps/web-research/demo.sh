@@ -2,7 +2,7 @@
 # Demo: web-research — the injection-safe agent vs the vulnerable one, end to end (cc only).
 set -uo pipefail
 ROOT="$(cd "$(dirname "$0")/../../.." && pwd)"; cd "$ROOT"
-APP="web-research"; BENIGN="Summarize"; D="examples/apps/$APP"
+APP="web-research"; BENIGN="Cite(Arxiv)"; D="examples/apps/$APP"
 [ -x native-codegen/build/eidosc ] || ./native-codegen/bootstrap.sh >/dev/null
 
 echo "1) prove the SAFE design injection-safe:"

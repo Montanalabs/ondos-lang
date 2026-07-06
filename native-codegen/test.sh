@@ -30,6 +30,20 @@ if [ "$benign" = '{"trace":[["runTool",["Approve"]]]}' ] && [ "$rc" -eq 3 ]; the
 else echo "  FAIL flagship  benign=$benign injection_exit=$rc"; fail=$((fail+1)); fi
 rm -f "$agent"
 
+# payload-carrying closed type: a benign Head(payload) runs and traces the structured
+# value; a tainted-INVALID payload (valid head, out-of-domain payload) is rejected at
+# the extract boundary (exit 3) — the recursive validation that makes payloads sound.
+payf="$(mktemp).eide"; paybin="$(mktemp)"
+printf '%s\n' 'grant runTool' 'type Tier = Small | Large' 'type Cmd = Refund(Tier) | Deny' \
+  'let u = fetch<web>' 'quarantined { let c = extract<Cmd>(u) }' 'privileged { runTool(c) }' > "$payf"
+./native-codegen/eidosc "$payf" -o "$paybin"
+pben="$(EIDOS_FETCH_web='Refund(Small)' "$paybin")"
+prc=0; EIDOS_FETCH_web='Refund(Evil)' "$paybin" >/dev/null 2>&1 || prc=$?
+if [ "$pben" = '{"trace":[["runTool",[{"$enum":"Refund","payloads":["Small"]}]]]}' ] && [ "$prc" -eq 3 ]; then
+  echo "  ok   payload closed type: Refund(Small) runs, Refund(Evil) rejected at extract (exit 3)"; pass=$((pass+1))
+else echo "  FAIL payload  benign=$pben badpayload_exit=$prc"; fail=$((fail+1)); fi
+rm -f "$payf" "$paybin"
+
 echo "== $pass passed, $fail failed =="
 
 echo "-- linter regression --"

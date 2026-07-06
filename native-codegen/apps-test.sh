@@ -5,7 +5,7 @@
 set -uo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"; cd "$ROOT"
 [ -x native-codegen/build/eidosc ] || { echo "run native-codegen/bootstrap.sh first" >&2; exit 1; }
-apps=("email-triage:Approve" "web-research:Summarize" "calendar-assistant:Accept" "support-agent:RefundSmall" "code-review:Comment")
+apps=("email-triage:Approve" "web-research:Cite(Arxiv)" "calendar-assistant:Accept" "support-agent:Refund(Small)" "code-review:Comment")
 pass=0; fail=0
 for e in "${apps[@]}"; do
   app="${e%%:*}"; benign="${e##*:}"; d="examples/apps/$app"

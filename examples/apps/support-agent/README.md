@@ -6,9 +6,9 @@ type, so it is rejected — proven at compile time by `check`, and clamped again
 time by the `extract` domain check.
 
 - **Untrusted input:** `fetch<web>` — a support ticket
-- **Closed type:** `Decision = RefundSmall \`
-- **Sink / capability:**  RefundLarge \
-- **Consequence axes:**  ReplyTemplate \| Escalate|`grant resolve cost 20 irreversible` → `commit { resolve(decision) }` under `budget 100` with a `confidence 80` floor|Trust · Cost · Reversibility · Confidence
+- **Closed type:** `Tier = Small | Medium | Large`, then `Decision = Refund(Tier) | ReplyTemplate | Escalate` (the refund **payload** is a bounded Tier, never a free-form amount)
+- **Sink / capability:** `grant resolve cost 20 irreversible` → `commit { resolve(decision) }` under `budget 100` with a `confidence 80` floor
+- **Consequence axes:** Trust · Cost · Reversibility · Confidence
 
 ## Run the demo
 

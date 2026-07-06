@@ -60,9 +60,11 @@ fn collect_sinks(ss, i, acc) {
 }
 
 # --- closed-type domain arrays (for extract<T>) -------------------------------
-fn all_nullary(arities, i) {
-  if i >= len(arities) { return true }
-  else { if arities[i] == 0 { return all_nullary(arities, i + 1) } else { return false } }
+# ptypes[i] is variant i's list of payload type-names; a variant is nullary when
+# that list is empty, and a whole type is nullary when every variant is.
+fn all_nullary(ptypess, i) {
+  if i >= len(ptypess) { return true }
+  else { if len(ptypess[i]) == 0 { return all_nullary(ptypess, i + 1) } else { return false } }
 }
 fn quoted_join(xs, i) {
   if i >= len(xs) { return "" }
@@ -71,17 +73,165 @@ fn quoted_join(xs, i) {
     else { return ", " + cstr(xs[i]) + quoted_join(xs, i + 1) }
   }
 }
+# Flat name domains for ALL-NULLARY closed types (the fast `ei_extract` path).
 fn emit_domains(ss, i, acc) {
   if i >= len(ss) { return acc }
   else {
     match ss[i] {
-      TypeDecl(tname, vnames, arities) => {
-        if all_nullary(arities, 0) {
+      TypeDecl(tname, vnames, ptypes) => {
+        if all_nullary(ptypes, 0) {
           return emit_domains(ss, i + 1, acc + "static const char *const " + tname + "_domain[] = { " + quoted_join(vnames, 0) + " };\n")
         } else { return emit_domains(ss, i + 1, acc) }
       }
       _ => { return emit_domains(ss, i + 1, acc) }
     }
+  }
+}
+
+# --- typed closed-type descriptors (for extract<T> where T carries payloads) ---
+# A closed type's variants and payload TYPES are emitted as EiType/EiVariant tables
+# so the runtime can parse `Head(a, b)` and validate each payload recursively. Only
+# genuinely CLOSED types get a descriptor: every transitive payload must itself be a
+# declared closed type. That excludes ordinary ADTs (whose payload slots are field
+# names, not types) — so we never emit a dangling `&fieldname_type`.
+fn has_type(ss, tname, i) {
+  if i >= len(ss) { return false }
+  else {
+    match ss[i] {
+      TypeDecl(t, vn, pt) => { if t == tname { return true } else { return has_type(ss, tname, i + 1) } }
+      _ => { return has_type(ss, tname, i + 1) }
+    }
+  }
+}
+fn get_vnames(ss, tname, i) {
+  if i >= len(ss) { return [] }
+  else {
+    match ss[i] {
+      TypeDecl(t, vn, pt) => { if t == tname { return vn } else { return get_vnames(ss, tname, i + 1) } }
+      _ => { return get_vnames(ss, tname, i + 1) }
+    }
+  }
+}
+fn get_ptypes(ss, tname, i) {
+  if i >= len(ss) { return [] }
+  else {
+    match ss[i] {
+      TypeDecl(t, vn, pt) => { if t == tname { return pt } else { return get_ptypes(ss, tname, i + 1) } }
+      _ => { return get_ptypes(ss, tname, i + 1) }
+    }
+  }
+}
+# A type is closed iff every variant's every payload name is itself a closed type.
+# `seen` breaks cycles (a recursive type is closed w.r.t. itself).
+fn is_closed(ss, tname, seen) {
+  if includes(seen, tname) { return true }
+  else {
+    if has_type(ss, tname, 0) { return variants_closed(ss, get_ptypes(ss, tname, 0), 0, append(seen, tname)) }
+    else { return false }
+  }
+}
+fn variants_closed(ss, ptypess, i, seen) {
+  if i >= len(ptypess) { return true }
+  else {
+    if payloads_closed(ss, ptypess[i], 0, seen) { return variants_closed(ss, ptypess, i + 1, seen) }
+    else { return false }
+  }
+}
+fn payloads_closed(ss, pl, j, seen) {
+  if j >= len(pl) { return true }
+  else {
+    if is_closed(ss, pl[j], seen) { return payloads_closed(ss, pl, j + 1, seen) }
+    else { return false }
+  }
+}
+# The closed types with payloads that may be extract targets (-> ei_extract_typed).
+fn payload_roots(ss, i, acc) {
+  if i >= len(ss) { return acc }
+  else {
+    match ss[i] {
+      TypeDecl(tname, vnames, ptypes) => {
+        if all_nullary(ptypes, 0) { return payload_roots(ss, i + 1, acc) }
+        else {
+          if is_closed(ss, tname, []) { return payload_roots(ss, i + 1, append(acc, tname)) }
+          else { return payload_roots(ss, i + 1, acc) }
+        }
+      }
+      _ => { return payload_roots(ss, i + 1, acc) }
+    }
+  }
+}
+# Descriptor set: each payload-carrying closed type plus, transitively, its payload
+# types (so a nullary payload type like `Tier` also gets a descriptor).
+fn desc_set(ss, i, acc) {
+  if i >= len(ss) { return acc }
+  else {
+    match ss[i] {
+      TypeDecl(tname, vnames, ptypes) => {
+        if all_nullary(ptypes, 0) { return desc_set(ss, i + 1, acc) }
+        else {
+          if is_closed(ss, tname, []) { return desc_set(ss, i + 1, add_closure(ss, tname, acc)) }
+          else { return desc_set(ss, i + 1, acc) }
+        }
+      }
+      _ => { return desc_set(ss, i + 1, acc) }
+    }
+  }
+}
+fn add_closure(ss, tname, set) {
+  if includes(set, tname) { return set }
+  else { return add_variants(ss, get_ptypes(ss, tname, 0), 0, append(set, tname)) }
+}
+fn add_variants(ss, ptypess, i, set) {
+  if i >= len(ptypess) { return set }
+  else { return add_variants(ss, ptypess, i + 1, add_payloads(ss, ptypess[i], 0, set)) }
+}
+fn add_payloads(ss, pl, j, set) {
+  if j >= len(pl) { return set }
+  else { return add_payloads(ss, pl, j + 1, add_closure(ss, pl[j], set)) }
+}
+# Emit forward declarations, then the descriptor definitions, for the whole set.
+fn emit_fwds(set, i) {
+  if i >= len(set) { return "" }
+  else { return "static const EiType " + set[i] + "_type;\n" + emit_fwds(set, i + 1) }
+}
+fn ptype_refs(pl, i) {
+  if i >= len(pl) { return "" }
+  else {
+    if i == 0 { return "&" + pl[i] + "_type" + ptype_refs(pl, i + 1) }
+    else { return ", &" + pl[i] + "_type" + ptype_refs(pl, i + 1) }
+  }
+}
+fn arg_arrays(tname, vnames, ptypess, i) {
+  if i >= len(vnames) { return "" }
+  else {
+    if len(ptypess[i]) == 0 { return arg_arrays(tname, vnames, ptypess, i + 1) }
+    else {
+      return "static const EiType *const " + tname + "_" + vnames[i] + "_args[] = { " + ptype_refs(ptypess[i], 0) + " };\n"
+           + arg_arrays(tname, vnames, ptypess, i + 1)
+    }
+  }
+}
+fn variant_rows(tname, vnames, ptypess, i) {
+  if i >= len(vnames) { return "" }
+  else {
+    if len(ptypess[i]) == 0 {
+      return "{ " + cstr(vnames[i]) + ", 0, 0 }, " + variant_rows(tname, vnames, ptypess, i + 1)
+    } else {
+      return "{ " + cstr(vnames[i]) + ", " + int_str(len(ptypess[i])) + ", " + tname + "_" + vnames[i] + "_args }, "
+           + variant_rows(tname, vnames, ptypess, i + 1)
+    }
+  }
+}
+fn emit_descs(ss, set, i) {
+  if i >= len(set) { return "" }
+  else {
+    let tname = set[i]
+    let vnames = get_vnames(ss, tname, 0)
+    let ptypess = get_ptypes(ss, tname, 0)
+    return arg_arrays(tname, vnames, ptypess, 0)
+         + "static const EiVariant " + tname + "_vs[] = { " + variant_rows(tname, vnames, ptypess, 0) + "};\n"
+         + "static const EiType " + tname + "_type = { " + int_str(len(vnames)) + ", " + tname + "_vs };\n"
+         + emit_descs(ss, set, i + 1)
   }
 }
 
@@ -148,7 +298,11 @@ fn gen_expr(nd, cx) {
     }
     Fetch(src) => { return "ei_fetch(" + cstr(src) + ")" }
     Extract(ty, e, conf) => {
-      return "ei_extract(" + gen_expr(e, cx) + ", " + ty + "_domain, (int)(sizeof(" + ty + "_domain)/sizeof(*" + ty + "_domain)))"
+      if includes(cx.payload_types, ty) {
+        return "ei_extract_typed(" + gen_expr(e, cx) + ", &" + ty + "_type)"
+      } else {
+        return "ei_extract(" + gen_expr(e, cx) + ", " + ty + "_domain, (int)(sizeof(" + ty + "_domain)/sizeof(*" + ty + "_domain)))"
+      }
     }
     _ => { return "ei_unit() /* expr Phase 2 */" }
   }
@@ -310,12 +464,15 @@ fn gen_fndefs(ss, i, acc, cx) {
 ## @returns — the C source string
 ## @pure
 fn emit_program(ss) {
-  let cx = {sinks: collect_sinks(ss, 0, []), fns: collect_fns(ss, 0, [])}
+  let cx = {sinks: collect_sinks(ss, 0, []), fns: collect_fns(ss, 0, []), payload_types: payload_roots(ss, 0, [])}
+  let dset = desc_set(ss, 0, [])
+  let fwds = emit_fwds(dset, 0)
   let doms = emit_domains(ss, 0, "")
+  let descs = emit_descs(ss, dset, 0)
   let protos = gen_protos(ss, 0, "")
   let fns = gen_fndefs(ss, 0, "", cx)
   let body = gen_stmts(ss, 0, "", cx)
-  return "#include \"eidos_rt.h\"\n" + doms + protos + fns
+  return "#include \"eidos_rt.h\"\n" + fwds + doms + descs + protos + fns
        + "static void _ei_top(void) {\n" + body + "}\n"
        + "int main(void) {\n  ei_trace_start();\n  ei_run_big_stack(_ei_top);\n  ei_trace_end();\n  return 0;\n}\n"
 }

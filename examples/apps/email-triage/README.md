@@ -6,9 +6,9 @@ type, so it is rejected — proven at compile time by `check`, and clamped again
 time by the `extract` domain check.
 
 - **Untrusted input:** `fetch<web>` — an email body
-- **Closed type:** `Action = Approve \`
-- **Sink / capability:**  Archive \
-- **Consequence axes:**  Flag \| Escalate|`grant act` → `act(action)`|Trust
+- **Closed type:** `Action = Approve | Archive | Flag | Escalate`
+- **Sink / capability:** `grant act` → `act(action)`
+- **Consequence axes:** Trust
 
 ## Run the demo
 

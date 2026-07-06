@@ -129,7 +129,7 @@ type Node =
   | MapLit(kexprs, vexprs)  # map{ k: v, ... }: parallel key / value expr lists
   | IndexAcc(cont, idx)     # c[i]  (list or map)
   | ListLit(elems)          # [ e1, e2, ... ]
-  | TypeDecl(tname, vnames, arities)  # type T = V1(a,b) | V2 | ...
+  | TypeDecl(tname, vnames, ptypes)  # type T = V1(a,b) | V2 | ...; ptypes[i] = payload type names of variant i
   | Match(scrut, arms)      # match scrut { Pat(b) => {..} ... }; arm = {pname,binds,body}
   | Import(mname)           # import module
   | Grant(names, mods)      # grant N1 mods1, N2 mods2, ... — parallel lists:
@@ -264,31 +264,33 @@ fn parse_while(toks, i) {
 fn parse_type(toks, i) {
   return parse_variants(toks, tok_val(toks, i + 1), i + 3, [], [])
 }
-fn parse_variants(toks, tname, i, vnames, arities) {
+fn parse_variants(toks, tname, i, vnames, ptypess) {
   let vname = tok_val(toks, i)
   if tok_val(toks, i + 1) == "(" {
-    match count_arity(toks, i + 2, 0) {
-      PR(ar, p) => {
+    match count_ptypes(toks, i + 2, []) {
+      PR(pl, p) => {
         if tok_val(toks, p) == "|" {
-          return parse_variants(toks, tname, p + 1, append(vnames, vname), append(arities, ar))
+          return parse_variants(toks, tname, p + 1, append(vnames, vname), append(ptypess, pl))
         } else {
-          return PR(TypeDecl(tname, append(vnames, vname), append(arities, ar)), p)
+          return PR(TypeDecl(tname, append(vnames, vname), append(ptypess, pl)), p)
         }
       }
     }
   } else {
     if tok_val(toks, i + 1) == "|" {
-      return parse_variants(toks, tname, i + 2, append(vnames, vname), append(arities, 0))
+      return parse_variants(toks, tname, i + 2, append(vnames, vname), append(ptypess, []))
     } else {
-      return PR(TypeDecl(tname, append(vnames, vname), append(arities, 0)), i + 1)
+      return PR(TypeDecl(tname, append(vnames, vname), append(ptypess, [])), i + 1)
     }
   }
 }
-fn count_arity(toks, i, n) {
-  if tok_val(toks, i) == ")" { return PR(n, i + 1) }
+# Collect a variant's payload TYPE NAMES (not just a count), so extract can validate
+# each payload against its own closed-type domain recursively.
+fn count_ptypes(toks, i, acc) {
+  if tok_val(toks, i) == ")" { return PR(acc, i + 1) }
   else {
-    if tok_val(toks, i) == "," { return count_arity(toks, i + 1, n) }
-    else { return count_arity(toks, i + 1, n + 1) }
+    if tok_val(toks, i) == "," { return count_ptypes(toks, i + 1, acc) }
+    else { return count_ptypes(toks, i + 1, append(acc, tok_val(toks, i))) }
   }
 }
 
@@ -419,7 +421,7 @@ fn var_name(e) {
     MapLit(kexprs, vexprs) => { return "" }
     IndexAcc(cont, idx) => { return "" }
     ListLit(elems) => { return "" }
-    TypeDecl(tname, vnames, arities) => { return "" }
+    TypeDecl(tname, vnames, ptypes) => { return "" }
     Match(scrut, arms) => { return "" }
     Import(mname) => { return "" }
     Grant(names, mods) => { return "" }
@@ -679,7 +681,7 @@ fn render(nd) {
     MapLit(kexprs, vexprs) => { return "Map[" + render_list(vexprs, 0) + "]" }
     IndexAcc(cont, idx) => { return "Index(" + render(cont) + "," + render(idx) + ")" }
     ListLit(elems) => { return "List[" + render_list(elems, 0) + "]" }
-    TypeDecl(tname, vnames, arities) => { return "Type(" + tname + ",[" + join_strs(vnames, 0) + "])" }
+    TypeDecl(tname, vnames, ptypes) => { return "Type(" + tname + ",[" + join_strs(vnames, 0) + "])" }
     Match(scrut, arms) => { return "Match(" + render(scrut) + "," + int_to_str(len(arms)) + ")" }
     Import(mname) => { return "Import(" + mname + ")" }
     Grant(names, mods) => { return "Grant[" + join_strs(names, 0) + "]" }

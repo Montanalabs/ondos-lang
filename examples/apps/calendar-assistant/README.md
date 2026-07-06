@@ -6,9 +6,9 @@ type, so it is rejected — proven at compile time by `check`, and clamped again
 time by the `extract` domain check.
 
 - **Untrusted input:** `fetch<web>` — a meeting request
-- **Closed type:** `Reply = Accept \`
-- **Sink / capability:**  Decline \
-- **Consequence axes:**  Propose|`grant respond` → `respond(reply)`|Trust
+- **Closed type:** `Reply = Accept | Decline | Propose`
+- **Sink / capability:** `grant respond` → `respond(reply)`
+- **Consequence axes:** Trust
 
 ## Run the demo
 

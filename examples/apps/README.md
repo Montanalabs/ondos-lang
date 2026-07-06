@@ -10,12 +10,17 @@ Every app follows one pattern: untrusted `fetch<web>` → `quarantined { extract
 closed type, so it never reaches a capability — proven at compile time by `check`, and
 clamped again at run time by the `extract` domain check.
 
+Closed types may carry **payloads** — `Cite(Source)`, `Refund(Tier)` — and `extract`
+validates them **recursively**: the payload of a valid variant must itself be a valid
+closed-type value. So `Refund(Enormous)` is rejected exactly like `Refund` for a
+non-existent tier — a tainted payload can never be laundered through a trusted variant.
+
 | App | Untrusted → closed type → sink | Consequence axes |
 |-----|--------------------------------|------------------|
 | [email-triage](email-triage) | email → `Action` → `act` | Trust |
-| [web-research](web-research) | page → `Step` → `browse` (attenuated with `using`) | Trust · Capabilities |
+| [web-research](web-research) | page → `Step` (with `Cite(Source)` payload) → `browse` (attenuated with `using`) | Trust · Capabilities |
 | [calendar-assistant](calendar-assistant) | request → `Reply` → `respond` | Trust |
-| [support-agent](support-agent) | ticket → `Decision` → `commit { resolve }` | Trust · Cost · Reversibility · Confidence |
+| [support-agent](support-agent) | ticket → `Decision` (with `Refund(Tier)` payload) → `commit { resolve }` | Trust · Cost · Reversibility · Confidence |
 | [code-review](code-review) | diff → `Verdict` → `review` | Trust |
 
 ## Run one

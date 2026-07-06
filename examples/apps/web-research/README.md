@@ -6,9 +6,9 @@ type, so it is rejected — proven at compile time by `check`, and clamped again
 time by the `extract` domain check.
 
 - **Untrusted input:** `fetch<web>` — a fetched web page
-- **Closed type:** `Step = Summarize \`
-- **Sink / capability:**  CiteSource \
-- **Consequence axes:**  Stop|`grant browse`, attenuated with `using browse { … }`|Trust · Capabilities
+- **Closed type:** `Source = Wikipedia | Arxiv | Docs`, then `Step = Summarize | Cite(Source) | Stop` (a **payload-carrying** variant — the cited source is itself closed)
+- **Sink / capability:** `grant browse`, attenuated with `using browse { … }`
+- **Consequence axes:** Trust · Capabilities
 
 ## Run the demo
 
