@@ -158,6 +158,8 @@ Value f_check_arms(const Value *argv);
 Value f_find_fn_params(const Value *argv);
 Value f_find_fn_body(const Value *argv);
 Value f_bind_params(const Value *argv);
+Value f_tainted_globals(const Value *argv);
+Value f_set_minus(const Value *argv);
 Value f_fnbody_bad(const Value *argv);
 Value f_check_stmt(const Value *argv);
 Value f_check_program(const Value *argv);
@@ -3780,6 +3782,49 @@ Value f_bind_params(const Value *argv) {
   }
   return ei_unit();
 }
+Value f_tainted_globals(const Value *argv) {
+  (void)argv;
+  Value v_ss = argv[0];
+  Value v_i = argv[1];
+  Value v_tg = argv[2];
+  Value v_smap = argv[3];
+  if (ei_truthy(ei_ge(v_i, ei_len(v_ss)))) {
+  return v_tg;
+  } else {
+  { Value _m = ei_index(v_ss, v_i);
+  if (strcmp(ei_enum_tag(_m), "Let") == 0) {
+    Value v_nm = ei_payload(_m, 0);
+    Value v_e = ei_payload(_m, 1);
+  if (ei_truthy(f_taint_of((const Value[]){v_e, v_tg, ei_list(0, 0), ei_list(0, 0), v_smap}))) {
+  return f_tainted_globals((const Value[]){v_ss, ei_add(v_i, ei_int(1)), ei_append(v_tg, v_nm), v_smap});
+  } else {
+  return f_tainted_globals((const Value[]){v_ss, ei_add(v_i, ei_int(1)), v_tg, v_smap});
+  }
+  }
+  else {
+  return f_tainted_globals((const Value[]){v_ss, ei_add(v_i, ei_int(1)), v_tg, v_smap});
+  }
+  }
+  }
+  return ei_unit();
+}
+Value f_set_minus(const Value *argv) {
+  (void)argv;
+  Value v_xs = argv[0];
+  Value v_ys = argv[1];
+  Value v_i = argv[2];
+  Value v_acc = argv[3];
+  if (ei_truthy(ei_ge(v_i, ei_len(v_xs)))) {
+  return v_acc;
+  } else {
+  if (ei_truthy(f_includes((const Value[]){v_ys, ei_index(v_xs, v_i)}))) {
+  return f_set_minus((const Value[]){v_xs, v_ys, ei_add(v_i, ei_int(1)), v_acc});
+  } else {
+  return f_set_minus((const Value[]){v_xs, v_ys, ei_add(v_i, ei_int(1)), ei_append(v_acc, ei_index(v_xs, v_i))});
+  }
+  }
+  return ei_unit();
+}
 Value f_fnbody_bad(const Value *argv) {
   (void)argv;
   Value v_nm = argv[0];
@@ -3796,7 +3841,8 @@ Value f_fnbody_bad(const Value *argv) {
   return ei_int(0);
   } else {
   Value v_bd = f_find_fn_body((const Value[]){ei_field(v_env, "ss"), v_nm, ei_int(0)});
-  Value v_btnt = f_bind_params((const Value[]){f_find_fn_params((const Value[]){ei_field(v_env, "ss"), v_nm, ei_int(0)}), v_ar, ei_int(0), ei_list(0, 0), v_tnt, v_ft, v_rt, ei_field(v_env, "smap")});
+  Value v_params = f_find_fn_params((const Value[]){ei_field(v_env, "ss"), v_nm, ei_int(0)});
+  Value v_btnt = ei_concat(f_bind_params((const Value[]){v_params, v_ar, ei_int(0), ei_list(0, 0), v_tnt, v_ft, v_rt, ei_field(v_env, "smap")}), f_set_minus((const Value[]){ei_field(v_env, "tglobals"), v_params, ei_int(0), ei_list(0, 0)}));
   { Value _m = f_check_stmts((const Value[]){v_bd, ei_int(0), ei_enumv("St", (Value[]){v_btnt, ei_list(0, 0), ei_list(0, 0), ei_list(0, 0), ei_int(0)}, 5), v_ctx, v_env, v_att, v_avail, ei_append(v_seen, v_nm)});
   if (strcmp(ei_enum_tag(_m), "St") == 0) {
     Value v_t = ei_payload(_m, 0);
@@ -4037,7 +4083,8 @@ Value f_check_program(const Value *argv) {
   { Value _m = v_tree;
   if (strcmp(ei_enum_tag(_m), "Prog") == 0) {
     Value v_ss = ei_payload(_m, 0);
-  Value v_env = ei_rec((const char*[]){"sinks", "irrev", "kinds", "allowed", "haspolicy", "smap", "ss"}, (Value[]){f_collect_sinks((const Value[]){v_ss, ei_int(0), ei_list(0, 0)}), f_collect_irrev((const Value[]){v_ss, ei_int(0), ei_list(0, 0)}), f_collect_kinds((const Value[]){v_ss, ei_int(0), ei_list(0, 0)}), f_find_allow((const Value[]){v_ss, ei_int(0)}), f_has_allow((const Value[]){v_ss, ei_int(0)}), f_build_smap((const Value[]){v_ss}), v_ss}, 7);
+  Value v_sm = f_build_smap((const Value[]){v_ss});
+  Value v_env = ei_rec((const char*[]){"sinks", "irrev", "kinds", "allowed", "haspolicy", "smap", "ss", "tglobals"}, (Value[]){f_collect_sinks((const Value[]){v_ss, ei_int(0), ei_list(0, 0)}), f_collect_irrev((const Value[]){v_ss, ei_int(0), ei_list(0, 0)}), f_collect_kinds((const Value[]){v_ss, ei_int(0), ei_list(0, 0)}), f_find_allow((const Value[]){v_ss, ei_int(0)}), f_has_allow((const Value[]){v_ss, ei_int(0)}), v_sm, v_ss, f_tainted_globals((const Value[]){v_ss, ei_int(0), ei_list(0, 0), v_sm})}, 8);
   return f_check_stmts((const Value[]){v_ss, ei_int(0), ei_enumv("St", (Value[]){ei_list(0, 0), ei_list(0, 0), ei_list(0, 0), ei_list(0, 0), ei_int(0)}, 5), ei_str("top"), v_env, ei_bool(0), ei_list(0, 0), ei_list(0, 0)});
   }
   else if (strcmp(ei_enum_tag(_m), "Let") == 0) {

@@ -855,12 +855,35 @@ fn bind_params(ps, ar, i, acc, tnt, ft, rt, smap) {
 # top-level check does INSIDE the body: sink placement, fetch/extract placement,
 # irreversible-in-commit, branch/loop-on-tainted, attenuation — the discipline /
 # implicit-flow rules the injection-only leakset does not cover.
+# The tainted TOP-LEVEL bindings (globals): a forward pass over the top-level `let`s. A
+# function body that captures one of these must see it as tainted — otherwise a function
+# could launder a tainted global straight to a sink (`fn f() { emit(u) }`), which the
+# per-parameter analysis alone would miss (the params are clean, so the body looks clean).
+fn tainted_globals(ss, i, tg, smap) {
+  if i >= len(ss) {
+    return tg
+  } else {
+    match ss[i] {
+      Let(nm, e) => { if taint_of(e, tg, [], [], smap) { return tainted_globals(ss, i + 1, append(tg, nm), smap) } else { return tainted_globals(ss, i + 1, tg, smap) } }
+      _ => { return tainted_globals(ss, i + 1, tg, smap) }
+    }
+  }
+}
+fn set_minus(xs, ys, i, acc) {
+  if i >= len(xs) {
+    return acc
+  } else {
+    if includes(ys, xs[i]) { return set_minus(xs, ys, i + 1, acc) } else { return set_minus(xs, ys, i + 1, append(acc, xs[i])) }
+  }
+}
 fn fnbody_bad(nm, ar, tnt, ft, rt, ctx, env, att, avail, seen) {
   if includes(seen, nm) {
     return 0
   } else {
     let bd = find_fn_body(env.ss, nm, 0)
-    let btnt = bind_params(find_fn_params(env.ss, nm, 0), ar, 0, [], tnt, ft, rt, env.smap)
+    let params = find_fn_params(env.ss, nm, 0)
+    # body sees: tainted params (per call site) + tainted globals it captures (params shadow globals)
+    let btnt = concat(bind_params(params, ar, 0, [], tnt, ft, rt, env.smap), set_minus(env.tglobals, params, 0, []))
     match check_stmts(bd, 0, St(btnt, [], [], [], 0), ctx, env, att, avail, append(seen, nm)) {
       St(t, c, f, r, b) => { return b }
     }
@@ -971,7 +994,8 @@ fn check_stmt(nd, st, ctx, env, att, avail, seen) {
 fn check_program(tree) {
   match tree {
     Prog(ss) => {
-      let env = { sinks : collect_sinks(ss, 0, []), irrev : collect_irrev(ss, 0, []), kinds : collect_kinds(ss, 0, []), allowed : find_allow(ss, 0), haspolicy : has_allow(ss, 0), smap : build_smap(ss), ss : ss }
+      let sm = build_smap(ss)
+      let env = { sinks : collect_sinks(ss, 0, []), irrev : collect_irrev(ss, 0, []), kinds : collect_kinds(ss, 0, []), allowed : find_allow(ss, 0), haspolicy : has_allow(ss, 0), smap : sm, ss : ss, tglobals : tainted_globals(ss, 0, [], sm) }
       return check_stmts(ss, 0, St([], [], [], [], 0), "top", env, false, [], [])
     }
     Let(nm, e) => { return St([], [], [], [], 0) }

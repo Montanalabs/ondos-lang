@@ -93,4 +93,7 @@ apps_rc=0; ./native-codegen/apps-test.sh || apps_rc=$?
 echo "-- layered-service regression --"
 svc_rc=0; ./native-codegen/services-test.sh || svc_rc=$?
 
-[ "$fail" -eq 0 ] && [ "$lint_rc" -eq 0 ] && [ "$fmt_rc" -eq 0 ] && [ "$apps_rc" -eq 0 ] && [ "$svc_rc" -eq 0 ]
+echo "-- red-team regression (adversarial soundness) --"
+rt_rc=0; ./native-codegen/redteam-test.sh || rt_rc=$?
+
+[ "$fail" -eq 0 ] && [ "$lint_rc" -eq 0 ] && [ "$fmt_rc" -eq 0 ] && [ "$apps_rc" -eq 0 ] && [ "$svc_rc" -eq 0 ] && [ "$rt_rc" -eq 0 ]
