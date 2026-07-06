@@ -1,4 +1,0 @@
-#! Deployment approval gate — domain types. The closed command set an untrusted deploy request may become; the
-#! payload Env is itself closed, so a request cannot smuggle an arbitrary value.
-type Env = Staging | Prod
-type Action = Deploy(Env) | Rollback | Skip

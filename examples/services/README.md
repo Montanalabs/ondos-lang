@@ -1,49 +1,53 @@
-# Layered services
+# Hybrid services
 
-Complete, injection-safe services structured the way a real backend is — **routes →
-handler → service → repository** across separate modules — each exercising the full
-consequence stack (**Trust · Cost · Reversibility · Confidence**) over a payload-carrying
-closed type. Where [`examples/apps`](../apps) shows the pattern in a single file, these
-show it holds when an app is split into layers.
+Complete, injection-safe services in the architecture recommended for real Eidos apps —
+a **hybrid** of two ideas:
 
-| Service | Domain | Closed command | T3 stack |
-|---------|--------|----------------|----------|
-| [payment-gate](payment-gate) | payments | `Approve(Tier) \| Review \| Deny` | `commit` settle · `budget 100`, `cost 10` · confidence 80 ≥ 70 |
-| [deploy-gate](deploy-gate) | devops | `Deploy(Env) \| Rollback \| Skip` | `commit` release · `budget 100`, `cost 20` · confidence 70 ≥ 60 |
-| [moderation-service](moderation-service) | comms | `Delete \| Warn \| Ban(Duration)` | `commit` enforce · `budget 100`, `cost 5` · confidence 60 ≥ 50 |
+- **Centralize privilege.** One `capabilities.eide` per app holds *every* `grant` — the
+  whole privileged surface in a single auditable file, plus the program `budget`.
+- **Co-locate each trust boundary.** Every feature is a self-contained **vertical slice**
+  (`payments.eide`, `refunds.eide`, …) that owns its closed type, its `extract` boundary,
+  and its sink call — so one feature's whole taint → trust → effect story is one file. Each
+  slice **attenuates** to just its own capability via `using`, so it literally cannot call
+  another's sink.
 
-## The architecture (same in each)
+Even routing is injection-safe: the untrusted route selector is extracted into a closed
+`Endpoint` set, so a request can't dispatch itself to an arbitrary handler.
+
+| Service | Domain | Features (vertical slices) | T3 stack |
+|---------|--------|----------------------------|----------|
+| [payment-gate](payment-gate) | payments | payments · refunds | `commit`, `budget`/`cost`, confidence, `using` |
+| [deploy-gate](deploy-gate) | devops | deploys · rollbacks | `commit`, `budget`/`cost`, confidence, `using` |
+| [moderation-service](moderation-service) | trust & safety | moderation · appeals | `commit`, `budget`/`cost`, confidence, `using` |
+
+## The shape (same in each)
 
 ```
-main.eide         entry: let request = fetch<web>   (UNTRUSTED) -> route(request)
-  routes.eide     dispatch the request to a handler
-  handler.eide    THE trust boundary: quarantined { extract<T>(request) confidence N }
-  service.eide    business logic under a program `budget`
-  repository.eide the irreversible sink: commit { <effect>(decision) }, cost + confidence floor
-  types.eide      the closed command set (payload closed too)
+main.eide           import router; route()
+  router.eide       route selector is UNTRUSTED -> extract<Endpoint> -> match -> slice
+  <feature>.eide    a vertical slice: closed type + quarantined { extract } + using <cap> { commit { <cap>(...) } }
+  ...               one slice per feature
+  capabilities.eide EVERY grant (the privileged surface) + budget
 ```
 
-Untrusted data enters at `main`, and the **only** place it can become trusted is the
-`extract` inside `handler`. From there a trusted, closed-type value flows down through the
-service to the repository's irreversible sink. The amount/tier/duration payload is itself
-a closed set, so a request can't smuggle an arbitrary value.
+## Why "centralize + co-locate" beats pure layering
 
-## Why this needs a cross-module checker
+Pure horizontal layering (routes → handler → service → repository) scatters one feature's
+trust story across four files. The hybrid keeps each feature's boundary in one place
+(easy to audit "is *this* command injection-safe?") while concentrating privilege in one
+place (easy to audit "what can this app *do*?"). It also plays to Eidos's grain: the unit
+of safety **is** a vertical slice (untrusted → extract → closed type → sink).
 
-Each service ships an `unsafe.eide` that **imports the real `repository`** and calls its
-sink with untrusted data directly — skipping the boundary. It proves `UNSAFE` because the
-checker resolves imports and follows taint **across module boundaries**: layering an app
-cannot hide a sink from analysis. (A checker that only read the entry file would call this
-SAFE — the bug this design specifically prevents.)
+## Cross-module soundness
 
-## Run one
+Each service ships an `unsafe.eide` that imports the centralized `capabilities` and calls
+a sink with untrusted data directly. It proves `UNSAFE` because the checker resolves
+imports and follows taint **across module boundaries** — so splitting an app into slices
+(or centralizing its capabilities) can never hide a sink from analysis.
+
+## Run one / verify all
 
 ```sh
 examples/services/payment-gate/demo.sh
-```
-
-## Verify them all
-
-```sh
-native-codegen/services-test.sh   # each: main SAFE, unsafe UNSAFE, benign runs, injection rejected
+native-codegen/services-test.sh   # each: main SAFE, unsafe UNSAFE, both routes run, bad route rejected
 ```

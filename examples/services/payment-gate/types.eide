@@ -1,4 +1,0 @@
-#! Payment approval gate — domain types. The closed command set an untrusted payment request may become; the
-#! payload Tier is itself closed, so a request cannot smuggle an arbitrary value.
-type Tier = Small | Medium | Large
-type Decision = Approve(Tier) | Review | Deny

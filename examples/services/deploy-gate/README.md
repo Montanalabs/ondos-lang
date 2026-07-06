@@ -1,20 +1,27 @@
-# Deployment approval gate
+# Platform-ops service
 
-A **layered** injection-safe service — the same architecture a real backend uses,
-proven injection-safe across every module.
+A **hybrid** injection-safe service — the architecture recommended for real Eidos apps:
+privilege **centralized** in one module, each feature a **vertical slice** that co-locates
+its own trust boundary, and an injection-safe router.
 
 ```
-main.eide        entry: fetch<web> (UNTRUSTED) -> route
-  routes.eide    dispatch the request to a handler
-  handler.eide   THE trust boundary: quarantined { extract<Action> confidence 70 }
-  service.eide   business logic under budget 100
-  repository.eide the irreversible sink: commit { release(...) }, cost 20, confidence 60
-  types.eide     the closed command set: Action (payload Env)
+main.eide           import router; route()
+  router.eide       the route selector is UNTRUSTED -> extract<Endpoint> -> match -> slice
+  deploys.eide          feature slice: closed type + quarantined { extract } + using release { commit }
+  rollbacks.eide          feature slice: closed type + quarantined { extract } + using rollback { commit }
+  capabilities.eide EVERY grant (the whole privileged surface) + the program budget
 ```
 
-- **Untrusted input:** `fetch<web>` — deploy request
-- **Closed type:** `Action = Deploy(Env) | Rollback | Skip` (payload `Env = Staging | Prod`)
-- **Consequence axes:** Trust · Cost (`budget 100`, `cost 20`) · Reversibility (`commit`) · Confidence (extract `70` ≥ sink `60`)
+- **Capabilities (centralized):** `release`, `rollback` — all grants in one auditable file, each irreversible with a cost + confidence floor, bounded by `budget 100`.
+- **Feature slices (co-located boundary):** each owns its closed type and attenuates to just its own capability via `using` — a slice literally cannot call another's sink (the checker rejects it).
+- **Injection-safe routing:** the route itself is extracted into a closed `Endpoint` set, so a request can't dispatch itself to an arbitrary handler.
+
+## Routes
+
+| Route | Closed command | Sink |
+|-------|----------------|------|
+| `Deploys` | `DeployCmd = Deploy(Env) | Skip` | `release` |
+| `Rollbacks` | `RollbackCmd = Rollback(Target) | Keep` | `rollback` |
 
 ## Run the demo
 
@@ -22,13 +29,14 @@ main.eide        entry: fetch<web> (UNTRUSTED) -> route
 examples/services/deploy-gate/demo.sh
 ```
 
-The layered app proves `SAFE`, runs on a benign input, and rejects an injection payload
-at the boundary (exit 3). The vulnerable variant — which imports the real
-`repository` and calls its sink with untrusted data — proves `UNSAFE`: the checker
-follows taint **across module boundaries**, so layering cannot hide a sink from it.
+Proves `SAFE`, runs both routes, and rejects an injected route at the boundary (exit 3).
+The `unsafe.eide` variant — which imports the centralized capabilities and calls a sink
+with untrusted data directly — proves `UNSAFE`: the checker follows taint **across
+modules**, so neither layering nor centralizing can hide misuse from it.
 
 ## Files
 
-- `main.eide` / `routes.eide` / `handler.eide` / `service.eide` / `repository.eide` / `types.eide` — the layers.
-- `unsafe.eide` — the vulnerable variant (the negative example).
-- `eidos.toml` — the project manifest.
+- `capabilities.eide` — the centralized privileged surface (grants + budget).
+- `deploys.eide` / `rollbacks.eide` — the feature slices (each a self-contained trust boundary).
+- `router.eide` — injection-safe dispatch (extracts the untrusted route).
+- `main.eide` — entry point · `unsafe.eide` — the negative example · `eidos.toml` — the manifest.

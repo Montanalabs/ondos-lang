@@ -1,5 +1,0 @@
-#! Routing layer — forwards an untrusted inbound user message to the handler. In a fuller
-#! service this would dispatch on a path or message type; here there is one route.
-import handler
-
-fn route(request) { return handle(request) }

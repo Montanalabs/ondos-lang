@@ -1,6 +1,6 @@
-#! VULNERABLE variant — imports the real repository and calls its sink with the
-#! untrusted payment request directly, skipping the extract boundary. The import-aware checker
-#! follows the taint across the module and rejects it: check -> UNSAFE.
-import repository
-let request = fetch<web>
-record(request)  # tainted -> repository sink: REJECTED
+#! VULNERABLE variant — imports the centralized capabilities and calls a sink with the
+#! untrusted body directly, skipping the extract boundary. check -> UNSAFE: the checker
+#! follows taint across the module, so centralizing capabilities cannot hide the misuse.
+import capabilities
+let body = fetch<web>
+commit { settle(body) }                               # tainted -> sink: REJECTED

@@ -1,7 +1,6 @@
-#! Payment approval gate — a layered, injection-safe payment service. An untrusted payment request flows
-#! routes -> handler (the trust boundary) -> service (budget + confidence) ->
-#! repository (the irreversible sink). Tainted data can only reach the sink as a
-#! Decision that cleared `extract`; the payload is itself a closed set.
-import routes
-let request = fetch<web>  # UNTRUSTED payment request — tainted
-route(request)  # routes -> handler(extract) -> service -> repository
+#! Payments service — a HYBRID injection-safe service. Privilege is centralized in capabilities.eide;
+#! each feature is a self-contained vertical slice (its own closed type + extract boundary +
+#! attenuated sink); and even the router extracts the untrusted route into a closed set.
+#! Untrusted data can only ever reach a sink as a closed-type value that cleared extract.
+import router
+route()
