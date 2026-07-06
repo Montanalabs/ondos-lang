@@ -188,6 +188,7 @@ Value f_collect_creq(const Value *argv);
 Value f_hundreds(const Value *argv);
 Value f_cret_lookup(const Value *argv);
 Value f_cret_arms(const Value *argv);
+Value f_tail_from(const Value *argv);
 Value f_cret_body(const Value *argv);
 Value f_build_cret(const Value *argv);
 Value f_cret_eq(const Value *argv);
@@ -4705,6 +4706,17 @@ Value f_cret_arms(const Value *argv) {
   }
   return ei_unit();
 }
+Value f_tail_from(const Value *argv) {
+  (void)argv;
+  Value v_xs = argv[0];
+  Value v_i = argv[1];
+  if (ei_truthy(ei_ge(v_i, ei_len(v_xs)))) {
+  return ei_list(0, 0);
+  } else {
+  return ei_concat(ei_list((Value[]){ei_index(v_xs, v_i)}, 1), f_tail_from((const Value[]){v_xs, ei_add(v_i, ei_int(1))}));
+  }
+  return ei_unit();
+}
 Value f_cret_body(const Value *argv) {
   (void)argv;
   Value v_body = argv[0];
@@ -4748,20 +4760,20 @@ Value f_cret_body(const Value *argv) {
   }
   else if (strcmp(ei_enum_tag(_m), "Quar") == 0) {
     Value v_bd = ei_payload(_m, 0);
-  return f_imin((const Value[]){f_cret_body((const Value[]){v_bd, ei_int(0), v_cn, v_cv, v_rq}), f_cret_body((const Value[]){v_body, ei_add(v_i, ei_int(1)), v_cn, v_cv, v_rq})});
+  return f_cret_body((const Value[]){ei_concat(v_bd, f_tail_from((const Value[]){v_body, ei_add(v_i, ei_int(1))})), ei_int(0), v_cn, v_cv, v_rq});
   }
   else if (strcmp(ei_enum_tag(_m), "Priv") == 0) {
     Value v_bd = ei_payload(_m, 0);
-  return f_imin((const Value[]){f_cret_body((const Value[]){v_bd, ei_int(0), v_cn, v_cv, v_rq}), f_cret_body((const Value[]){v_body, ei_add(v_i, ei_int(1)), v_cn, v_cv, v_rq})});
+  return f_cret_body((const Value[]){ei_concat(v_bd, f_tail_from((const Value[]){v_body, ei_add(v_i, ei_int(1))})), ei_int(0), v_cn, v_cv, v_rq});
   }
   else if (strcmp(ei_enum_tag(_m), "Commit") == 0) {
     Value v_bd = ei_payload(_m, 0);
-  return f_imin((const Value[]){f_cret_body((const Value[]){v_bd, ei_int(0), v_cn, v_cv, v_rq}), f_cret_body((const Value[]){v_body, ei_add(v_i, ei_int(1)), v_cn, v_cv, v_rq})});
+  return f_cret_body((const Value[]){ei_concat(v_bd, f_tail_from((const Value[]){v_body, ei_add(v_i, ei_int(1))})), ei_int(0), v_cn, v_cv, v_rq});
   }
   else if (strcmp(ei_enum_tag(_m), "Using") == 0) {
     Value v_caps = ei_payload(_m, 0);
     Value v_bd = ei_payload(_m, 1);
-  return f_imin((const Value[]){f_cret_body((const Value[]){v_bd, ei_int(0), v_cn, v_cv, v_rq}), f_cret_body((const Value[]){v_body, ei_add(v_i, ei_int(1)), v_cn, v_cv, v_rq})});
+  return f_cret_body((const Value[]){ei_concat(v_bd, f_tail_from((const Value[]){v_body, ei_add(v_i, ei_int(1))})), ei_int(0), v_cn, v_cv, v_rq});
   }
   else {
   return f_cret_body((const Value[]){v_body, ei_add(v_i, ei_int(1)), v_cn, v_cv, v_rq});

@@ -1277,6 +1277,9 @@ fn cret_arms(arms, i, cn, cv, rq) {
   if i >= len(arms) { return 100 } else { return imin(cret_body(arms[i].body, 0, cn, cv, rq), cret_arms(arms, i + 1, cn, cv, rq)) }
 }
 
+fn tail_from(xs, i) {
+  if i >= len(xs) { return [] } else { return concat([xs[i]], tail_from(xs, i + 1)) }
+}
 fn cret_body(body, i, cn, cv, rq) {
   if i >= len(body) {
     return 100
@@ -1288,10 +1291,14 @@ fn cret_body(body, i, cn, cv, rq) {
       If(c, tb, eb) => { return imin(imin(cret_body(tb, 0, cn, cv, rq), cret_body(eb, 0, cn, cv, rq)), cret_body(body, i + 1, cn, cv, rq)) }
       While(c, wb) => { return imin(cret_body(wb, 0, cn, cv, rq), cret_body(body, i + 1, cn, cv, rq)) }
       Match(scrut, arms) => { return imin(cret_arms(arms, 0, cn, cv, rq), cret_body(body, i + 1, cn, cv, rq)) }
-      Quar(bd) => { return imin(cret_body(bd, 0, cn, cv, rq), cret_body(body, i + 1, cn, cv, rq)) }
-      Priv(bd) => { return imin(cret_body(bd, 0, cn, cv, rq), cret_body(body, i + 1, cn, cv, rq)) }
-      Commit(bd) => { return imin(cret_body(bd, 0, cn, cv, rq), cret_body(body, i + 1, cn, cv, rq)) }
-      Using(caps, bd) => { return imin(cret_body(bd, 0, cn, cv, rq), cret_body(body, i + 1, cn, cv, rq)) }
+      # quarantined/privileged/commit/using run unconditionally and LEAK their let-bindings
+      # to the enclosing scope, so flatten the block into the continuation — otherwise a
+      # value extracted (with a confidence floor) inside the block looks default-confidence
+      # to a later `return`, laundering a low floor out of the function.
+      Quar(bd) => { return cret_body(concat(bd, tail_from(body, i + 1)), 0, cn, cv, rq) }
+      Priv(bd) => { return cret_body(concat(bd, tail_from(body, i + 1)), 0, cn, cv, rq) }
+      Commit(bd) => { return cret_body(concat(bd, tail_from(body, i + 1)), 0, cn, cv, rq) }
+      Using(caps, bd) => { return cret_body(concat(bd, tail_from(body, i + 1)), 0, cn, cv, rq) }
       _ => { return cret_body(body, i + 1, cn, cv, rq) }
     }
   }
