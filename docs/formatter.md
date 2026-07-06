@@ -5,9 +5,13 @@ Like the rest of the toolchain it is an Eidos program (`examples/fmt.eide`) comp
 to a native binary, built with `cc` alone.
 
 ```sh
-native-codegen/eidos-fmt      app.eide     # print the formatted source to stdout
-native-codegen/eidos-fmt -w   app.eide     # rewrite the file in place
+eidos fmt app.eide            # format IN PLACE (a file or a whole directory)
+eidos fmt --stdout app.eide   # print the formatted source instead of writing
+eidos fmt --check src/        # list files that aren't formatted, exit 1 (CI / pre-commit)
 ```
+
+Writing in place is the default (like `rustfmt`). A directory is expanded to its
+`*.eide` files recursively.
 
 ## What it does
 

@@ -1,22 +1,34 @@
 #!/usr/bin/env bash
-# eidos-fmt [-w] <file.eide | dir> ...  — canonically format Eidos source (gofmt-style).
-# Without -w, prints the formatted source to stdout. With -w, rewrites each file in place.
-# Accepts any mix of files and directories; a directory is expanded to its *.eide files
-# (recursively). It is surface-preserving: it only re-spaces preserved tokens and keeps
-# every comment; if it cannot do so safely it emits the input unchanged. cc only.
+# eidos-fmt [--stdout | --check] <file.eide | dir> ...  — canonically format Eidos source.
+# Default: rewrite each file IN PLACE (like rustfmt), printing what changed. Options:
+#   --stdout   print the formatted source instead of writing (`-` / `-p` are aliases)
+#   --check    don't write; list files that aren't already formatted, exit 1 if any (CI)
+#   -w         accepted for compatibility (writing is the default)
+# Accepts any mix of files and directories; a directory expands to its *.eide files
+# (recursively). Surface-preserving: it only re-spaces preserved tokens and keeps every
+# comment; if it cannot do so safely it emits the input unchanged. cc only.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 BIN="$ROOT/native-codegen/build/eidos-fmt"
 [ -x "$BIN" ] || { echo "eidos-fmt: run native-codegen/bootstrap.sh first" >&2; exit 1; }
 
-write=0
-if [ "${1:-}" = "-w" ]; then write=1; shift; fi
-[ "$#" -ge 1 ] || { echo "usage: eidos-fmt [-w] <file.eide | dir> ..." >&2; exit 2; }
+mode=write
+case "${1:-}" in
+  --check)            mode=check;  shift ;;
+  --stdout|-p|-)      mode=stdout; shift ;;
+  -w)                 mode=write;  shift ;;   # writing is already the default
+esac
+[ "$#" -ge 1 ] || { echo "usage: eidos-fmt [--stdout | --check] <file.eide | dir> ..." >&2; exit 2; }
 
+rc=0
 fmt_one() {
   local f="$1" out
   out="$(EIDOS_INPUT="$f" EIDOS_RAW_EMIT=1 "$BIN" 2>/dev/null)"
-  if [ "$write" = 1 ]; then printf '%s\n' "$out" > "$f"; echo "formatted $f"; else printf '%s\n' "$out"; fi
+  case "$mode" in
+    stdout) printf '%s\n' "$out" ;;
+    check)  [ "$out" = "$(cat "$f")" ] || { echo "$f"; rc=1; } ;;
+    write)  [ "$out" = "$(cat "$f")" ] || { printf '%s\n' "$out" > "$f"; echo "formatted $f"; } ;;
+  esac
 }
 
 for arg in "$@"; do
@@ -28,3 +40,4 @@ for arg in "$@"; do
     echo "eidos-fmt: no such file or directory: $arg" >&2; exit 2
   fi
 done
+exit $rc
