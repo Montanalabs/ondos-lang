@@ -22,6 +22,10 @@ Even routing is injection-safe: the untrusted route selector is extracted into a
 | [clinical-service](clinical-service) | healthcare | prescriptions · labs | `commit`, `budget`/`cost`, confidence, `using` |
 | [agent-runtime](agent-runtime) | LLM / RAG | tool-calls · rag-answers | `commit`, `budget`/`cost`, confidence, `using` |
 | [home-automation](home-automation) | IoT | doors · climate | `commit`, `budget`/`cost`, confidence, `using` |
+| [api-gateway](api-gateway) | web / auth | auth · gateway | `commit`, `budget`/`cost`, confidence, `using` |
+| [ingestion-pipeline](ingestion-pipeline) | data pipelines | validate · dispatch | `commit`, `budget`/`cost`, confidence, `using` |
+| [notification-service](notification-service) | comms | send · subscribe | `commit`, `budget`/`cost`, confidence, `using` |
+| [plugin-broker](plugin-broker) | dev tooling | install · run | `commit`, `budget`/`cost`, confidence, `using` |
 
 ## The shape (same in each)
 

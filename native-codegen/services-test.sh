@@ -16,6 +16,10 @@ svcs=(
   "clinical-service:Prescriptions:Prescribe(Insulin):Labs:Escalate(Critical)"
   "agent-runtime:Tools:Use(Search):Rag:Cite(Arxiv)"
   "home-automation:Doors:Unlock(Front):Climate:SetTemp(Comfort)"
+  "api-gateway:Authorize:Issue(Read):Forward:Send(Users)"
+  "ingestion-pipeline:Validate:Accept(Events):Dispatch:Forward(Alerts)"
+  "notification-service:Notify:Push(Email):Subscribe:Update(Daily)"
+  "plugin-broker:Install:Add(Linter):Execute:Run(Status)"
 )
 pass=0; fail=0
 for e in "${svcs[@]}"; do
