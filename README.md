@@ -77,11 +77,15 @@ installs the Eidos syntax-highlighting extension into every editor it finds (VS 
 Cursor, …).
 
 Pin a reproducible [release](https://github.com/Montanalabs/eidos-lang/releases) with
-`EIDOS_VERSION`:
+`EIDOS_VERSION` — this also uses **prebuilt binaries** (fast, no build) when an asset
+exists for your platform, falling back to building from source otherwise:
 
 ```bash
-curl -fsSL https://montanalabs.ai/eidos-lang/install.sh | EIDOS_VERSION=v0.1.0 bash
+curl -fsSL https://montanalabs.ai/eidos-lang/install.sh | EIDOS_VERSION=latest bash
 ```
+
+The default (no `EIDOS_VERSION`) tracks `main` and builds from source. Either way,
+`eidosc` needs a C compiler to compile *your* programs — Eidos emits C.
 
 > The `montanalabs.ai/eidos-lang/install.sh` URL redirects to the script in this repo.
 > If the redirect isn't reachable, install directly from GitHub:
