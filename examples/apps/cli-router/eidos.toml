@@ -1,0 +1,5 @@
+name = "cli-router"
+version = "0.1.0"
+description = "CLI command router"
+author = "Montana Labs <info@montanalabs.ai>"
+license = "Apache-2.0"

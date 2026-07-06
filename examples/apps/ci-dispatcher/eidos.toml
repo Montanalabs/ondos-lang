@@ -1,0 +1,5 @@
+name = "ci-dispatcher"
+version = "0.1.0"
+description = "CI job dispatcher"
+author = "Montana Labs <info@montanalabs.ai>"
+license = "Apache-2.0"

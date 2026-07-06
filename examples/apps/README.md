@@ -1,7 +1,7 @@
 # Example apps
 
 Real, runnable Eidos programs that show the injection-safety guarantee across domains.
-Each app is a self-contained project (its own `eidos.pkg`) holding a **pair** — a `_safe`
+Each app is a self-contained project (its own `eidos.toml`) holding a **pair** — a `_safe`
 design and the `_unsafe` version it replaces — plus a `demo.sh` that drives the `eidos`
 CLI to prove the safe one `SAFE`, run it, and show the vulnerable one rejected as `UNSAFE`.
 Scaffold one of your own the same way with `eidos new <name>`.

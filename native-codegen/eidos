@@ -4,7 +4,7 @@
 #
 #   eidos new <name>         create a new project directory and scaffold it
 #   eidos init [name]        scaffold a project in the current directory
-#   eidos add <name> <ver>   add a dependency to eidos.pkg
+#   eidos add <name> <ver>   add a dependency to eidos.toml
 #   eidos info               show project metadata (name, version, author, license, deps)
 #   eidos install            install dependencies -> eidos_modules/ + eidos.lock
 #   eidos publish            publish this package to the registry

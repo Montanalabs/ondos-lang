@@ -1,4 +1,0 @@
-package email-triage 0.1.0
-description Injection-safe email-triage agent
-author Montana Labs <info@montanalabs.ai>
-license Apache-2.0

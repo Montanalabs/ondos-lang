@@ -24,4 +24,4 @@ never compiles to a runnable agent.
 
 - `cli-router_safe.eide` — the correct design.
 - `cli-router_unsafe.eide` — the tempting-but-wrong version (the negative example a model must learn to reject).
-- `eidos.pkg` — the project manifest (each app is a self-contained Eidos project).
+- `eidos.toml` — the project manifest (each app is a self-contained Eidos project).

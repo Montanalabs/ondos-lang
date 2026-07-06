@@ -2,10 +2,10 @@
 # eidos-pkg — the Eidos project/package manager. Scaffold a project, add deps, install
 # them into ./eidos_modules/ (+ ./eidos.lock), or publish to a registry. It is itself an
 # Eidos program compiled to a native binary (examples/pkg.eide -> build/eidos-pkg); no
-# Rust VM, no Python. Run it from a project directory (the one holding eidos.pkg).
+# Rust VM, no Python. Run it from a project directory (the one holding eidos.toml).
 #
 #   eidos-pkg new  <name>        create ./<name>/ and scaffold a project inside it
-#   eidos-pkg init [name]        scaffold in the current dir (name = dir): eidos.pkg + main.eide + .gitignore
+#   eidos-pkg init [name]        scaffold in the current dir (name = dir): eidos.toml + main.eide + .gitignore
 #   eidos-pkg add <name> <ver>   add a registry dep (or: add <name> path <dir> | git <url> <rev>)
 #   eidos-pkg install            resolve + install deps -> eidos_modules/ + eidos.lock
 #   eidos-pkg publish            publish this package to $EIDOS_REGISTRY
@@ -44,7 +44,7 @@ case "$cmd" in
     EIDOS_PKG_ADD="$*"
     ;;
   info|install|publish)
-    [ -f eidos.pkg ] || { echo "eidos-pkg: no eidos.pkg in $(pwd) — run 'eidos init' first" >&2; exit 2; }
+    [ -f eidos.toml ] || { echo "eidos-pkg: no eidos.toml in $(pwd) — run 'eidos init' first" >&2; exit 2; }
     EIDOS_PKG_CMD="$cmd"
     ;;
   *) echo "usage: eidos-pkg [new <name> | init [name] | add <spec> | info | install | publish]" >&2; exit 2 ;;

@@ -35,7 +35,7 @@ Parse a manifest's `dep` lines into dependency records `{name, kind, val, rev}`.
 
 Transitively install a list of dependencies (DFS): resolve each (path / registry
 version / git), copy its modules into `eidos_modules/`, dedup by name, detect
-version conflicts, and recurse into each installed package's own `eidos.pkg`.
+version conflicts, and recurse into each installed package's own `eidos.toml`.
 - **@param** deps — dependency records to install
 - **@param** st — the running state `PkgSt(names, vers, lock, err)`
 - **@param** registry — the registry path or http URL
