@@ -46,6 +46,13 @@ ill "list element type"      'grant emit\nlet xs = ["a", "b"]\nprivileged { emit
 ok  "index a list"           'grant emit\nlet xs = [1, 2]\nprivileged { emit(xs[0]) }'
 ok  "record good field"      'grant emit\nlet r = { a : 1, b : 2 }\nprivileged { emit(r.a) }'
 ok  "len result is int"      'grant emit\nlet xs = [1]\nlet n = len(xs)\nprivileged { emit(n - 1) }'
+ill "fn returns str misused"  'grant emit\nfn g() { return "hi" }\nlet r = g()\nprivileged { emit(r - 1) }'
+ill "fn returns list; call it" 'grant emit\nfn g() { return [1, 2] }\nlet r = g()\nprivileged { emit(r()) }'
+ill "narrow list elem via let" 'grant emit\nlet xs = ["a", "b"]\nlet x = xs[0]\nprivileged { emit(x - 1) }'
+ill "narrow rec field via let" 'grant emit\nlet r = { a : "s" }\nlet x = r.a\nprivileged { emit(x - 1) }'
+ok  "fn returns int"           'grant emit\nfn g() { return 5 }\nlet r = g()\nprivileged { emit(r - 1) }'
+ok  "fn mixed returns"         'grant emit\nfn g(b) { if b > 0 { return 1 } else { return "s" } }\nprivileged { emit(g(1)) }'
+ok  "narrow int elem"          'grant emit\nlet xs = [1, 2]\nlet x = xs[0]\nprivileged { emit(x - 1) }'
 rm -rf "$tmp"
 echo "== wellformed: $pass passed, $fail failed =="
 [ "$fail" -eq 0 ]

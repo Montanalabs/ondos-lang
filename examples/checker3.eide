@@ -1741,11 +1741,13 @@ fn wellformed(tree) {
 # It flags ONLY when a type is known. Types: scalars, "map", "list"/"list:<elem>",
 # "rec"/"rec:|f|" (known fields), else "any" (unchecked). They come from literals, native
 # builtins with a fixed return type (len->int, trim->str, split->list, ...), list-element
-# and record-field literals. A VARIABLE is typed only when ALL its bindings in its scope
-# agree; inference is scoped PER FUNCTION (names are never merged across scopes). Params,
-# user-fn results, and any disagreement are `any`. So it never rejects a valid program
-# (0 false positives across the corpus + toolchain sources). Next: user-fn return types
-# and per-statement narrowing.
+# record-field literals, USER-FN return types (the one type all a fn's returns agree on),
+# and per-statement narrowing (a refine pass re-types `let x = xs[0]` / `r.a` / `g()` from
+# its RHS). A VARIABLE is typed only when ALL its bindings in its scope agree; inference is
+# scoped PER FUNCTION (names never merged across scopes). Params and any disagreement are
+# `any`. So it never rejects a valid program (0 false positives across the 456-program
+# corpus + the toolchain sources). Remaining edges: deep binding chains and a cross-fn
+# return-type fixpoint (a fn returning another user fn's result stays `any`).
 # Native builtins with a FIXED return type (verified against the runtime), so a value
 # bound from one carries that type (`let n = len(xs)  n()` -> calling an int -> flagged).
 fn tc_btype(nm) {
@@ -1758,10 +1760,20 @@ fn tc_btype(nm) {
   }
 }
 # Structured type strings: scalars "int"/"str"/"bool", "map", "list" / "list:<elem>",
-# "rec" / "rec:|f1|f2|" (known field set, pipe-delimited), and "any" (unknown -> unchecked).
+# "rec" / "rec:|f1=t1|f2=t2|" (known fields + coarse field types), and "any" (unchecked).
 fn tc_isrec(t) { if t == "rec" { return true } else { return starts_with(t, "rec:") } }
 fn tc_islist(t) { if t == "list" { return true } else { return starts_with(t, "list:") } }
-fn tc_rec_has(t, f) { if t == "rec" { return true } else { return contains(t, "|" + f + "|") } }
+fn tc_coarse(t) { if tc_isrec(t) { return "rec" } else { return t } }
+fn tc_rec_has(t, f) { if t == "rec" { return true } else { return contains(t, "|" + f + "=") } }
+fn tc_rec_ftype(t, f) {
+  if tc_rec_has(t, f) == false { return "any" } else {
+    if t == "rec" { return "any" } else {
+      let k = "|" + f + "="
+      let rest = substring(t, index_of(t, k) + len(k), len(t))
+      return substring(rest, 0, index_of(rest, "|"))
+    }
+  }
+}
 fn tc_list_elem(t) { if starts_with(t, "list:") { return substring(t, 5, len(t)) } else { return "any" } }
 fn tc_disp(t) {
   if t == "int" { return "a number" } else {
@@ -1774,8 +1786,11 @@ fn tc_disp(t) {
     }
   }
 }
-fn tc_recstr(fnames, i, acc) {
-  if i >= len(fnames) { return acc } else { return tc_recstr(fnames, i + 1, acc + fnames[i] + "|") }
+fn tc_recstr_s(fnames, fvals, i, acc) {
+  if i >= len(fnames) { return acc } else { return tc_recstr_s(fnames, fvals, i + 1, acc + fnames[i] + "=" + tc_coarse(tc_shallow(fvals[i])) + "|") }
+}
+fn tc_recstr_e(fnames, fvals, i, acc, pairs, fnrets) {
+  if i >= len(fnames) { return acc } else { return tc_recstr_e(fnames, fvals, i + 1, acc + fnames[i] + "=" + tc_coarse(tc_etype(fvals[i], pairs, fnrets)) + "|", pairs, fnrets) }
 }
 fn tc_allsame(elems, i, t) {
   if i >= len(elems) { return t } else { if tc_shallow(elems[i]) == t { return tc_allsame(elems, i + 1, t) } else { return "mixed" } }
@@ -1793,13 +1808,14 @@ fn tc_listty(elems) {
   }
 }
 
+# tc_shallow: the BASE type of an expression, resolving nothing (no var/fn lookup).
 fn tc_shallow(e) {
   match e {
     IntLit(v) => { return "int" }
     StrLit(sv) => { return "str" }
     BoolLit(bv) => { return "bool" }
     Call(nm, ar) => { return tc_btype(nm) }
-    RecLit(rfn, fvals) => { return tc_recstr(rfn, 0, "rec:|") }
+    RecLit(rfn, fvals) => { return tc_recstr_s(rfn, fvals, 0, "rec:|") }
     ListLit(elems) => { return tc_listty(elems) }
     MapLit(kx, vx) => { return "map" }
     Bin(op, l, r) => {
@@ -1821,8 +1837,8 @@ fn tc_collect(body, i, acc) {
     return acc
   } else {
     match body[i] {
-      Let(nm, e) => { return tc_collect(body, i + 1, append(acc, { nm : nm, ty : tc_shallow(e) })) }
-      Asgn(nm, e) => { return tc_collect(body, i + 1, append(acc, { nm : nm, ty : tc_shallow(e) })) }
+      Let(nm, e) => { return tc_collect(body, i + 1, append(acc, { nm : nm, ty : tc_shallow(e), rhs : e })) }
+      Asgn(nm, e) => { return tc_collect(body, i + 1, append(acc, { nm : nm, ty : tc_shallow(e), rhs : e })) }
       FnDef(fname, ps, fbody) => { return tc_collect(body, i + 1, acc) }
       If(c, tb, eb) => { return tc_collect(body, i + 1, tc_collect(eb, 0, tc_collect(tb, 0, acc))) }
       While(c, wb) => { return tc_collect(body, i + 1, tc_collect(wb, 0, acc)) }
@@ -1836,7 +1852,24 @@ fn tc_collect(body, i, acc) {
   }
 }
 
-# A var's type = the single scalar all its bindings agree on, else "any".
+# Refine pass: an "any" binding is re-typed by resolving its RHS against the base
+# pairs (so `let x = xs[0]` / `let x = r.a` / `let x = g()` carry the narrowed type).
+# Only lifts any -> concrete; concrete types are never changed. Sound: a var only gets
+# a concrete type when its RHS provably has it.
+fn tc_refine(pairs, i, acc, base, fnrets) {
+  if i >= len(pairs) {
+    return acc
+  } else {
+    let en = pairs[i]
+    if en.ty == "any" {
+      return tc_refine(pairs, i + 1, append(acc, { nm : en.nm, ty : tc_etype(en.rhs, base, fnrets), rhs : en.rhs }), base, fnrets)
+    } else {
+      return tc_refine(pairs, i + 1, append(acc, en), base, fnrets)
+    }
+  }
+}
+
+# A var's type = the single type all its bindings agree on, else "any".
 fn tc_vtype(nm, pairs, i, sofar) {
   if i >= len(pairs) {
     if sofar == "" { return "any" } else { return sofar }
@@ -1851,20 +1884,73 @@ fn tc_vtype(nm, pairs, i, sofar) {
   }
 }
 
-fn tc_etype(e, pairs) {
+# --- user-fn return types: a fn's type = the one concrete type ALL its returns agree
+# on (else "any"). Computed with an EMPTY fnret context so nested user calls stay "any"
+# (no recursion / no fixpoint). So `fn g() { return [1] }` types `let r = g()` as a list.
+fn tc_fnret_lookup(nm, fnrets, i) {
+  if i >= len(fnrets) { return "any" } else { if fnrets[i].nm == nm { return fnrets[i].ty } else { return tc_fnret_lookup(nm, fnrets, i + 1) } }
+}
+fn tc_agree(types, i, sofar) {
+  if i >= len(types) {
+    if sofar == "" { return "any" } else { return sofar }
+  } else {
+    if types[i] == "any" { return "any" } else {
+      if sofar == "" { return tc_agree(types, i + 1, types[i]) } else {
+        if sofar == types[i] { return tc_agree(types, i + 1, sofar) } else { return "any" }
+      }
+    }
+  }
+}
+fn tc_rets_arms(arms, i, acc, pairs) {
+  if i >= len(arms) { return acc } else { return tc_rets_arms(arms, i + 1, tc_rets(arms[i].body, 0, acc, pairs), pairs) }
+}
+fn tc_rets(body, i, acc, pairs) {
+  if i >= len(body) {
+    return acc
+  } else {
+    match body[i] {
+      Ret(e) => { return tc_rets(body, i + 1, append(acc, tc_etype(e, pairs, [])), pairs) }
+      If(c, tb, eb) => { return tc_rets(body, i + 1, tc_rets(eb, 0, tc_rets(tb, 0, acc, pairs), pairs), pairs) }
+      While(c, wb) => { return tc_rets(body, i + 1, tc_rets(wb, 0, acc, pairs), pairs) }
+      Quar(bd) => { return tc_rets(body, i + 1, tc_rets(bd, 0, acc, pairs), pairs) }
+      Priv(bd) => { return tc_rets(body, i + 1, tc_rets(bd, 0, acc, pairs), pairs) }
+      Commit(bd) => { return tc_rets(body, i + 1, tc_rets(bd, 0, acc, pairs), pairs) }
+      Using(caps, bd) => { return tc_rets(body, i + 1, tc_rets(bd, 0, acc, pairs), pairs) }
+      Match(scrut, arms) => { return tc_rets(body, i + 1, tc_rets_arms(arms, 0, acc, pairs), pairs) }
+      _ => { return tc_rets(body, i + 1, acc, pairs) }
+    }
+  }
+}
+fn tc_fnret(fbody) {
+  let p = tc_collect(fbody, 0, [])
+  return tc_agree(tc_rets(fbody, 0, [], p), 0, "")
+}
+fn tc_fnrets(ss, i, acc) {
+  if i >= len(ss) {
+    return acc
+  } else {
+    match ss[i] {
+      FnDef(fname, ps, fbody) => { return tc_fnrets(ss, i + 1, append(acc, { nm : fname, ty : tc_fnret(fbody) })) }
+      _ => { return tc_fnrets(ss, i + 1, acc) }
+    }
+  }
+}
+
+fn tc_etype(e, pairs, fnrets) {
   match e {
     IntLit(v) => { return "int" }
     StrLit(sv) => { return "str" }
     BoolLit(bv) => { return "bool" }
     VarRef(nm) => { return tc_vtype(nm, pairs, 0, "") }
-    Call(nm, ar) => { return tc_btype(nm) }
-    RecLit(rfn, fvals) => { return tc_recstr(rfn, 0, "rec:|") }
+    Call(nm, ar) => { let bt = tc_btype(nm) if bt != "any" { return bt } else { return tc_fnret_lookup(nm, fnrets, 0) } }
+    RecLit(rfn, fvals) => { return tc_recstr_e(rfn, fvals, 0, "rec:|", pairs, fnrets) }
     ListLit(elems) => { return tc_listty(elems) }
     MapLit(kx, vx) => { return "map" }
-    IndexAcc(cont, idx) => { return tc_list_elem(tc_etype(cont, pairs)) }
+    IndexAcc(cont, idx) => { return tc_list_elem(tc_etype(cont, pairs, fnrets)) }
+    FieldAcc(rec, fname) => { return tc_rec_ftype(tc_etype(rec, pairs, fnrets), fname) }
     Bin(op, l, r) => {
       if op == "+" {
-        if tc_etype(l, pairs) == "int" and tc_etype(r, pairs) == "int" { return "int" } else { return "any" }
+        if tc_etype(l, pairs, fnrets) == "int" and tc_etype(r, pairs, fnrets) == "int" { return "int" } else { return "any" }
       } else {
         if op == "-" or op == "*" or op == "/" { return "int" } else { return "bool" }
       }
@@ -1873,9 +1959,9 @@ fn tc_etype(e, pairs) {
   }
 }
 
-fn tc_bin(op, l, r, pairs) {
-  let tl = tc_etype(l, pairs)
-  let tr = tc_etype(r, pairs)
+fn tc_bin(op, l, r, pairs, fnrets) {
+  let tl = tc_etype(l, pairs, fnrets)
+  let tr = tc_etype(r, pairs, fnrets)
   if op == "-" or op == "*" or op == "/" {
     if tl != "int" and tl != "any" { return "type error: arithmetic '" + op + "' needs numbers, got " + tc_disp(tl) } else {
       if tr != "int" and tr != "any" { return "type error: arithmetic '" + op + "' needs numbers, got " + tc_disp(tr) } else { return "" }
@@ -1889,42 +1975,42 @@ fn tc_bin(op, l, r, pairs) {
   }
 }
 
-fn tc_exprs(ar, i, pairs) {
+fn tc_exprs(ar, i, pairs, fnrets) {
   if i >= len(ar) {
     return ""
   } else {
-    let x = tc_expr(ar[i], pairs)
-    if x != "" { return x } else { return tc_exprs(ar, i + 1, pairs) }
+    let x = tc_expr(ar[i], pairs, fnrets)
+    if x != "" { return x } else { return tc_exprs(ar, i + 1, pairs, fnrets) }
   }
 }
 
-fn tc_expr(e, pairs) {
+fn tc_expr(e, pairs, fnrets) {
   match e {
     Bin(op, l, r) => {
-      let a = tc_expr(l, pairs)
+      let a = tc_expr(l, pairs, fnrets)
       if a != "" { return a } else {
-        let b = tc_expr(r, pairs)
-        if b != "" { return b } else { return tc_bin(op, l, r, pairs) }
+        let b = tc_expr(r, pairs, fnrets)
+        if b != "" { return b } else { return tc_bin(op, l, r, pairs, fnrets) }
       }
     }
     Call(nm, ar) => {
       let t = tc_vtype(nm, pairs, 0, "")
-      if t != "any" { return "type error: calling '" + nm + "', which is " + tc_disp(t) + ", not a function" } else { return tc_exprs(ar, 0, pairs) }
+      if t != "any" { return "type error: calling '" + nm + "', which is " + tc_disp(t) + ", not a function" } else { return tc_exprs(ar, 0, pairs, fnrets) }
     }
     IndexAcc(cont, idx) => {
-      let a = tc_expr(cont, pairs)
+      let a = tc_expr(cont, pairs, fnrets)
       if a != "" { return a } else {
-        let b = tc_expr(idx, pairs)
+        let b = tc_expr(idx, pairs, fnrets)
         if b != "" { return b } else {
-          let tc = tc_etype(cont, pairs)
+          let tc = tc_etype(cont, pairs, fnrets)
           if tc == "any" or tc_islist(tc) or tc == "map" { return "" } else { return "type error: indexing " + tc_disp(tc) + " (only lists and maps are indexable)" }
         }
       }
     }
     FieldAcc(rec, fname) => {
-      let a = tc_expr(rec, pairs)
+      let a = tc_expr(rec, pairs, fnrets)
       if a != "" { return a } else {
-        let tr = tc_etype(rec, pairs)
+        let tr = tc_etype(rec, pairs, fnrets)
         if tr == "any" { return "" } else {
           if tc_isrec(tr) {
             if tc_rec_has(tr, fname) { return "" } else { return "type error: record has no field '" + fname + "'" }
@@ -1934,71 +2020,79 @@ fn tc_expr(e, pairs) {
         }
       }
     }
-    Extract(ty, e2, conf) => { return tc_expr(e2, pairs) }
-    RecLit(rfn, fvals) => { return tc_exprs(fvals, 0, pairs) }
-    ListLit(elems) => { return tc_exprs(elems, 0, pairs) }
+    Extract(ty, e2, conf) => { return tc_expr(e2, pairs, fnrets) }
+    RecLit(rfn, fvals) => { return tc_exprs(fvals, 0, pairs, fnrets) }
+    ListLit(elems) => { return tc_exprs(elems, 0, pairs, fnrets) }
     MapLit(kx, vx) => {
-      let a = tc_exprs(kx, 0, pairs)
-      if a != "" { return a } else { return tc_exprs(vx, 0, pairs) }
+      let a = tc_exprs(kx, 0, pairs, fnrets)
+      if a != "" { return a } else { return tc_exprs(vx, 0, pairs, fnrets) }
     }
     _ => { return "" }
   }
 }
 
-fn tc_arms(arms, i, pairs) {
+fn tc_arms(arms, i, pairs, fnrets) {
   if i >= len(arms) {
     return ""
   } else {
-    let x = tc_stmts(arms[i].body, 0, pairs)
-    if x != "" { return x } else { return tc_arms(arms, i + 1, pairs) }
+    let x = tc_stmts(arms[i].body, 0, pairs, fnrets)
+    if x != "" { return x } else { return tc_arms(arms, i + 1, pairs, fnrets) }
   }
 }
 
-fn tc_stmts(body, i, pairs) {
+fn tc_stmts(body, i, pairs, fnrets) {
   if i >= len(body) {
     return ""
   } else {
-    let here = tc_stmt(body[i], pairs)
-    if here != "" { return here } else { return tc_stmts(body, i + 1, pairs) }
+    let here = tc_stmt(body[i], pairs, fnrets)
+    if here != "" { return here } else { return tc_stmts(body, i + 1, pairs, fnrets) }
   }
 }
 
-fn tc_stmt(nd, pairs) {
+fn tc_scope(fbody, fnrets) {
+  let p1 = tc_collect(fbody, 0, [])
+  return tc_stmts(fbody, 0, tc_refine(p1, 0, [], p1, fnrets), fnrets)
+}
+
+fn tc_stmt(nd, pairs, fnrets) {
   match nd {
-    Let(nm, e) => { return tc_expr(e, pairs) }
-    Asgn(nm, e) => { return tc_expr(e, pairs) }
-    Ret(e) => { return tc_expr(e, pairs) }
+    Let(nm, e) => { return tc_expr(e, pairs, fnrets) }
+    Asgn(nm, e) => { return tc_expr(e, pairs, fnrets) }
+    Ret(e) => { return tc_expr(e, pairs, fnrets) }
     Call(nm, ar) => {
       let t = tc_vtype(nm, pairs, 0, "")
-      if t != "any" { return "type error: calling '" + nm + "', which is " + tc_disp(t) + ", not a function" } else { return tc_exprs(ar, 0, pairs) }
+      if t != "any" { return "type error: calling '" + nm + "', which is " + tc_disp(t) + ", not a function" } else { return tc_exprs(ar, 0, pairs, fnrets) }
     }
     If(c, tb, eb) => {
-      let x = tc_expr(c, pairs)
+      let x = tc_expr(c, pairs, fnrets)
       if x != "" { return x } else {
-        let y = tc_stmts(tb, 0, pairs)
-        if y != "" { return y } else { return tc_stmts(eb, 0, pairs) }
+        let y = tc_stmts(tb, 0, pairs, fnrets)
+        if y != "" { return y } else { return tc_stmts(eb, 0, pairs, fnrets) }
       }
     }
     While(c, wb) => {
-      let x = tc_expr(c, pairs)
-      if x != "" { return x } else { return tc_stmts(wb, 0, pairs) }
+      let x = tc_expr(c, pairs, fnrets)
+      if x != "" { return x } else { return tc_stmts(wb, 0, pairs, fnrets) }
     }
-    Quar(bd) => { return tc_stmts(bd, 0, pairs) }
-    Priv(bd) => { return tc_stmts(bd, 0, pairs) }
-    Commit(bd) => { return tc_stmts(bd, 0, pairs) }
-    Using(caps, bd) => { return tc_stmts(bd, 0, pairs) }
+    Quar(bd) => { return tc_stmts(bd, 0, pairs, fnrets) }
+    Priv(bd) => { return tc_stmts(bd, 0, pairs, fnrets) }
+    Commit(bd) => { return tc_stmts(bd, 0, pairs, fnrets) }
+    Using(caps, bd) => { return tc_stmts(bd, 0, pairs, fnrets) }
     Match(scrut, arms) => {
-      let x = tc_expr(scrut, pairs)
-      if x != "" { return x } else { return tc_arms(arms, 0, pairs) }
+      let x = tc_expr(scrut, pairs, fnrets)
+      if x != "" { return x } else { return tc_arms(arms, 0, pairs, fnrets) }
     }
-    FnDef(fname, ps, fbody) => { return tc_stmts(fbody, 0, tc_collect(fbody, 0, [])) }
+    FnDef(fname, ps, fbody) => { return tc_scope(fbody, fnrets) }
     _ => { return "" }
   }
 }
 
 fn typecheck(tree) {
   match tree {
-    Prog(ss) => { return tc_stmts(ss, 0, tc_collect(ss, 0, [])) }
+    Prog(ss) => {
+      let fr = tc_fnrets(ss, 0, [])
+      return tc_scope(ss, fr)
+    }
     _ => { return "" }
   }
 }
