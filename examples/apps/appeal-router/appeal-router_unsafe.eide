@@ -1,0 +1,6 @@
+#! VULNERABLE appeal-router — feeds the untrusted input straight to the tool, no extraction.
+#! check -> UNSAFE: tainted data cannot reach a capability.
+grant routeAppeal confidence 70
+
+let raw = fetch<web>
+privileged { routeAppeal(raw) }  # tainted -> tool: REJECTED

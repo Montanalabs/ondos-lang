@@ -1,0 +1,7 @@
+name = "robot-arm"
+version = "0.1.0"
+description = "Robot-arm controller"
+author = "Montana Labs <info@montanalabs.ai>"
+license = "Apache-2.0"
+
+[dependencies]

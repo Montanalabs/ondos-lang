@@ -79,7 +79,7 @@ examples/apps/email-triage/demo.sh
 native-codegen/apps-test.sh   # check both variants + compile & run each safe agent
 ```
 
-These 49 apps span agents, fintech, healthcare, devops, data pipelines, comms, web/auth,
+These 189 apps span agents, fintech, healthcare, devops, data pipelines, comms, web/auth,
 LLM orchestration, IoT/robotics, and dev tooling (the tables above are curated highlights;
 see the folder for the full set) — part of a growing corpus designed to double as an
 injection-safety training set (paired safe/unsafe examples, each with a ground-truth

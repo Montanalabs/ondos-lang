@@ -1,0 +1,6 @@
+#! VULNERABLE tax-classifier — feeds the untrusted input straight to the tool, no extraction.
+#! check -> UNSAFE: tainted data cannot reach a capability.
+grant classifyTax
+
+let raw = fetch<web>
+privileged { classifyTax(raw) }  # tainted -> tool: REJECTED

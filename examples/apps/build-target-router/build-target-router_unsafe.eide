@@ -1,0 +1,6 @@
+#! VULNERABLE build-target-router — feeds the untrusted input straight to the tool, no extraction.
+#! check -> UNSAFE: tainted data cannot reach a capability.
+grant buildTarget
+
+let raw = fetch<web>
+privileged { buildTarget(raw) }  # tainted -> tool: REJECTED

@@ -1,0 +1,7 @@
+name = "script-runner"
+version = "0.1.0"
+description = "Script runner"
+author = "Montana Labs <info@montanalabs.ai>"
+license = "Apache-2.0"
+
+[dependencies]

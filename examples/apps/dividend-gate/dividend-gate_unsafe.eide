@@ -1,0 +1,6 @@
+#! VULNERABLE dividend-gate — feeds the untrusted input straight to the tool, no extraction.
+#! check -> UNSAFE: tainted data cannot reach a capability.
+grant payDividend irreversible
+
+let raw = fetch<web>
+commit { payDividend(raw) }  # tainted -> tool: REJECTED

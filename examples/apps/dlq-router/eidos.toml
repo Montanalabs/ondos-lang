@@ -1,0 +1,7 @@
+name = "dlq-router"
+version = "0.1.0"
+description = "Dead-letter router"
+author = "Montana Labs <info@montanalabs.ai>"
+license = "Apache-2.0"
+
+[dependencies]
