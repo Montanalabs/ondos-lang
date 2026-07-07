@@ -1,7 +1,0 @@
-name = "regex-engine"
-version = "0.1.0"
-description = "Rule/regex engine"
-author = "Montana Labs <info@montanalabs.ai>"
-license = "Apache-2.0"
-
-[dependencies]

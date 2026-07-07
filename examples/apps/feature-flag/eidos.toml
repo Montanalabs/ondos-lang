@@ -1,7 +1,0 @@
-name = "feature-flag"
-version = "0.1.0"
-description = "Feature-flag toggler"
-author = "Montana Labs <info@montanalabs.ai>"
-license = "Apache-2.0"
-
-[dependencies]

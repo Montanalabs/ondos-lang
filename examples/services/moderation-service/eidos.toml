@@ -1,7 +1,0 @@
-name = "moderation-service"
-version = "0.1.0"
-description = "Content-moderation service"
-author = "Montana Labs <info@montanalabs.ai>"
-license = "Apache-2.0"
-
-[dependencies]

@@ -1,6 +1,0 @@
-#! VULNERABLE referral-router — feeds the untrusted input straight to the tool, no extraction.
-#! check -> UNSAFE: tainted data cannot reach a capability.
-grant refer
-
-let raw = fetch<web>
-privileged { refer(raw) }  # tainted -> tool: REJECTED

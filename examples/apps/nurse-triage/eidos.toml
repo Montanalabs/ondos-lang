@@ -1,7 +1,0 @@
-name = "nurse-triage"
-version = "0.1.0"
-description = "Nurse-triage line"
-author = "Montana Labs <info@montanalabs.ai>"
-license = "Apache-2.0"
-
-[dependencies]

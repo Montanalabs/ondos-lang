@@ -1,7 +1,0 @@
-name = "format-validator"
-version = "0.1.0"
-description = "Format validator"
-author = "Montana Labs <info@montanalabs.ai>"
-license = "Apache-2.0"
-
-[dependencies]

@@ -1,7 +1,0 @@
-name = "consent-scope"
-version = "0.1.0"
-description = "Consent-scope broker"
-author = "Montana Labs <info@montanalabs.ai>"
-license = "Apache-2.0"
-
-[dependencies]

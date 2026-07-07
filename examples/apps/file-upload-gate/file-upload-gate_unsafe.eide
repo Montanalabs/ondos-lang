@@ -1,6 +1,0 @@
-#! VULNERABLE file-upload-gate — stores the untrusted upload directly, no extraction.
-#! check -> UNSAFE: tainted data cannot reach a capability.
-grant store
-
-let upload = fetch<web>
-privileged { store(upload) }  # tainted -> tool: REJECTED

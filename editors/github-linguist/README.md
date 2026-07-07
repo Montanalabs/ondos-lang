@@ -16,7 +16,7 @@ A new language is accepted only when **all** of these hold:
 2. **An open-source highlighting grammar.** We have it: `editors/vscode/syntaxes/eidos.tmLanguage.json`
    (scopeName `source.eidos`, Apache-2.0). Upstream adds it as a `vendor/grammars`
    submodule and maps the scope in `grammars.yml`.
-3. **Sample files** in `samples/Eidos/`. Copy a handful from `examples/` and
+3. **Sample files** in `samples/Eidos/`. Copy a handful from the language repo `examples/` and the sibling `eidos-examples/` corpus, e.g.
    `examples/apps/` (e.g. `agent_safe.eide`, an app's `_safe.eide`).
 4. **A `languages.yml` entry.** Ready in [`languages.yml`](./languages.yml).
 5. **A unique, unambiguous extension.** `.eide` — no known collision.
@@ -27,7 +27,7 @@ A new language is accepted only when **all** of these hold:
 |-----------|-------|
 | Grammar (tmLanguage, OSS) | ✅ `editors/vscode/syntaxes/eidos.tmLanguage.json` |
 | `languages.yml` stanza | ✅ `editors/github-linguist/languages.yml` |
-| Samples | ✅ available in `examples/` (copy into `samples/Eidos/` at PR time) |
+| Samples | ✅ available in `eidos-examples/` (copy into `samples/Eidos/` at PR time) |
 | Unique extension `.eide` | ✅ |
 | **200 unique repositories** | ⏳ **the only blocker** — tracked separately |
 

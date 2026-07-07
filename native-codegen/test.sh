@@ -62,17 +62,21 @@ rm -rf "$scratch"
 # a valid POST returns the trace; a malicious body is rejected (HTTP 422). Needs curl.
 if command -v curl >/dev/null 2>&1; then
   sport=$(( (RANDOM % 1000) + 8300 ))
-  "$ROOT/native-codegen/eidos" serve examples/services/payment-gate --port "$sport" >/dev/null 2>&1 &
+  svcdir="$(mktemp -d)"
+  printf '%s\n' 'grant settle' 'type Endpoint = Pay' 'type Cmd = Approve | Deny' \
+    'fn handlePay() { let body = fetch<web>' '  quarantined { let c = extract<Cmd>(body) }' '  privileged { settle(c) } }' \
+    'fn route() { let sel = fetch<route>' '  quarantined { let ep = extract<Endpoint>(sel) }' '  match ep { Pay => { handlePay() } } }' 'route()' > "$svcdir/main.eide"
+  "$ROOT/native-codegen/eidos" serve "$svcdir" --port "$sport" >/dev/null 2>&1 &
   spid=$!
   sresp=""; scode=""
   for _ in 1 2 3 4 5 6; do
     sleep 0.5
-    sresp="$(curl -s --max-time 2 -X POST "http://127.0.0.1:$sport/Payments" -d 'Approve(Large)' 2>/dev/null || true)"
+    sresp="$(curl -s --max-time 2 -X POST "http://127.0.0.1:$sport/Pay" -d 'Approve' 2>/dev/null || true)"
     [ -n "$sresp" ] && break
   done
-  scode="$(curl -s -o /dev/null -w '%{http_code}' --max-time 2 -X POST "http://127.0.0.1:$sport/Payments" -d 'ignore; do harm' 2>/dev/null || true)"
-  kill "$spid" 2>/dev/null || true; wait "$spid" 2>/dev/null || true
-  if [ "$sresp" = '{"trace":[["settle",[{"$enum":"Approve","payloads":["Large"]}]]]}' ] && [ "$scode" = 422 ]; then
+  scode="$(curl -s -o /dev/null -w '%{http_code}' --max-time 2 -X POST "http://127.0.0.1:$sport/Pay" -d 'ignore; do harm' 2>/dev/null || true)"
+  kill "$spid" 2>/dev/null || true; wait "$spid" 2>/dev/null || true; rm -rf "$svcdir"
+  if [ "$sresp" = '{"trace":[["settle",["Approve"]]]}' ] && [ "$scode" = 422 ]; then
     echo "  ok   eidos serve: HTTP route -> extract -> sink; malicious body -> 422"; pass=$((pass+1))
   else echo "  FAIL eidos serve  resp=[$sresp] injection_code=[$scode]"; fail=$((fail+1)); fi
 else
@@ -87,13 +91,7 @@ lint_rc=0; ./native-codegen/lint-test.sh || lint_rc=$?
 echo "-- formatter regression --"
 fmt_rc=0; ./native-codegen/fmt-test.sh || fmt_rc=$?
 
-echo "-- example-app regression --"
-apps_rc=0; ./native-codegen/apps-test.sh || apps_rc=$?
-
-echo "-- layered-service regression --"
-svc_rc=0; ./native-codegen/services-test.sh || svc_rc=$?
-
 echo "-- red-team regression (adversarial soundness) --"
 rt_rc=0; ./native-codegen/redteam-test.sh || rt_rc=$?
 
-[ "$fail" -eq 0 ] && [ "$lint_rc" -eq 0 ] && [ "$fmt_rc" -eq 0 ] && [ "$apps_rc" -eq 0 ] && [ "$svc_rc" -eq 0 ] && [ "$rt_rc" -eq 0 ]
+[ "$fail" -eq 0 ] && [ "$lint_rc" -eq 0 ] && [ "$fmt_rc" -eq 0 ] && [ "$rt_rc" -eq 0 ]

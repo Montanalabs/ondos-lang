@@ -1,7 +1,0 @@
-name = "log-alerter"
-version = "0.1.0"
-description = "Log-parser alerting"
-author = "Montana Labs <info@montanalabs.ai>"
-license = "Apache-2.0"
-
-[dependencies]

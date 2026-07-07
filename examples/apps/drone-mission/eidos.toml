@@ -1,7 +1,0 @@
-name = "drone-mission"
-version = "0.1.0"
-description = "Drone mission gate"
-author = "Montana Labs <info@montanalabs.ai>"
-license = "Apache-2.0"
-
-[dependencies]

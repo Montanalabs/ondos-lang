@@ -1,6 +1,0 @@
-#! VULNERABLE autoscaler-gate — feeds the untrusted input straight to the tool, no extraction.
-#! check -> UNSAFE: tainted data cannot reach a capability.
-grant scale
-
-let raw = fetch<web>
-privileged { scale(raw) }  # tainted -> tool: REJECTED

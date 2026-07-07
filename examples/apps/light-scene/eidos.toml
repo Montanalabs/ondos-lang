@@ -1,7 +1,0 @@
-name = "light-scene"
-version = "0.1.0"
-description = "Light-scene agent"
-author = "Montana Labs <info@montanalabs.ai>"
-license = "Apache-2.0"
-
-[dependencies]

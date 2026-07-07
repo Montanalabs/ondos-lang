@@ -1,6 +1,0 @@
-#! VULNERABLE config-loader — feeds the untrusted input straight to the tool, no extraction.
-#! check -> UNSAFE: tainted data cannot reach a capability.
-grant set
-
-let raw = fetch<web>
-privileged { set(raw) }  # tainted -> tool: REJECTED

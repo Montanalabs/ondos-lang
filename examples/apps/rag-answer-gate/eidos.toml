@@ -1,7 +1,0 @@
-name = "rag-answer-gate"
-version = "0.1.0"
-description = "RAG answer gate"
-author = "Montana Labs <info@montanalabs.ai>"
-license = "Apache-2.0"
-
-[dependencies]

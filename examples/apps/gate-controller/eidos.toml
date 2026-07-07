@@ -1,7 +1,0 @@
-name = "gate-controller"
-version = "0.1.0"
-description = "Gate controller"
-author = "Montana Labs <info@montanalabs.ai>"
-license = "Apache-2.0"
-
-[dependencies]

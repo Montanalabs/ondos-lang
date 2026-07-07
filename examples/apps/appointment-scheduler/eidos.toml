@@ -1,7 +1,0 @@
-name = "appointment-scheduler"
-version = "0.1.0"
-description = "Appointment scheduler"
-author = "Montana Labs <info@montanalabs.ai>"
-license = "Apache-2.0"
-
-[dependencies]

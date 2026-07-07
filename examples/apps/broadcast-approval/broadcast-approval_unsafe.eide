@@ -1,6 +1,0 @@
-#! VULNERABLE broadcast-approval — feeds the untrusted input straight to the tool, no extraction.
-#! check -> UNSAFE: tainted data cannot reach a capability.
-grant broadcast irreversible
-
-let raw = fetch<web>
-commit { broadcast(raw) }  # tainted -> tool: REJECTED

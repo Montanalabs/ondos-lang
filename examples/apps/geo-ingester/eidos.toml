@@ -1,7 +1,0 @@
-name = "geo-ingester"
-version = "0.1.0"
-description = "Geospatial ingester"
-author = "Montana Labs <info@montanalabs.ai>"
-license = "Apache-2.0"
-
-[dependencies]

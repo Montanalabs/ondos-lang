@@ -1,6 +1,0 @@
-#! VULNERABLE mime-gate — feeds the untrusted input straight to the tool, no extraction.
-#! check -> UNSAFE: tainted data cannot reach a capability.
-grant storeFile
-
-let raw = fetch<web>
-privileged { storeFile(raw) }  # tainted -> tool: REJECTED

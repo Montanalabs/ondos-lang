@@ -1,6 +1,0 @@
-#! VULNERABLE session-gate — feeds the untrusted input straight to the tool, no extraction.
-#! check -> UNSAFE: tainted data cannot reach a capability.
-grant manageSession confidence 70
-
-let raw = fetch<web>
-privileged { manageSession(raw) }  # tainted -> tool: REJECTED

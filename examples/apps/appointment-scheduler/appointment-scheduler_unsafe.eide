@@ -1,6 +1,0 @@
-#! VULNERABLE appointment-scheduler — feeds the untrusted input straight to the tool with no extraction.
-#! check -> UNSAFE: tainted data cannot reach a capability.
-grant schedule
-
-let request = fetch<web>
-privileged { schedule(request) }  # tainted -> tool: REJECTED

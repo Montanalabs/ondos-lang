@@ -1,7 +1,0 @@
-#! VULNERABLE invoice-processor — pays out on the untrusted invoice directly, no extraction.
-#! check -> UNSAFE: tainted data cannot reach a capability.
-grant pay cost 10 irreversible confidence 80
-budget 100
-
-let invoice = fetch<web>
-commit { pay(invoice) }  # tainted -> irreversible payment: REJECTED

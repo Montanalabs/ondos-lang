@@ -1,6 +1,0 @@
-#! VULNERABLE plugin-loader — feeds the untrusted input straight to the tool, no extraction.
-#! check -> UNSAFE: tainted data cannot reach a capability.
-grant loadPlugin
-
-let raw = fetch<web>
-using loadPlugin { privileged { loadPlugin(raw) } }  # tainted -> tool: REJECTED

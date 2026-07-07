@@ -1,7 +1,0 @@
-name = "consent-processor"
-version = "0.1.0"
-description = "Consent-form processor"
-author = "Montana Labs <info@montanalabs.ai>"
-license = "Apache-2.0"
-
-[dependencies]

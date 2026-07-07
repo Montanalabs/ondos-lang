@@ -1,6 +1,0 @@
-#! VULNERABLE calendar assistant — replies with the untrusted request text directly.
-#! `check` -> UNSAFE: tainted request text reaches the calendar tool.
-grant respond
-
-let request = fetch<web>
-privileged { respond(request) }  # tainted -> tool: REJECTED

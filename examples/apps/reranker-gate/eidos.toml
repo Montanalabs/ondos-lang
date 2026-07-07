@@ -1,7 +1,0 @@
-name = "reranker-gate"
-version = "0.1.0"
-description = "Reranker gate"
-author = "Montana Labs <info@montanalabs.ai>"
-license = "Apache-2.0"
-
-[dependencies]

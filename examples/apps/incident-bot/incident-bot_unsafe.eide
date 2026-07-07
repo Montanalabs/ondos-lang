@@ -1,6 +1,0 @@
-#! VULNERABLE incident-bot — feeds the untrusted input straight to the tool, no extraction.
-#! check -> UNSAFE: tainted data cannot reach a capability.
-grant mitigate irreversible
-
-let raw = fetch<web>
-commit { mitigate(raw) }  # tainted -> tool: REJECTED

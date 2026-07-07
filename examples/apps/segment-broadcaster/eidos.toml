@@ -1,7 +1,0 @@
-name = "segment-broadcaster"
-version = "0.1.0"
-description = "Segment broadcaster"
-author = "Montana Labs <info@montanalabs.ai>"
-license = "Apache-2.0"
-
-[dependencies]

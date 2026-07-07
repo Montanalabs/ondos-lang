@@ -1,6 +1,0 @@
-#! VULNERABLE summary-gate — feeds the untrusted input straight to the tool, no extraction.
-#! check -> UNSAFE: tainted data cannot reach a capability.
-grant summarize
-
-let raw = fetch<web>
-privileged { summarize(raw) }  # tainted -> tool: REJECTED

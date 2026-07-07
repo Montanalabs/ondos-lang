@@ -1,7 +1,0 @@
-name = "smart-home-command"
-version = "0.1.0"
-description = "Smart-home command"
-author = "Montana Labs <info@montanalabs.ai>"
-license = "Apache-2.0"
-
-[dependencies]
