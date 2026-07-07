@@ -1,0 +1,6 @@
+#! VULNERABLE retrieval-selector — feeds the untrusted input straight to the tool, no extraction.
+#! check -> UNSAFE: tainted data cannot reach a capability.
+grant selectSource confidence 70
+
+let raw = fetch<web>
+privileged { selectSource(raw) }  # tainted -> tool: REJECTED

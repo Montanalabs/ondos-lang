@@ -1,0 +1,6 @@
+#! VULNERABLE mcp-tool-broker — feeds the untrusted input straight to the tool, no extraction.
+#! check -> UNSAFE: tainted data cannot reach a capability.
+grant invokeTool
+
+let raw = fetch<web>
+using invokeTool { privileged { invokeTool(raw) } }  # tainted -> tool: REJECTED

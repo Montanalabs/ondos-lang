@@ -1,0 +1,6 @@
+#! VULNERABLE digest-router — feeds the untrusted input straight to the tool, no extraction.
+#! check -> UNSAFE: tainted data cannot reach a capability.
+grant routeDigest
+
+let raw = fetch<web>
+privileged { routeDigest(raw) }  # tainted -> tool: REJECTED

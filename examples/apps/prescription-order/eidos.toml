@@ -1,0 +1,7 @@
+name = "prescription-order"
+version = "0.1.0"
+description = "Prescription order"
+author = "Montana Labs <info@montanalabs.ai>"
+license = "Apache-2.0"
+
+[dependencies]

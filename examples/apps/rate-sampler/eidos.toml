@@ -1,0 +1,7 @@
+name = "rate-sampler"
+version = "0.1.0"
+description = "Rate sampler"
+author = "Montana Labs <info@montanalabs.ai>"
+license = "Apache-2.0"
+
+[dependencies]

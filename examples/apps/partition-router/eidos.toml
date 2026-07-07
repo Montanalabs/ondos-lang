@@ -1,0 +1,7 @@
+name = "partition-router"
+version = "0.1.0"
+description = "Partition router"
+author = "Montana Labs <info@montanalabs.ai>"
+license = "Apache-2.0"
+
+[dependencies]

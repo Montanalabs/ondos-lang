@@ -1,0 +1,7 @@
+name = "password-reset"
+version = "0.1.0"
+description = "Password-reset flow"
+author = "Montana Labs <info@montanalabs.ai>"
+license = "Apache-2.0"
+
+[dependencies]

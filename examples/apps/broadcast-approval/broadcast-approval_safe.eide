@@ -1,0 +1,15 @@
+#! Broadcast approval — untrusted a draft can only ever become one of a fixed set of decisions over a
+#! closed type, never a tool argument. An injected instruction cannot be represented in the
+#! closed type, so it is rejected at the trust boundary (and re-clamped at run time by extract).
+#! @requires broadcast — the broadcast approval sink
+#! @effect io
+#! @irreversible
+#! @taint bridge — extract<Decision> turns the tainted input into a trusted decision
+grant broadcast irreversible
+
+type Segment = Everyone | Beta | Vip
+type Decision = Send(Segment) | Hold
+
+let raw = fetch<web>  # UNTRUSTED a draft — tainted
+quarantined { let d = extract<Decision>(raw) }  # only a fixed Decision (payloads too) crosses
+commit { broadcast(d) }  # act on the trusted decision only

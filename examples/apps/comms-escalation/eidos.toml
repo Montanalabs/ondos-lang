@@ -1,0 +1,7 @@
+name = "comms-escalation"
+version = "0.1.0"
+description = "Escalation bot"
+author = "Montana Labs <info@montanalabs.ai>"
+license = "Apache-2.0"
+
+[dependencies]

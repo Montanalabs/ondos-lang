@@ -1,0 +1,7 @@
+name = "tool-arg-clamp"
+version = "0.1.0"
+description = "Tool-argument clamp"
+author = "Montana Labs <info@montanalabs.ai>"
+license = "Apache-2.0"
+
+[dependencies]

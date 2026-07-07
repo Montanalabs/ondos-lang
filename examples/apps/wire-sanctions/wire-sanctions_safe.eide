@@ -1,0 +1,15 @@
+#! Wire-transfer sanctions check — untrusted a counterparty can only ever become one of a fixed set of decisions over a
+#! closed type, never a tool argument. An injected instruction cannot be represented in the
+#! closed type, so it is rejected at the trust boundary (and re-clamped at run time by extract).
+#! @requires screen — the wire-transfer sanctions check sink
+#! @effect io
+#! @confidence 75
+#! @taint bridge — extract<Decision> turns the tainted input into a trusted decision
+grant screen confidence 75
+
+type Party = Domestic | Vetted | Listed
+type Decision = Clear(Party) | Block
+
+let raw = fetch<web>  # UNTRUSTED a counterparty — tainted
+quarantined { let d = extract<Decision>(raw) confidence 75 }  # only a fixed Decision (payloads too) crosses
+privileged { screen(d) }  # act on the trusted decision only

@@ -1,0 +1,7 @@
+name = "appointment-reminder"
+version = "0.1.0"
+description = "Appointment reminder"
+author = "Montana Labs <info@montanalabs.ai>"
+license = "Apache-2.0"
+
+[dependencies]

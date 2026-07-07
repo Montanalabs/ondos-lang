@@ -1,0 +1,6 @@
+#! VULNERABLE rate-limit-gate — feeds the untrusted input straight to the tool, no extraction.
+#! check -> UNSAFE: tainted data cannot reach a capability.
+grant actLimited
+
+let raw = fetch<web>
+privileged { actLimited(raw) }  # tainted -> tool: REJECTED

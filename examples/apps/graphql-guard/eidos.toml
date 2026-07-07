@@ -1,0 +1,7 @@
+name = "graphql-guard"
+version = "0.1.0"
+description = "GraphQL resolver guard"
+author = "Montana Labs <info@montanalabs.ai>"
+license = "Apache-2.0"
+
+[dependencies]

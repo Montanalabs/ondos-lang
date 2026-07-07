@@ -1,0 +1,6 @@
+#! VULNERABLE thread-router — feeds the untrusted input straight to the tool, no extraction.
+#! check -> UNSAFE: tainted data cannot reach a capability.
+grant routeThread
+
+let raw = fetch<web>
+privileged { routeThread(raw) }  # tainted -> tool: REJECTED

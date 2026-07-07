@@ -1,0 +1,7 @@
+name = "loan-decision"
+version = "0.1.0"
+description = "Loan-decision assistant"
+author = "Montana Labs <info@montanalabs.ai>"
+license = "Apache-2.0"
+
+[dependencies]

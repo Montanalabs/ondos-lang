@@ -1,0 +1,7 @@
+name = "vitals-monitor"
+version = "0.1.0"
+description = "Vitals monitor"
+author = "Montana Labs <info@montanalabs.ai>"
+license = "Apache-2.0"
+
+[dependencies]

@@ -1,0 +1,7 @@
+name = "wire-sanctions"
+version = "0.1.0"
+description = "Wire-transfer sanctions check"
+author = "Montana Labs <info@montanalabs.ai>"
+license = "Apache-2.0"
+
+[dependencies]

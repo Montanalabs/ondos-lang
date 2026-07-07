@@ -1,0 +1,15 @@
+#! Session gate — untrusted a session token can only ever become one of a fixed set of decisions over a
+#! closed type, never a tool argument. An injected instruction cannot be represented in the
+#! closed type, so it is rejected at the trust boundary (and re-clamped at run time by extract).
+#! @requires manageSession — the session gate sink
+#! @effect io
+#! @confidence 70
+#! @taint bridge — extract<Decision> turns the tainted input into a trusted decision
+grant manageSession confidence 70
+
+type SessKind = Web | Mobile | Api
+type Decision = Renew(SessKind) | Revoke
+
+let raw = fetch<web>  # UNTRUSTED a session token — tainted
+quarantined { let d = extract<Decision>(raw) confidence 70 }  # only a fixed Decision (payloads too) crosses
+privileged { manageSession(d) }  # act on the trusted decision only

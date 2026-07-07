@@ -1,0 +1,7 @@
+name = "credit-limit-gate"
+version = "0.1.0"
+description = "Credit-limit gate"
+author = "Montana Labs <info@montanalabs.ai>"
+license = "Apache-2.0"
+
+[dependencies]
