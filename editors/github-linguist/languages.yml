@@ -1,0 +1,19 @@
+# Eidos — GitHub Linguist language definition (upstream-ready stanza).
+#
+# This is the exact block to paste, in alphabetical position, into
+# `lib/linguist/languages.yml` in a github-linguist/linguist pull request.
+# See ./README.md for the full checklist (grammar submodule, samples, the
+# 200-unique-repository adoption gate, and `script/update-ids`).
+#
+# `language_id` below is a provisional value; Linguist's `script/update-ids`
+# assigns/validates the canonical unique integer at PR time. Everything else is
+# final and matches editors/vscode (scopeName `source.eidos`, extension `.eide`).
+
+Eidos:
+  type: programming
+  color: "#0f9d8c"
+  extensions:
+  - ".eide"
+  tm_scope: source.eidos
+  ace_mode: text
+  language_id: 571890629
