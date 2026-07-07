@@ -1,0 +1,14 @@
+#! Template-engine guard — untrusted a template can only ever become one of a fixed set of decisions over a
+#! closed type, never a tool argument. An injected instruction cannot be represented in the
+#! closed type, so it is rejected at the trust boundary (and re-clamped at run time by extract).
+#! @requires emit — the template-engine guard sink
+#! @effect io
+#! @taint bridge — extract<Decision> turns the tainted input into a trusted decision
+grant emit
+
+type Node = Heading | Paragraph | ListItem
+type Decision = Render(Node) | Reject
+
+let raw = fetch<web>  # UNTRUSTED a template — tainted
+quarantined { let d = extract<Decision>(raw) }  # only a fixed Decision (payloads too) crosses
+privileged { emit(d) }  # act on the trusted decision only

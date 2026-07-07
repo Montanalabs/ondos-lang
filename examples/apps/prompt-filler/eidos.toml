@@ -1,0 +1,7 @@
+name = "prompt-filler"
+version = "0.1.0"
+description = "Prompt-template filler"
+author = "Montana Labs <info@montanalabs.ai>"
+license = "Apache-2.0"
+
+[dependencies]

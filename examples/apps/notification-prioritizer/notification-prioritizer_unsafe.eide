@@ -1,0 +1,6 @@
+#! VULNERABLE notification-prioritizer — feeds the untrusted input straight to the tool, no extraction.
+#! check -> UNSAFE: tainted data cannot reach a capability.
+grant send
+
+let raw = fetch<web>
+privileged { send(raw) }  # tainted -> tool: REJECTED

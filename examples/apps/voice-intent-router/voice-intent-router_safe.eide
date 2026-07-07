@@ -1,0 +1,14 @@
+#! Voice-assistant intent router — untrusted a voice transcript can only ever become one of a fixed set of decisions over a
+#! closed type, never a tool argument. An injected instruction cannot be represented in the
+#! closed type, so it is rejected at the trust boundary (and re-clamped at run time by extract).
+#! @requires act — the voice-assistant intent router sink
+#! @effect io
+#! @taint bridge — extract<Intent> turns the tainted input into a trusted decision
+grant act
+
+type Media = Music | News | Podcast
+type Intent = Play(Media) | Pause | Ignore
+
+let raw = fetch<web>  # UNTRUSTED a voice transcript — tainted
+quarantined { let d = extract<Intent>(raw) }  # only a fixed Intent (payloads too) crosses
+privileged { act(d) }  # act on the trusted decision only

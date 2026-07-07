@@ -1,0 +1,14 @@
+#! Form-submission handler — untrusted a form can only ever become one of a fixed set of decisions over a
+#! closed type, never a tool argument. An injected instruction cannot be represented in the
+#! closed type, so it is rejected at the trust boundary (and re-clamped at run time by extract).
+#! @requires process — the form-submission handler sink
+#! @effect io
+#! @taint bridge — extract<Decision> turns the tainted input into a trusted decision
+grant process
+
+type Kind = Signup | Contact | Feedback
+type Decision = Submit(Kind) | Reject
+
+let raw = fetch<web>  # UNTRUSTED a form — tainted
+quarantined { let d = extract<Decision>(raw) }  # only a fixed Decision (payloads too) crosses
+privileged { process(d) }  # act on the trusted decision only

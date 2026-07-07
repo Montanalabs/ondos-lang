@@ -1,0 +1,6 @@
+#! VULNERABLE email-to-ticket — feeds the untrusted input straight to the tool, no extraction.
+#! check -> UNSAFE: tainted data cannot reach a capability.
+grant open
+
+let raw = fetch<web>
+privileged { open(raw) }  # tainted -> tool: REJECTED

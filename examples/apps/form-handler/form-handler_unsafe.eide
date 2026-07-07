@@ -1,0 +1,6 @@
+#! VULNERABLE form-handler — feeds the untrusted input straight to the tool, no extraction.
+#! check -> UNSAFE: tainted data cannot reach a capability.
+grant process
+
+let raw = fetch<web>
+privileged { process(raw) }  # tainted -> tool: REJECTED

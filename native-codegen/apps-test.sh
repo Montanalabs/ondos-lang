@@ -14,6 +14,16 @@ apps=(
   "document-classifier:Classify(Invoice)" "invoice-processor:Pay(Acme)" "triage-bot:Route(High)"
   "firewall-agent:Block(External)" "log-alerter:Alert(Warning)" "file-upload-gate:Accept(Pdf)"
   "rag-answer-gate:Answer(Docs)" "query-builder:Where(Status)"
+  "voice-intent-router:Play(Music)" "browser-extension-agent:Click(Submit)"
+  "expense-reimbursement:Reimburse(Travel)" "refund-bot:Refund(Pro)" "lab-router:Notify(Cardiology)"
+  "med-interaction:Warn(Moderate)" "consent-processor:Grant(Billing)"
+  "telehealth-intake:Assign(Dermatology)" "kubectl-agent:Scale(Api)" "dns-gate:SetRecord(Prod)"
+  "backup-restore:Restore(Nightly)" "csv-validator:Ingest(Orders)" "scraper-normalizer:Store(Book)"
+  "etl-gate:Map(Warehouse)" "config-loader:Apply(Timeout)" "sms-bot:Command(Status)"
+  "translate-router:Route(Spanish)" "notification-prioritizer:Notify(Push)"
+  "email-to-ticket:Create(Support)" "form-handler:Submit(Signup)" "feature-flag:Toggle(DarkMode)"
+  "prompt-filler:Fill(UserName)" "memory-writer:Store(Preference)" "code-eval-gate:Eval(Arithmetic)"
+  "template-guard:Render(Heading)"
 )
 pass=0; fail=0
 for e in "${apps[@]}"; do
