@@ -1732,20 +1732,76 @@ fn wellformed(tree) {
 
 # --- basic type checking: reject operations the runtime would fault on ----------
 # Eidos is dynamically typed with coercion: `+` concatenates (`"x" + 1` = "x1"), and
-# `==`/`and`/`or` accept anything — so those are NEVER flagged. But `-`/`*`/`/` on a
-# non-number, an ordered comparison across different scalar types, and calling /
-# indexing / field-accessing a scalar all FAULT at run time. This pass flags exactly
-# those, and ONLY when a type is known. A variable's type is inferred program-wide and
-# only when ALL its bindings agree on one scalar (int/str/bool); any disagreement or
-# non-scalar binding makes it `any` (unchecked). Inference is scoped PER FUNCTION (each
-# fn body and the top-level collect their own bindings — names are never merged across
-# scopes). Params and call results are `any`. So it never rejects a valid program. Full
-# inference (records/lists, cross-statement flow) is the next increment.
+# `==`/`and`/`or` accept anything — so those are NEVER flagged. This pass flags exactly
+# the operations that FAULT at run time (all verified against the runtime):
+#   - `-`/`*`/`/` on a non-number
+#   - ordered comparison (`<`/`>`/`<=`/`>=`) across different scalar types
+#   - calling / indexing / field-accessing the wrong shape (call a value, index a
+#     record/scalar, field-access a list/scalar, or a record field that doesn't exist)
+# It flags ONLY when a type is known. Types: scalars, "map", "list"/"list:<elem>",
+# "rec"/"rec:|f|" (known fields), else "any" (unchecked). They come from literals, native
+# builtins with a fixed return type (len->int, trim->str, split->list, ...), list-element
+# and record-field literals. A VARIABLE is typed only when ALL its bindings in its scope
+# agree; inference is scoped PER FUNCTION (names are never merged across scopes). Params,
+# user-fn results, and any disagreement are `any`. So it never rejects a valid program
+# (0 false positives across the corpus + toolchain sources). Next: user-fn return types
+# and per-statement narrowing.
+# Native builtins with a FIXED return type (verified against the runtime), so a value
+# bound from one carries that type (`let n = len(xs)  n()` -> calling an int -> flagged).
+fn tc_btype(nm) {
+  if nm == "len" or nm == "index_of" { return "int" } else {
+    if nm == "substring" or nm == "to_upper" or nm == "to_lower" or nm == "trim" or nm == "replace" { return "str" } else {
+      if nm == "has_key" or nm == "contains" or nm == "starts_with" or nm == "ends_with" or nm == "fileExists" { return "bool" } else {
+        if nm == "keys" or nm == "values" or nm == "split" or nm == "listDir" or nm == "append" { return "list" } else { return "any" }
+      }
+    }
+  }
+}
+# Structured type strings: scalars "int"/"str"/"bool", "map", "list" / "list:<elem>",
+# "rec" / "rec:|f1|f2|" (known field set, pipe-delimited), and "any" (unknown -> unchecked).
+fn tc_isrec(t) { if t == "rec" { return true } else { return starts_with(t, "rec:") } }
+fn tc_islist(t) { if t == "list" { return true } else { return starts_with(t, "list:") } }
+fn tc_rec_has(t, f) { if t == "rec" { return true } else { return contains(t, "|" + f + "|") } }
+fn tc_list_elem(t) { if starts_with(t, "list:") { return substring(t, 5, len(t)) } else { return "any" } }
+fn tc_disp(t) {
+  if t == "int" { return "a number" } else {
+    if t == "str" { return "a string" } else {
+      if t == "bool" { return "a bool" } else {
+        if tc_islist(t) { return "a list" } else {
+          if t == "map" { return "a map" } else { if tc_isrec(t) { return "a record" } else { return "a value" } }
+        }
+      }
+    }
+  }
+}
+fn tc_recstr(fnames, i, acc) {
+  if i >= len(fnames) { return acc } else { return tc_recstr(fnames, i + 1, acc + fnames[i] + "|") }
+}
+fn tc_allsame(elems, i, t) {
+  if i >= len(elems) { return t } else { if tc_shallow(elems[i]) == t { return tc_allsame(elems, i + 1, t) } else { return "mixed" } }
+}
+fn tc_listty(elems) {
+  if len(elems) == 0 {
+    return "list"
+  } else {
+    let t0 = tc_shallow(elems[0])
+    if t0 == "int" or t0 == "str" or t0 == "bool" {
+      if tc_allsame(elems, 1, t0) == t0 { return "list:" + t0 } else { return "list" }
+    } else {
+      return "list"
+    }
+  }
+}
+
 fn tc_shallow(e) {
   match e {
     IntLit(v) => { return "int" }
     StrLit(sv) => { return "str" }
     BoolLit(bv) => { return "bool" }
+    Call(nm, ar) => { return tc_btype(nm) }
+    RecLit(rfn, fvals) => { return tc_recstr(rfn, 0, "rec:|") }
+    ListLit(elems) => { return tc_listty(elems) }
+    MapLit(kx, vx) => { return "map" }
     Bin(op, l, r) => {
       if op == "+" {
         if tc_shallow(l) == "int" and tc_shallow(r) == "int" { return "int" } else { return "any" }
@@ -1801,6 +1857,11 @@ fn tc_etype(e, pairs) {
     StrLit(sv) => { return "str" }
     BoolLit(bv) => { return "bool" }
     VarRef(nm) => { return tc_vtype(nm, pairs, 0, "") }
+    Call(nm, ar) => { return tc_btype(nm) }
+    RecLit(rfn, fvals) => { return tc_recstr(rfn, 0, "rec:|") }
+    ListLit(elems) => { return tc_listty(elems) }
+    MapLit(kx, vx) => { return "map" }
+    IndexAcc(cont, idx) => { return tc_list_elem(tc_etype(cont, pairs)) }
     Bin(op, l, r) => {
       if op == "+" {
         if tc_etype(l, pairs) == "int" and tc_etype(r, pairs) == "int" { return "int" } else { return "any" }
@@ -1812,18 +1873,16 @@ fn tc_etype(e, pairs) {
   }
 }
 
-fn tc_scalar(t) { if t == "int" or t == "str" or t == "bool" { return true } else { return false } }
-
 fn tc_bin(op, l, r, pairs) {
   let tl = tc_etype(l, pairs)
   let tr = tc_etype(r, pairs)
   if op == "-" or op == "*" or op == "/" {
-    if tl == "str" or tl == "bool" { return "type error: arithmetic '" + op + "' needs numbers, got a " + tl } else {
-      if tr == "str" or tr == "bool" { return "type error: arithmetic '" + op + "' needs numbers, got a " + tr } else { return "" }
+    if tl != "int" and tl != "any" { return "type error: arithmetic '" + op + "' needs numbers, got " + tc_disp(tl) } else {
+      if tr != "int" and tr != "any" { return "type error: arithmetic '" + op + "' needs numbers, got " + tc_disp(tr) } else { return "" }
     }
   } else {
     if op == ">" or op == "<" or op == ">=" or op == "<=" {
-      if tl != "any" and tr != "any" and tl != tr { return "type error: comparing a " + tl + " with a " + tr } else { return "" }
+      if (tl == "int" or tl == "str" or tl == "bool") and (tr == "int" or tr == "str" or tr == "bool") and tl != tr { return "type error: comparing " + tc_disp(tl) + " with " + tc_disp(tr) } else { return "" }
     } else {
       return ""
     }
@@ -1850,7 +1909,7 @@ fn tc_expr(e, pairs) {
     }
     Call(nm, ar) => {
       let t = tc_vtype(nm, pairs, 0, "")
-      if tc_scalar(t) { return "type error: calling '" + nm + "', which is a " + t + ", not a function" } else { return tc_exprs(ar, 0, pairs) }
+      if t != "any" { return "type error: calling '" + nm + "', which is " + tc_disp(t) + ", not a function" } else { return tc_exprs(ar, 0, pairs) }
     }
     IndexAcc(cont, idx) => {
       let a = tc_expr(cont, pairs)
@@ -1858,7 +1917,7 @@ fn tc_expr(e, pairs) {
         let b = tc_expr(idx, pairs)
         if b != "" { return b } else {
           let tc = tc_etype(cont, pairs)
-          if tc_scalar(tc) { return "type error: indexing a " + tc + " (not a list or map)" } else { return "" }
+          if tc == "any" or tc_islist(tc) or tc == "map" { return "" } else { return "type error: indexing " + tc_disp(tc) + " (only lists and maps are indexable)" }
         }
       }
     }
@@ -1866,7 +1925,13 @@ fn tc_expr(e, pairs) {
       let a = tc_expr(rec, pairs)
       if a != "" { return a } else {
         let tr = tc_etype(rec, pairs)
-        if tc_scalar(tr) { return "type error: field access '." + fname + "' on a " + tr } else { return "" }
+        if tr == "any" { return "" } else {
+          if tc_isrec(tr) {
+            if tc_rec_has(tr, fname) { return "" } else { return "type error: record has no field '" + fname + "'" }
+          } else {
+            return "type error: field access '." + fname + "' on " + tc_disp(tr)
+          }
+        }
       }
     }
     Extract(ty, e2, conf) => { return tc_expr(e2, pairs) }
@@ -1905,7 +1970,7 @@ fn tc_stmt(nd, pairs) {
     Ret(e) => { return tc_expr(e, pairs) }
     Call(nm, ar) => {
       let t = tc_vtype(nm, pairs, 0, "")
-      if tc_scalar(t) { return "type error: calling '" + nm + "', which is a " + t + ", not a function" } else { return tc_exprs(ar, 0, pairs) }
+      if t != "any" { return "type error: calling '" + nm + "', which is " + tc_disp(t) + ", not a function" } else { return tc_exprs(ar, 0, pairs) }
     }
     If(c, tb, eb) => {
       let x = tc_expr(c, pairs)

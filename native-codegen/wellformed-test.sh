@@ -37,6 +37,15 @@ ill "index a scalar"         'grant emit\nlet x = 5\nprivileged { emit(x[0]) }'
 ok  "string concat with +"   'grant emit\nprivileged { emit("id-" + 5) }'
 ok  "int arithmetic"         'grant emit\nlet a = 3\nlet b = a * 2 - 1\nprivileged { emit(b) }'
 ok  "same-name diff scopes"  'grant emit\nfn a(x) { return x - 1 }\nfn b(x) { let x2 = "s"\n  return x2 }\nlet r = a(5)\nprivileged { emit(r) }'
+ill "arithmetic on list"     'grant emit\nlet xs = [1, 2]\nprivileged { emit(xs - 1) }'
+ill "call a container"       'grant emit\nlet r = { a : 1 }\nprivileged { emit(r()) }'
+ill "index a record"         'grant emit\nlet r = { a : 1 }\nprivileged { emit(r[0]) }'
+ill "record missing field"   'grant emit\nlet r = { a : 1, b : 2 }\nprivileged { emit(r.c) }'
+ill "builtin ret misuse"     'grant emit\nlet s = trim("x ")\nprivileged { emit(s - 1) }'
+ill "list element type"      'grant emit\nlet xs = ["a", "b"]\nprivileged { emit(xs[0] - 1) }'
+ok  "index a list"           'grant emit\nlet xs = [1, 2]\nprivileged { emit(xs[0]) }'
+ok  "record good field"      'grant emit\nlet r = { a : 1, b : 2 }\nprivileged { emit(r.a) }'
+ok  "len result is int"      'grant emit\nlet xs = [1]\nlet n = len(xs)\nprivileged { emit(n - 1) }'
 rm -rf "$tmp"
 echo "== wellformed: $pass passed, $fail failed =="
 [ "$fail" -eq 0 ]
