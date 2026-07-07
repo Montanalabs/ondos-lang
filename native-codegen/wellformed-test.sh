@@ -53,6 +53,16 @@ ill "narrow rec field via let" 'grant emit\nlet r = { a : "s" }\nlet x = r.a\npr
 ok  "fn returns int"           'grant emit\nfn g() { return 5 }\nlet r = g()\nprivileged { emit(r - 1) }'
 ok  "fn mixed returns"         'grant emit\nfn g(b) { if b > 0 { return 1 } else { return "s" } }\nprivileged { emit(g(1)) }'
 ok  "narrow int elem"          'grant emit\nlet xs = [1, 2]\nlet x = xs[0]\nprivileged { emit(x - 1) }'
+perr() { # malformed source MUST be a PARSE ERROR (never SAFE/UNSAFE/hang)
+  v="$(verdict "$1" "$2")"
+  case "$v" in "PARSE ERROR:"*) pass=$((pass + 1)); printf '  ok     %-26s -> %s\n' "$1" "$v";;
+               *) fail=$((fail + 1)); printf '  FAIL   %-26s -> %s (want PARSE ERROR)\n' "$1" "$v";; esac
+}
+perr "missing brace"         'grant emit\nif 1 > 0 { emit(1)'
+perr "garbage tokens"        'grant emit\n@@@ !!!'
+perr "unterminated string"   'grant emit\nlet x = "abc\nprivileged { emit(x) }'
+perr "unmatched close"       'grant emit\n} }'
+perr "invalid character"     'grant emit\nlet x = 1\nprivileged { emit(x) }\n&'
 rm -rf "$tmp"
 echo "== wellformed: $pass passed, $fail failed =="
 [ "$fail" -eq 0 ]

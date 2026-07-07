@@ -2097,23 +2097,68 @@ fn typecheck(tree) {
   }
 }
 
-let src = loadSource("input.eide")
-let tree = Prog(resolve_all(src))
-let wf = wellformed(tree)
-let ty = typecheck(tree)
-let result = check_program(tree)
-let cbad = cost_check(tree)
-let confbad = conf_check(tree)
-privileged {
-  if wf != "" {
-    emit("ILL-FORMED: " + wf)
+# --- source front-gate: reject malformed input with a clear PARSE ERROR before it can
+# reach the (recursive-descent) parser, so `check` never hangs, never crashes, and never
+# prints SAFE on garbage. It scans the raw source exactly as the lexer does — skipping
+# `#` comments and `"` string bodies — then verifies brackets balance, strings close, and
+# every code character is legal Eidos punctuation. Comment/string prose (em-dashes, `@`,
+# backticks, ...) is skipped, so this is false-positive-free on real programs.
+fn pg_punct(c) {
+  return c == "(" or c == ")" or c == "{" or c == "}" or c == "[" or c == "]"
+      or c == "," or c == ":" or c == "." or c == "|" or c == "=" or c == "<"
+      or c == ">" or c == "+" or c == "-" or c == "*" or c == "/" or c == "!"
+}
+# skip a string body from i (just past the opening quote); returns the index past the
+# closing quote, or -1 if the source ends first (unterminated).
+fn pg_str(s, i) {
+  if i >= len(s) { return 0 - 1 } else {
+    let c = char_at(s, i)
+    if c == "\"" { return i + 1 } else { if c == "\\" { return pg_str(s, i + 2) } else { return pg_str(s, i + 1) } }
+  }
+}
+fn pg_scan(s, i, cb, cp, cs) {
+  if i >= len(s) {
+    if cb > 0 { return "unclosed '{'" } else { if cp > 0 { return "unclosed '('" } else { if cs > 0 { return "unclosed '['" } else { return "" } } }
   } else {
-    if ty != "" {
-      emit("ILL-FORMED: " + ty)
+    let c = char_at(s, i)
+    if c == "#" { return pg_scan(s, scan_while(s, i, is_not_newline), cb, cp, cs) } else {
+    if c == "\"" { let e = pg_str(s, i + 1)  if e < 0 { return "unterminated string literal" } else { return pg_scan(s, e, cb, cp, cs) } } else {
+    if is_alnum(c) or is_space(c) { return pg_scan(s, i + 1, cb, cp, cs) } else {
+    if c == "{" { return pg_scan(s, i + 1, cb + 1, cp, cs) } else {
+    if c == "}" { if cb == 0 { return "unmatched '}'" } else { return pg_scan(s, i + 1, cb - 1, cp, cs) } } else {
+    if c == "(" { return pg_scan(s, i + 1, cb, cp + 1, cs) } else {
+    if c == ")" { if cp == 0 { return "unmatched ')'" } else { return pg_scan(s, i + 1, cb, cp - 1, cs) } } else {
+    if c == "[" { return pg_scan(s, i + 1, cb, cp, cs + 1) } else {
+    if c == "]" { if cs == 0 { return "unmatched ']'" } else { return pg_scan(s, i + 1, cb, cp, cs - 1) } } else {
+    if pg_punct(c) { return pg_scan(s, i + 1, cb, cp, cs) } else {
+      return "unexpected character '" + c + "'"
+    } } } } } } } } } }
+  }
+}
+fn parse_gate(s) { return pg_scan(s, 0, 0, 0, 0) }
+
+let src = loadSource("input.eide")
+let pe = parse_gate(src)
+privileged {
+  if pe != "" {
+    emit("PARSE ERROR: " + pe)
+  } else {
+    let tree = Prog(resolve_all(src))
+    let wf = wellformed(tree)
+    if wf != "" {
+      emit("ILL-FORMED: " + wf)
     } else {
-      match result {
-        St(t, c, f, r, b) => {
-          if b == 0 and cbad == 0 and confbad == 0 { emit("SAFE") } else { emit("UNSAFE") }
+      let ty = typecheck(tree)
+      if ty != "" {
+        emit("ILL-FORMED: " + ty)
+      } else {
+        let result = check_program(tree)
+        let cbad = cost_check(tree)
+        let confbad = conf_check(tree)
+        match result {
+          St(t, c, f, r, b) => {
+            if b == 0 and cbad == 0 and confbad == 0 { emit("SAFE") } else { emit("UNSAFE") }
+          }
         }
       }
     }

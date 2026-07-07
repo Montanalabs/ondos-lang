@@ -257,6 +257,10 @@ Value f_tc_stmts(const Value *argv);
 Value f_tc_scope(const Value *argv);
 Value f_tc_stmt(const Value *argv);
 Value f_typecheck(const Value *argv);
+Value f_pg_punct(const Value *argv);
+Value f_pg_str(const Value *argv);
+Value f_pg_scan(const Value *argv);
+Value f_parse_gate(const Value *argv);
 Value f_map(const Value *argv) {
   (void)argv;
   Value v_f = argv[0];
@@ -714,6 +718,9 @@ Value f_scan_string(const Value *argv) {
   Value v_s = argv[0];
   Value v_i = argv[1];
   Value v_acc = argv[2];
+  if (ei_truthy(ei_ge(v_i, ei_len(v_s)))) {
+  return ei_enumv("PR", (Value[]){v_acc, v_i}, 2);
+  } else {
   Value v_c = f_char_at((const Value[]){v_s, v_i});
   if (ei_truthy(ei_eq(v_c, ei_str("\"")))) {
   return ei_enumv("PR", (Value[]){v_acc, ei_add(v_i, ei_int(1))}, 2);
@@ -722,6 +729,7 @@ Value f_scan_string(const Value *argv) {
   return f_scan_string((const Value[]){v_s, ei_add(v_i, ei_int(2)), ei_add(v_acc, f_unescape((const Value[]){f_char_at((const Value[]){v_s, ei_add(v_i, ei_int(1))})}))});
   } else {
   return f_scan_string((const Value[]){v_s, ei_add(v_i, ei_int(1)), ei_add(v_acc, v_c)});
+  }
   }
   }
   return ei_unit();
@@ -797,7 +805,11 @@ Value f_parse_seq(const Value *argv) {
   if (strcmp(ei_enum_tag(_m), "PR") == 0) {
     Value v_nd = ei_payload(_m, 0);
     Value v_ps = ei_payload(_m, 1);
+  if (ei_truthy(ei_le(v_ps, v_i))) {
+  return f_parse_seq((const Value[]){v_toks, ei_add(v_i, ei_int(1)), ei_append(v_acc, v_nd)});
+  } else {
   return f_parse_seq((const Value[]){v_toks, v_ps, ei_append(v_acc, v_nd)});
+  }
   }
   }
   }
@@ -6735,22 +6747,143 @@ Value f_typecheck(const Value *argv) {
   }
   return ei_unit();
 }
+Value f_pg_punct(const Value *argv) {
+  (void)argv;
+  Value v_c = argv[0];
+  return ei_bool(ei_truthy(ei_bool(ei_truthy(ei_bool(ei_truthy(ei_bool(ei_truthy(ei_bool(ei_truthy(ei_bool(ei_truthy(ei_bool(ei_truthy(ei_bool(ei_truthy(ei_bool(ei_truthy(ei_bool(ei_truthy(ei_bool(ei_truthy(ei_bool(ei_truthy(ei_bool(ei_truthy(ei_bool(ei_truthy(ei_bool(ei_truthy(ei_bool(ei_truthy(ei_bool(ei_truthy(ei_eq(v_c, ei_str("("))) || ei_truthy(ei_eq(v_c, ei_str(")"))))) || ei_truthy(ei_eq(v_c, ei_str("{"))))) || ei_truthy(ei_eq(v_c, ei_str("}"))))) || ei_truthy(ei_eq(v_c, ei_str("["))))) || ei_truthy(ei_eq(v_c, ei_str("]"))))) || ei_truthy(ei_eq(v_c, ei_str(","))))) || ei_truthy(ei_eq(v_c, ei_str(":"))))) || ei_truthy(ei_eq(v_c, ei_str("."))))) || ei_truthy(ei_eq(v_c, ei_str("|"))))) || ei_truthy(ei_eq(v_c, ei_str("="))))) || ei_truthy(ei_eq(v_c, ei_str("<"))))) || ei_truthy(ei_eq(v_c, ei_str(">"))))) || ei_truthy(ei_eq(v_c, ei_str("+"))))) || ei_truthy(ei_eq(v_c, ei_str("-"))))) || ei_truthy(ei_eq(v_c, ei_str("*"))))) || ei_truthy(ei_eq(v_c, ei_str("/"))))) || ei_truthy(ei_eq(v_c, ei_str("!"))));
+  return ei_unit();
+}
+Value f_pg_str(const Value *argv) {
+  (void)argv;
+  Value v_s = argv[0];
+  Value v_i = argv[1];
+  if (ei_truthy(ei_ge(v_i, ei_len(v_s)))) {
+  return ei_sub(ei_int(0), ei_int(1));
+  } else {
+  Value v_c = f_char_at((const Value[]){v_s, v_i});
+  if (ei_truthy(ei_eq(v_c, ei_str("\"")))) {
+  return ei_add(v_i, ei_int(1));
+  } else {
+  if (ei_truthy(ei_eq(v_c, ei_str("\\")))) {
+  return f_pg_str((const Value[]){v_s, ei_add(v_i, ei_int(2))});
+  } else {
+  return f_pg_str((const Value[]){v_s, ei_add(v_i, ei_int(1))});
+  }
+  }
+  }
+  return ei_unit();
+}
+Value f_pg_scan(const Value *argv) {
+  (void)argv;
+  Value v_s = argv[0];
+  Value v_i = argv[1];
+  Value v_cb = argv[2];
+  Value v_cp = argv[3];
+  Value v_cs = argv[4];
+  if (ei_truthy(ei_ge(v_i, ei_len(v_s)))) {
+  if (ei_truthy(ei_gt(v_cb, ei_int(0)))) {
+  return ei_str("unclosed '{'");
+  } else {
+  if (ei_truthy(ei_gt(v_cp, ei_int(0)))) {
+  return ei_str("unclosed '('");
+  } else {
+  if (ei_truthy(ei_gt(v_cs, ei_int(0)))) {
+  return ei_str("unclosed '['");
+  } else {
+  return ei_str("");
+  }
+  }
+  }
+  } else {
+  Value v_c = f_char_at((const Value[]){v_s, v_i});
+  if (ei_truthy(ei_eq(v_c, ei_str("#")))) {
+  return f_pg_scan((const Value[]){v_s, f_scan_while((const Value[]){v_s, v_i, ei_fn("is_not_newline", (void*)f_is_not_newline)}), v_cb, v_cp, v_cs});
+  } else {
+  if (ei_truthy(ei_eq(v_c, ei_str("\"")))) {
+  Value v_e = f_pg_str((const Value[]){v_s, ei_add(v_i, ei_int(1))});
+  if (ei_truthy(ei_lt(v_e, ei_int(0)))) {
+  return ei_str("unterminated string literal");
+  } else {
+  return f_pg_scan((const Value[]){v_s, v_e, v_cb, v_cp, v_cs});
+  }
+  } else {
+  if (ei_truthy(ei_bool(ei_truthy(f_is_alnum((const Value[]){v_c})) || ei_truthy(f_is_space((const Value[]){v_c}))))) {
+  return f_pg_scan((const Value[]){v_s, ei_add(v_i, ei_int(1)), v_cb, v_cp, v_cs});
+  } else {
+  if (ei_truthy(ei_eq(v_c, ei_str("{")))) {
+  return f_pg_scan((const Value[]){v_s, ei_add(v_i, ei_int(1)), ei_add(v_cb, ei_int(1)), v_cp, v_cs});
+  } else {
+  if (ei_truthy(ei_eq(v_c, ei_str("}")))) {
+  if (ei_truthy(ei_eq(v_cb, ei_int(0)))) {
+  return ei_str("unmatched '}'");
+  } else {
+  return f_pg_scan((const Value[]){v_s, ei_add(v_i, ei_int(1)), ei_sub(v_cb, ei_int(1)), v_cp, v_cs});
+  }
+  } else {
+  if (ei_truthy(ei_eq(v_c, ei_str("(")))) {
+  return f_pg_scan((const Value[]){v_s, ei_add(v_i, ei_int(1)), v_cb, ei_add(v_cp, ei_int(1)), v_cs});
+  } else {
+  if (ei_truthy(ei_eq(v_c, ei_str(")")))) {
+  if (ei_truthy(ei_eq(v_cp, ei_int(0)))) {
+  return ei_str("unmatched ')'");
+  } else {
+  return f_pg_scan((const Value[]){v_s, ei_add(v_i, ei_int(1)), v_cb, ei_sub(v_cp, ei_int(1)), v_cs});
+  }
+  } else {
+  if (ei_truthy(ei_eq(v_c, ei_str("[")))) {
+  return f_pg_scan((const Value[]){v_s, ei_add(v_i, ei_int(1)), v_cb, v_cp, ei_add(v_cs, ei_int(1))});
+  } else {
+  if (ei_truthy(ei_eq(v_c, ei_str("]")))) {
+  if (ei_truthy(ei_eq(v_cs, ei_int(0)))) {
+  return ei_str("unmatched ']'");
+  } else {
+  return f_pg_scan((const Value[]){v_s, ei_add(v_i, ei_int(1)), v_cb, v_cp, ei_sub(v_cs, ei_int(1))});
+  }
+  } else {
+  if (ei_truthy(f_pg_punct((const Value[]){v_c}))) {
+  return f_pg_scan((const Value[]){v_s, ei_add(v_i, ei_int(1)), v_cb, v_cp, v_cs});
+  } else {
+  return ei_add(ei_add(ei_str("unexpected character '"), v_c), ei_str("'"));
+  }
+  }
+  }
+  }
+  }
+  }
+  }
+  }
+  }
+  }
+  }
+  return ei_unit();
+}
+Value f_parse_gate(const Value *argv) {
+  (void)argv;
+  Value v_s = argv[0];
+  return f_pg_scan((const Value[]){v_s, ei_int(0), ei_int(0), ei_int(0), ei_int(0)});
+  return ei_unit();
+}
 static void _ei_top(void) {
   Value v_src = ei_loadSource(ei_str("input.eide"));
+  Value v_pe = f_parse_gate((const Value[]){v_src});
+  if (ei_truthy(ei_ne(v_pe, ei_str("")))) {
+  { Value _args[] = { ei_add(ei_str("PARSE ERROR: "), v_pe) };
+    ei_effect("emit", 1, _args); }
+  } else {
   Value v_tree = ei_enumv("Prog", (Value[]){f_resolve_all((const Value[]){v_src})}, 1);
   Value v_wf = f_wellformed((const Value[]){v_tree});
-  Value v_ty = f_typecheck((const Value[]){v_tree});
-  Value v_result = f_check_program((const Value[]){v_tree});
-  Value v_cbad = f_cost_check((const Value[]){v_tree});
-  Value v_confbad = f_conf_check((const Value[]){v_tree});
   if (ei_truthy(ei_ne(v_wf, ei_str("")))) {
   { Value _args[] = { ei_add(ei_str("ILL-FORMED: "), v_wf) };
     ei_effect("emit", 1, _args); }
   } else {
+  Value v_ty = f_typecheck((const Value[]){v_tree});
   if (ei_truthy(ei_ne(v_ty, ei_str("")))) {
   { Value _args[] = { ei_add(ei_str("ILL-FORMED: "), v_ty) };
     ei_effect("emit", 1, _args); }
   } else {
+  Value v_result = f_check_program((const Value[]){v_tree});
+  Value v_cbad = f_cost_check((const Value[]){v_tree});
+  Value v_confbad = f_conf_check((const Value[]){v_tree});
   { Value _m = v_result;
   if (strcmp(ei_enum_tag(_m), "St") == 0) {
     Value v_t = ei_payload(_m, 0);
@@ -6764,6 +6897,7 @@ static void _ei_top(void) {
   } else {
   { Value _args[] = { ei_str("UNSAFE") };
     ei_effect("emit", 1, _args); }
+  }
   }
   }
   }

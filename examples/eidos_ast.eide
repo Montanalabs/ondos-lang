@@ -80,13 +80,19 @@ fn lex_loop(s, i, toks) {
   }
 }
 
-# scan a string literal body (i is just past the opening quote); handle escapes
+# scan a string literal body (i is just past the opening quote); handle escapes.
+# The EOF guard is essential: without it an UNTERMINATED string recurses past the end
+# of the source forever (it only stopped by faulting on an out-of-bounds read). A
+# well-formed string always closes before EOF, so this never changes valid programs.
 fn scan_string(s, i, acc) {
-  let c = char_at(s, i)
-  if c == "\"" { return PR(acc, i + 1) }
+  if i >= len(s) { return PR(acc, i) }
   else {
-    if c == "\\" { return scan_string(s, i + 2, acc + unescape(char_at(s, i + 1))) }
-    else { return scan_string(s, i + 1, acc + c) }
+    let c = char_at(s, i)
+    if c == "\"" { return PR(acc, i + 1) }
+    else {
+      if c == "\\" { return scan_string(s, i + 2, acc + unescape(char_at(s, i + 1))) }
+      else { return scan_string(s, i + 1, acc + c) }
+    }
   }
 }
 fn unescape(e) {
@@ -167,7 +173,10 @@ fn parse_seq(toks, i, acc) {
     if tok_val(toks, i) == "}" { return PR(acc, i) }
     else {
       match parse_stmt(toks, i) {
-        PR(nd, ps) => { return parse_seq(toks, ps, append(acc, nd)) }
+        # Progress guard: if a statement consumed no tokens (only possible on malformed
+        # input), force-advance so parse_seq can never spin forever. Valid programs
+        # always advance, so this is a no-op for them.
+        PR(nd, ps) => { if ps <= i { return parse_seq(toks, i + 1, append(acc, nd)) } else { return parse_seq(toks, ps, append(acc, nd)) } }
       }
     }
   }

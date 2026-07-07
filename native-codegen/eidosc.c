@@ -604,6 +604,9 @@ Value f_scan_string(const Value *argv) {
   Value v_s = argv[0];
   Value v_i = argv[1];
   Value v_acc = argv[2];
+  if (ei_truthy(ei_ge(v_i, ei_len(v_s)))) {
+  return ei_enumv("PR", (Value[]){v_acc, v_i}, 2);
+  } else {
   Value v_c = f_char_at((const Value[]){v_s, v_i});
   if (ei_truthy(ei_eq(v_c, ei_str("\"")))) {
   return ei_enumv("PR", (Value[]){v_acc, ei_add(v_i, ei_int(1))}, 2);
@@ -612,6 +615,7 @@ Value f_scan_string(const Value *argv) {
   return f_scan_string((const Value[]){v_s, ei_add(v_i, ei_int(2)), ei_add(v_acc, f_unescape((const Value[]){f_char_at((const Value[]){v_s, ei_add(v_i, ei_int(1))})}))});
   } else {
   return f_scan_string((const Value[]){v_s, ei_add(v_i, ei_int(1)), ei_add(v_acc, v_c)});
+  }
   }
   }
   return ei_unit();
@@ -687,7 +691,11 @@ Value f_parse_seq(const Value *argv) {
   if (strcmp(ei_enum_tag(_m), "PR") == 0) {
     Value v_nd = ei_payload(_m, 0);
     Value v_ps = ei_payload(_m, 1);
+  if (ei_truthy(ei_le(v_ps, v_i))) {
+  return f_parse_seq((const Value[]){v_toks, ei_add(v_i, ei_int(1)), ei_append(v_acc, v_nd)});
+  } else {
   return f_parse_seq((const Value[]){v_toks, v_ps, ei_append(v_acc, v_nd)});
+  }
   }
   }
   }
