@@ -1579,15 +1579,171 @@ fn resolve_all(mainsrc) {
   }
 }
 
+# --- well-formedness: never report SAFE for a program that is not even valid ----
+# The safety checker answers "is this injection-safe"; it must not answer SAFE for a
+# program with an undefined name, a call to an ungranted/undefined function, or a
+# wrong-arity call — errors that otherwise slip through to a raw C compiler error.
+# This runs on the fully import-resolved program: it collects every declared name
+# (grants, fns + params, type constructors, lets, match binds) and flags the first
+# use of a name that is neither declared nor a native builtin, plus arity mismatches
+# on user fns. It is a program-wide OVER-approximation of "declared" (not per-scope),
+# so it never rejects a valid program; per-scope resolution and type checking are
+# future increments. Returns "" when well-formed, else the first diagnostic.
+fn wf_builtin(nm) {
+  return nm == "len" or nm == "append" or nm == "has_key" or nm == "get_or"
+      or nm == "keys" or nm == "values" or nm == "substring" or nm == "index_of"
+      or nm == "contains" or nm == "starts_with" or nm == "ends_with"
+      or nm == "to_upper" or nm == "to_lower" or nm == "trim"
+      or nm == "replace" or nm == "split" or nm == "loadSource"
+      or nm == "abs" or nm == "min" or nm == "max" or nm == "mod" or nm == "concat"
+      or nm == "writeFile" or nm == "listDir" or nm == "makeDir" or nm == "fileExists"
+      or nm == "readPath" or nm == "getEnv" or nm == "runCmd" or nm == "int_to_str"
+}
+
+fn wf_decl_arms(arms, i, acc) {
+  if i >= len(arms) { return acc } else { return wf_decl_arms(arms, i + 1, wf_decl_stmts(arms[i].body, 0, concat(acc, arms[i].binds))) }
+}
+fn wf_decl_stmts(body, i, acc) {
+  if i >= len(body) {
+    return acc
+  } else {
+    match body[i] {
+      Grant(names, mods) => { return wf_decl_stmts(body, i + 1, concat(acc, names)) }
+      TypeDecl(tname, vnames, ptypes) => { return wf_decl_stmts(body, i + 1, concat(append(acc, tname), vnames)) }
+      FnDef(fname, ps, fbody) => { return wf_decl_stmts(body, i + 1, wf_decl_stmts(fbody, 0, concat(append(acc, fname), ps))) }
+      Let(nm, e) => { return wf_decl_stmts(body, i + 1, append(acc, nm)) }
+      Asgn(nm, e) => { return wf_decl_stmts(body, i + 1, append(acc, nm)) }
+      If(c, tb, eb) => { return wf_decl_stmts(body, i + 1, wf_decl_stmts(eb, 0, wf_decl_stmts(tb, 0, acc))) }
+      While(c, wb) => { return wf_decl_stmts(body, i + 1, wf_decl_stmts(wb, 0, acc)) }
+      Quar(bd) => { return wf_decl_stmts(body, i + 1, wf_decl_stmts(bd, 0, acc)) }
+      Priv(bd) => { return wf_decl_stmts(body, i + 1, wf_decl_stmts(bd, 0, acc)) }
+      Commit(bd) => { return wf_decl_stmts(body, i + 1, wf_decl_stmts(bd, 0, acc)) }
+      Using(caps, bd) => { return wf_decl_stmts(body, i + 1, wf_decl_stmts(bd, 0, acc)) }
+      Match(scrut, arms) => { return wf_decl_stmts(body, i + 1, wf_decl_arms(arms, 0, acc)) }
+      _ => { return wf_decl_stmts(body, i + 1, acc) }
+    }
+  }
+}
+
+fn wf_known(nm, decls) { if includes(decls, nm) { return true } else { return wf_builtin(nm) } }
+
+fn wf_call(nm, ar, ss, decls, fnames) {
+  if includes(fnames, nm) {
+    let np = len(find_fn_params(ss, nm, 0))
+    if len(ar) == np { return "" } else { return "wrong number of arguments to '" + nm + "': expected " + int_to_str(np) + ", got " + int_to_str(len(ar)) }
+  } else {
+    if wf_known(nm, decls) { return "" } else { return "call to undefined function '" + nm + "'" }
+  }
+}
+
+fn wf_exprs(ar, i, ss, decls, fnames) {
+  if i >= len(ar) {
+    return ""
+  } else {
+    let x = wf_expr(ar[i], ss, decls, fnames)
+    if x != "" { return x } else { return wf_exprs(ar, i + 1, ss, decls, fnames) }
+  }
+}
+
+fn wf_expr(e, ss, decls, fnames) {
+  match e {
+    VarRef(nm) => { if wf_known(nm, decls) { return "" } else { return "undefined name '" + nm + "'" } }
+    Call(nm, ar) => {
+      let a = wf_call(nm, ar, ss, decls, fnames)
+      if a != "" { return a } else { return wf_exprs(ar, 0, ss, decls, fnames) }
+    }
+    Bin(op, l, r) => {
+      let x = wf_expr(l, ss, decls, fnames)
+      if x != "" { return x } else { return wf_expr(r, ss, decls, fnames) }
+    }
+    Extract(ty, e2, conf) => { return wf_expr(e2, ss, decls, fnames) }
+    RecLit(rfn, fvals) => { return wf_exprs(fvals, 0, ss, decls, fnames) }
+    ListLit(elems) => { return wf_exprs(elems, 0, ss, decls, fnames) }
+    MapLit(kx, vx) => {
+      let x = wf_exprs(kx, 0, ss, decls, fnames)
+      if x != "" { return x } else { return wf_exprs(vx, 0, ss, decls, fnames) }
+    }
+    IndexAcc(cont, idx) => {
+      let x = wf_expr(cont, ss, decls, fnames)
+      if x != "" { return x } else { return wf_expr(idx, ss, decls, fnames) }
+    }
+    FieldAcc(rec, fname) => { return wf_expr(rec, ss, decls, fnames) }
+    _ => { return "" }
+  }
+}
+
+fn wf_arms(arms, i, ss, decls, fnames) {
+  if i >= len(arms) {
+    return ""
+  } else {
+    let x = wf_stmts(arms[i].body, 0, ss, decls, fnames)
+    if x != "" { return x } else { return wf_arms(arms, i + 1, ss, decls, fnames) }
+  }
+}
+
+fn wf_stmts(body, i, ss, decls, fnames) {
+  if i >= len(body) {
+    return ""
+  } else {
+    let here = wf_stmt(body[i], ss, decls, fnames)
+    if here != "" { return here } else { return wf_stmts(body, i + 1, ss, decls, fnames) }
+  }
+}
+
+fn wf_stmt(nd, ss, decls, fnames) {
+  match nd {
+    Let(nm, e) => { return wf_expr(e, ss, decls, fnames) }
+    Asgn(nm, e) => { return wf_expr(e, ss, decls, fnames) }
+    Ret(e) => { return wf_expr(e, ss, decls, fnames) }
+    Call(nm, ar) => {
+      let a = wf_call(nm, ar, ss, decls, fnames)
+      if a != "" { return a } else { return wf_exprs(ar, 0, ss, decls, fnames) }
+    }
+    If(c, tb, eb) => {
+      let x = wf_expr(c, ss, decls, fnames)
+      if x != "" { return x } else {
+        let y = wf_stmts(tb, 0, ss, decls, fnames)
+        if y != "" { return y } else { return wf_stmts(eb, 0, ss, decls, fnames) }
+      }
+    }
+    While(c, wb) => {
+      let x = wf_expr(c, ss, decls, fnames)
+      if x != "" { return x } else { return wf_stmts(wb, 0, ss, decls, fnames) }
+    }
+    Quar(bd) => { return wf_stmts(bd, 0, ss, decls, fnames) }
+    Priv(bd) => { return wf_stmts(bd, 0, ss, decls, fnames) }
+    Commit(bd) => { return wf_stmts(bd, 0, ss, decls, fnames) }
+    Using(caps, bd) => { return wf_stmts(bd, 0, ss, decls, fnames) }
+    Match(scrut, arms) => {
+      let x = wf_expr(scrut, ss, decls, fnames)
+      if x != "" { return x } else { return wf_arms(arms, 0, ss, decls, fnames) }
+    }
+    FnDef(fname, ps, fbody) => { return wf_stmts(fbody, 0, ss, decls, fnames) }
+    _ => { return "" }
+  }
+}
+
+fn wellformed(tree) {
+  match tree {
+    Prog(ss) => { return wf_stmts(ss, 0, ss, wf_decl_stmts(ss, 0, []), collect_fnames(ss, 0, [])) }
+    _ => { return "" }
+  }
+}
+
 let src = loadSource("input.eide")
 let tree = Prog(resolve_all(src))
+let wf = wellformed(tree)
 let result = check_program(tree)
 let cbad = cost_check(tree)
 let confbad = conf_check(tree)
 privileged {
-  match result {
-    St(t, c, f, r, b) => {
-      if b == 0 and cbad == 0 and confbad == 0 { emit("SAFE") } else { emit("UNSAFE") }
+  if wf != "" {
+    emit("ILL-FORMED: " + wf)
+  } else {
+    match result {
+      St(t, c, f, r, b) => {
+        if b == 0 and cbad == 0 and confbad == 0 { emit("SAFE") } else { emit("UNSAFE") }
+      }
     }
   }
 }

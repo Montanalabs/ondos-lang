@@ -94,4 +94,7 @@ fmt_rc=0; ./native-codegen/fmt-test.sh || fmt_rc=$?
 echo "-- red-team regression (adversarial soundness) --"
 rt_rc=0; ./native-codegen/redteam-test.sh || rt_rc=$?
 
-[ "$fail" -eq 0 ] && [ "$lint_rc" -eq 0 ] && [ "$fmt_rc" -eq 0 ] && [ "$rt_rc" -eq 0 ]
+echo "-- well-formedness regression --"
+wf_rc=0; ./native-codegen/wellformed-test.sh || wf_rc=$?
+
+[ "$fail" -eq 0 ] && [ "$lint_rc" -eq 0 ] && [ "$fmt_rc" -eq 0 ] && [ "$rt_rc" -eq 0 ] && [ "$wf_rc" -eq 0 ]

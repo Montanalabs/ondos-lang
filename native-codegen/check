@@ -11,4 +11,4 @@ in="${1:-}"; [ -n "$in" ] || { echo "usage: check <file.eide>" >&2; exit 2; }
 dir="$(cd "$(dirname "$in")" && pwd)"
 v="$(EIDOS_INPUT="$in" EIDOS_MODPATH="$dir:$dir/eidos_modules:$ROOT/examples:$ROOT/stdlib" EIDOS_RAW_EMIT=1 "$CHECK" 2>/dev/null || true)"
 echo "$v"
-case "$v" in SAFE) exit 0;; UNSAFE) exit 1;; *) exit 3;; esac
+case "$v" in SAFE) exit 0;; UNSAFE) exit 1;; ILL-FORMED:*) exit 2;; *) exit 3;; esac

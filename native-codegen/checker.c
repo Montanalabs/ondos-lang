@@ -214,6 +214,17 @@ Value f_conf_check(const Value *argv);
 Value f_prog_stmts(const Value *argv);
 Value f_collect_imports(const Value *argv);
 Value f_resolve_all(const Value *argv);
+Value f_wf_builtin(const Value *argv);
+Value f_wf_decl_arms(const Value *argv);
+Value f_wf_decl_stmts(const Value *argv);
+Value f_wf_known(const Value *argv);
+Value f_wf_call(const Value *argv);
+Value f_wf_exprs(const Value *argv);
+Value f_wf_expr(const Value *argv);
+Value f_wf_arms(const Value *argv);
+Value f_wf_stmts(const Value *argv);
+Value f_wf_stmt(const Value *argv);
+Value f_wellformed(const Value *argv);
 Value f_map(const Value *argv) {
   (void)argv;
   Value v_f = argv[0];
@@ -5418,12 +5429,394 @@ Value f_resolve_all(const Value *argv) {
   }
   return ei_unit();
 }
+Value f_wf_builtin(const Value *argv) {
+  (void)argv;
+  Value v_nm = argv[0];
+  return ei_bool(ei_truthy(ei_bool(ei_truthy(ei_bool(ei_truthy(ei_bool(ei_truthy(ei_bool(ei_truthy(ei_bool(ei_truthy(ei_bool(ei_truthy(ei_bool(ei_truthy(ei_bool(ei_truthy(ei_bool(ei_truthy(ei_bool(ei_truthy(ei_bool(ei_truthy(ei_bool(ei_truthy(ei_bool(ei_truthy(ei_bool(ei_truthy(ei_bool(ei_truthy(ei_bool(ei_truthy(ei_bool(ei_truthy(ei_bool(ei_truthy(ei_bool(ei_truthy(ei_bool(ei_truthy(ei_bool(ei_truthy(ei_bool(ei_truthy(ei_bool(ei_truthy(ei_bool(ei_truthy(ei_bool(ei_truthy(ei_bool(ei_truthy(ei_bool(ei_truthy(ei_bool(ei_truthy(ei_eq(v_nm, ei_str("len"))) || ei_truthy(ei_eq(v_nm, ei_str("append"))))) || ei_truthy(ei_eq(v_nm, ei_str("has_key"))))) || ei_truthy(ei_eq(v_nm, ei_str("get_or"))))) || ei_truthy(ei_eq(v_nm, ei_str("keys"))))) || ei_truthy(ei_eq(v_nm, ei_str("values"))))) || ei_truthy(ei_eq(v_nm, ei_str("substring"))))) || ei_truthy(ei_eq(v_nm, ei_str("index_of"))))) || ei_truthy(ei_eq(v_nm, ei_str("contains"))))) || ei_truthy(ei_eq(v_nm, ei_str("starts_with"))))) || ei_truthy(ei_eq(v_nm, ei_str("ends_with"))))) || ei_truthy(ei_eq(v_nm, ei_str("to_upper"))))) || ei_truthy(ei_eq(v_nm, ei_str("to_lower"))))) || ei_truthy(ei_eq(v_nm, ei_str("trim"))))) || ei_truthy(ei_eq(v_nm, ei_str("replace"))))) || ei_truthy(ei_eq(v_nm, ei_str("split"))))) || ei_truthy(ei_eq(v_nm, ei_str("loadSource"))))) || ei_truthy(ei_eq(v_nm, ei_str("abs"))))) || ei_truthy(ei_eq(v_nm, ei_str("min"))))) || ei_truthy(ei_eq(v_nm, ei_str("max"))))) || ei_truthy(ei_eq(v_nm, ei_str("mod"))))) || ei_truthy(ei_eq(v_nm, ei_str("concat"))))) || ei_truthy(ei_eq(v_nm, ei_str("writeFile"))))) || ei_truthy(ei_eq(v_nm, ei_str("listDir"))))) || ei_truthy(ei_eq(v_nm, ei_str("makeDir"))))) || ei_truthy(ei_eq(v_nm, ei_str("fileExists"))))) || ei_truthy(ei_eq(v_nm, ei_str("readPath"))))) || ei_truthy(ei_eq(v_nm, ei_str("getEnv"))))) || ei_truthy(ei_eq(v_nm, ei_str("runCmd"))))) || ei_truthy(ei_eq(v_nm, ei_str("int_to_str"))));
+  return ei_unit();
+}
+Value f_wf_decl_arms(const Value *argv) {
+  (void)argv;
+  Value v_arms = argv[0];
+  Value v_i = argv[1];
+  Value v_acc = argv[2];
+  if (ei_truthy(ei_ge(v_i, ei_len(v_arms)))) {
+  return v_acc;
+  } else {
+  return f_wf_decl_arms((const Value[]){v_arms, ei_add(v_i, ei_int(1)), f_wf_decl_stmts((const Value[]){ei_field(ei_index(v_arms, v_i), "body"), ei_int(0), ei_concat(v_acc, ei_field(ei_index(v_arms, v_i), "binds"))})});
+  }
+  return ei_unit();
+}
+Value f_wf_decl_stmts(const Value *argv) {
+  (void)argv;
+  Value v_body = argv[0];
+  Value v_i = argv[1];
+  Value v_acc = argv[2];
+  if (ei_truthy(ei_ge(v_i, ei_len(v_body)))) {
+  return v_acc;
+  } else {
+  { Value _m = ei_index(v_body, v_i);
+  if (strcmp(ei_enum_tag(_m), "Grant") == 0) {
+    Value v_names = ei_payload(_m, 0);
+    Value v_mods = ei_payload(_m, 1);
+  return f_wf_decl_stmts((const Value[]){v_body, ei_add(v_i, ei_int(1)), ei_concat(v_acc, v_names)});
+  }
+  else if (strcmp(ei_enum_tag(_m), "TypeDecl") == 0) {
+    Value v_tname = ei_payload(_m, 0);
+    Value v_vnames = ei_payload(_m, 1);
+    Value v_ptypes = ei_payload(_m, 2);
+  return f_wf_decl_stmts((const Value[]){v_body, ei_add(v_i, ei_int(1)), ei_concat(ei_append(v_acc, v_tname), v_vnames)});
+  }
+  else if (strcmp(ei_enum_tag(_m), "FnDef") == 0) {
+    Value v_fname = ei_payload(_m, 0);
+    Value v_ps = ei_payload(_m, 1);
+    Value v_fbody = ei_payload(_m, 2);
+  return f_wf_decl_stmts((const Value[]){v_body, ei_add(v_i, ei_int(1)), f_wf_decl_stmts((const Value[]){v_fbody, ei_int(0), ei_concat(ei_append(v_acc, v_fname), v_ps)})});
+  }
+  else if (strcmp(ei_enum_tag(_m), "Let") == 0) {
+    Value v_nm = ei_payload(_m, 0);
+    Value v_e = ei_payload(_m, 1);
+  return f_wf_decl_stmts((const Value[]){v_body, ei_add(v_i, ei_int(1)), ei_append(v_acc, v_nm)});
+  }
+  else if (strcmp(ei_enum_tag(_m), "Asgn") == 0) {
+    Value v_nm = ei_payload(_m, 0);
+    Value v_e = ei_payload(_m, 1);
+  return f_wf_decl_stmts((const Value[]){v_body, ei_add(v_i, ei_int(1)), ei_append(v_acc, v_nm)});
+  }
+  else if (strcmp(ei_enum_tag(_m), "If") == 0) {
+    Value v_c = ei_payload(_m, 0);
+    Value v_tb = ei_payload(_m, 1);
+    Value v_eb = ei_payload(_m, 2);
+  return f_wf_decl_stmts((const Value[]){v_body, ei_add(v_i, ei_int(1)), f_wf_decl_stmts((const Value[]){v_eb, ei_int(0), f_wf_decl_stmts((const Value[]){v_tb, ei_int(0), v_acc})})});
+  }
+  else if (strcmp(ei_enum_tag(_m), "While") == 0) {
+    Value v_c = ei_payload(_m, 0);
+    Value v_wb = ei_payload(_m, 1);
+  return f_wf_decl_stmts((const Value[]){v_body, ei_add(v_i, ei_int(1)), f_wf_decl_stmts((const Value[]){v_wb, ei_int(0), v_acc})});
+  }
+  else if (strcmp(ei_enum_tag(_m), "Quar") == 0) {
+    Value v_bd = ei_payload(_m, 0);
+  return f_wf_decl_stmts((const Value[]){v_body, ei_add(v_i, ei_int(1)), f_wf_decl_stmts((const Value[]){v_bd, ei_int(0), v_acc})});
+  }
+  else if (strcmp(ei_enum_tag(_m), "Priv") == 0) {
+    Value v_bd = ei_payload(_m, 0);
+  return f_wf_decl_stmts((const Value[]){v_body, ei_add(v_i, ei_int(1)), f_wf_decl_stmts((const Value[]){v_bd, ei_int(0), v_acc})});
+  }
+  else if (strcmp(ei_enum_tag(_m), "Commit") == 0) {
+    Value v_bd = ei_payload(_m, 0);
+  return f_wf_decl_stmts((const Value[]){v_body, ei_add(v_i, ei_int(1)), f_wf_decl_stmts((const Value[]){v_bd, ei_int(0), v_acc})});
+  }
+  else if (strcmp(ei_enum_tag(_m), "Using") == 0) {
+    Value v_caps = ei_payload(_m, 0);
+    Value v_bd = ei_payload(_m, 1);
+  return f_wf_decl_stmts((const Value[]){v_body, ei_add(v_i, ei_int(1)), f_wf_decl_stmts((const Value[]){v_bd, ei_int(0), v_acc})});
+  }
+  else if (strcmp(ei_enum_tag(_m), "Match") == 0) {
+    Value v_scrut = ei_payload(_m, 0);
+    Value v_arms = ei_payload(_m, 1);
+  return f_wf_decl_stmts((const Value[]){v_body, ei_add(v_i, ei_int(1)), f_wf_decl_arms((const Value[]){v_arms, ei_int(0), v_acc})});
+  }
+  else {
+  return f_wf_decl_stmts((const Value[]){v_body, ei_add(v_i, ei_int(1)), v_acc});
+  }
+  }
+  }
+  return ei_unit();
+}
+Value f_wf_known(const Value *argv) {
+  (void)argv;
+  Value v_nm = argv[0];
+  Value v_decls = argv[1];
+  if (ei_truthy(f_includes((const Value[]){v_decls, v_nm}))) {
+  return ei_bool(1);
+  } else {
+  return f_wf_builtin((const Value[]){v_nm});
+  }
+  return ei_unit();
+}
+Value f_wf_call(const Value *argv) {
+  (void)argv;
+  Value v_nm = argv[0];
+  Value v_ar = argv[1];
+  Value v_ss = argv[2];
+  Value v_decls = argv[3];
+  Value v_fnames = argv[4];
+  if (ei_truthy(f_includes((const Value[]){v_fnames, v_nm}))) {
+  Value v_np = ei_len(f_find_fn_params((const Value[]){v_ss, v_nm, ei_int(0)}));
+  if (ei_truthy(ei_eq(ei_len(v_ar), v_np))) {
+  return ei_str("");
+  } else {
+  return ei_add(ei_add(ei_add(ei_add(ei_add(ei_str("wrong number of arguments to '"), v_nm), ei_str("': expected ")), f_int_to_str((const Value[]){v_np})), ei_str(", got ")), f_int_to_str((const Value[]){ei_len(v_ar)}));
+  }
+  } else {
+  if (ei_truthy(f_wf_known((const Value[]){v_nm, v_decls}))) {
+  return ei_str("");
+  } else {
+  return ei_add(ei_add(ei_str("call to undefined function '"), v_nm), ei_str("'"));
+  }
+  }
+  return ei_unit();
+}
+Value f_wf_exprs(const Value *argv) {
+  (void)argv;
+  Value v_ar = argv[0];
+  Value v_i = argv[1];
+  Value v_ss = argv[2];
+  Value v_decls = argv[3];
+  Value v_fnames = argv[4];
+  if (ei_truthy(ei_ge(v_i, ei_len(v_ar)))) {
+  return ei_str("");
+  } else {
+  Value v_x = f_wf_expr((const Value[]){ei_index(v_ar, v_i), v_ss, v_decls, v_fnames});
+  if (ei_truthy(ei_ne(v_x, ei_str("")))) {
+  return v_x;
+  } else {
+  return f_wf_exprs((const Value[]){v_ar, ei_add(v_i, ei_int(1)), v_ss, v_decls, v_fnames});
+  }
+  }
+  return ei_unit();
+}
+Value f_wf_expr(const Value *argv) {
+  (void)argv;
+  Value v_e = argv[0];
+  Value v_ss = argv[1];
+  Value v_decls = argv[2];
+  Value v_fnames = argv[3];
+  { Value _m = v_e;
+  if (strcmp(ei_enum_tag(_m), "VarRef") == 0) {
+    Value v_nm = ei_payload(_m, 0);
+  if (ei_truthy(f_wf_known((const Value[]){v_nm, v_decls}))) {
+  return ei_str("");
+  } else {
+  return ei_add(ei_add(ei_str("undefined name '"), v_nm), ei_str("'"));
+  }
+  }
+  else if (strcmp(ei_enum_tag(_m), "Call") == 0) {
+    Value v_nm = ei_payload(_m, 0);
+    Value v_ar = ei_payload(_m, 1);
+  Value v_a = f_wf_call((const Value[]){v_nm, v_ar, v_ss, v_decls, v_fnames});
+  if (ei_truthy(ei_ne(v_a, ei_str("")))) {
+  return v_a;
+  } else {
+  return f_wf_exprs((const Value[]){v_ar, ei_int(0), v_ss, v_decls, v_fnames});
+  }
+  }
+  else if (strcmp(ei_enum_tag(_m), "Bin") == 0) {
+    Value v_op = ei_payload(_m, 0);
+    Value v_l = ei_payload(_m, 1);
+    Value v_r = ei_payload(_m, 2);
+  Value v_x = f_wf_expr((const Value[]){v_l, v_ss, v_decls, v_fnames});
+  if (ei_truthy(ei_ne(v_x, ei_str("")))) {
+  return v_x;
+  } else {
+  return f_wf_expr((const Value[]){v_r, v_ss, v_decls, v_fnames});
+  }
+  }
+  else if (strcmp(ei_enum_tag(_m), "Extract") == 0) {
+    Value v_ty = ei_payload(_m, 0);
+    Value v_e2 = ei_payload(_m, 1);
+    Value v_conf = ei_payload(_m, 2);
+  return f_wf_expr((const Value[]){v_e2, v_ss, v_decls, v_fnames});
+  }
+  else if (strcmp(ei_enum_tag(_m), "RecLit") == 0) {
+    Value v_rfn = ei_payload(_m, 0);
+    Value v_fvals = ei_payload(_m, 1);
+  return f_wf_exprs((const Value[]){v_fvals, ei_int(0), v_ss, v_decls, v_fnames});
+  }
+  else if (strcmp(ei_enum_tag(_m), "ListLit") == 0) {
+    Value v_elems = ei_payload(_m, 0);
+  return f_wf_exprs((const Value[]){v_elems, ei_int(0), v_ss, v_decls, v_fnames});
+  }
+  else if (strcmp(ei_enum_tag(_m), "MapLit") == 0) {
+    Value v_kx = ei_payload(_m, 0);
+    Value v_vx = ei_payload(_m, 1);
+  Value v_x = f_wf_exprs((const Value[]){v_kx, ei_int(0), v_ss, v_decls, v_fnames});
+  if (ei_truthy(ei_ne(v_x, ei_str("")))) {
+  return v_x;
+  } else {
+  return f_wf_exprs((const Value[]){v_vx, ei_int(0), v_ss, v_decls, v_fnames});
+  }
+  }
+  else if (strcmp(ei_enum_tag(_m), "IndexAcc") == 0) {
+    Value v_cont = ei_payload(_m, 0);
+    Value v_idx = ei_payload(_m, 1);
+  Value v_x = f_wf_expr((const Value[]){v_cont, v_ss, v_decls, v_fnames});
+  if (ei_truthy(ei_ne(v_x, ei_str("")))) {
+  return v_x;
+  } else {
+  return f_wf_expr((const Value[]){v_idx, v_ss, v_decls, v_fnames});
+  }
+  }
+  else if (strcmp(ei_enum_tag(_m), "FieldAcc") == 0) {
+    Value v_rec = ei_payload(_m, 0);
+    Value v_fname = ei_payload(_m, 1);
+  return f_wf_expr((const Value[]){v_rec, v_ss, v_decls, v_fnames});
+  }
+  else {
+  return ei_str("");
+  }
+  }
+  return ei_unit();
+}
+Value f_wf_arms(const Value *argv) {
+  (void)argv;
+  Value v_arms = argv[0];
+  Value v_i = argv[1];
+  Value v_ss = argv[2];
+  Value v_decls = argv[3];
+  Value v_fnames = argv[4];
+  if (ei_truthy(ei_ge(v_i, ei_len(v_arms)))) {
+  return ei_str("");
+  } else {
+  Value v_x = f_wf_stmts((const Value[]){ei_field(ei_index(v_arms, v_i), "body"), ei_int(0), v_ss, v_decls, v_fnames});
+  if (ei_truthy(ei_ne(v_x, ei_str("")))) {
+  return v_x;
+  } else {
+  return f_wf_arms((const Value[]){v_arms, ei_add(v_i, ei_int(1)), v_ss, v_decls, v_fnames});
+  }
+  }
+  return ei_unit();
+}
+Value f_wf_stmts(const Value *argv) {
+  (void)argv;
+  Value v_body = argv[0];
+  Value v_i = argv[1];
+  Value v_ss = argv[2];
+  Value v_decls = argv[3];
+  Value v_fnames = argv[4];
+  if (ei_truthy(ei_ge(v_i, ei_len(v_body)))) {
+  return ei_str("");
+  } else {
+  Value v_here = f_wf_stmt((const Value[]){ei_index(v_body, v_i), v_ss, v_decls, v_fnames});
+  if (ei_truthy(ei_ne(v_here, ei_str("")))) {
+  return v_here;
+  } else {
+  return f_wf_stmts((const Value[]){v_body, ei_add(v_i, ei_int(1)), v_ss, v_decls, v_fnames});
+  }
+  }
+  return ei_unit();
+}
+Value f_wf_stmt(const Value *argv) {
+  (void)argv;
+  Value v_nd = argv[0];
+  Value v_ss = argv[1];
+  Value v_decls = argv[2];
+  Value v_fnames = argv[3];
+  { Value _m = v_nd;
+  if (strcmp(ei_enum_tag(_m), "Let") == 0) {
+    Value v_nm = ei_payload(_m, 0);
+    Value v_e = ei_payload(_m, 1);
+  return f_wf_expr((const Value[]){v_e, v_ss, v_decls, v_fnames});
+  }
+  else if (strcmp(ei_enum_tag(_m), "Asgn") == 0) {
+    Value v_nm = ei_payload(_m, 0);
+    Value v_e = ei_payload(_m, 1);
+  return f_wf_expr((const Value[]){v_e, v_ss, v_decls, v_fnames});
+  }
+  else if (strcmp(ei_enum_tag(_m), "Ret") == 0) {
+    Value v_e = ei_payload(_m, 0);
+  return f_wf_expr((const Value[]){v_e, v_ss, v_decls, v_fnames});
+  }
+  else if (strcmp(ei_enum_tag(_m), "Call") == 0) {
+    Value v_nm = ei_payload(_m, 0);
+    Value v_ar = ei_payload(_m, 1);
+  Value v_a = f_wf_call((const Value[]){v_nm, v_ar, v_ss, v_decls, v_fnames});
+  if (ei_truthy(ei_ne(v_a, ei_str("")))) {
+  return v_a;
+  } else {
+  return f_wf_exprs((const Value[]){v_ar, ei_int(0), v_ss, v_decls, v_fnames});
+  }
+  }
+  else if (strcmp(ei_enum_tag(_m), "If") == 0) {
+    Value v_c = ei_payload(_m, 0);
+    Value v_tb = ei_payload(_m, 1);
+    Value v_eb = ei_payload(_m, 2);
+  Value v_x = f_wf_expr((const Value[]){v_c, v_ss, v_decls, v_fnames});
+  if (ei_truthy(ei_ne(v_x, ei_str("")))) {
+  return v_x;
+  } else {
+  Value v_y = f_wf_stmts((const Value[]){v_tb, ei_int(0), v_ss, v_decls, v_fnames});
+  if (ei_truthy(ei_ne(v_y, ei_str("")))) {
+  return v_y;
+  } else {
+  return f_wf_stmts((const Value[]){v_eb, ei_int(0), v_ss, v_decls, v_fnames});
+  }
+  }
+  }
+  else if (strcmp(ei_enum_tag(_m), "While") == 0) {
+    Value v_c = ei_payload(_m, 0);
+    Value v_wb = ei_payload(_m, 1);
+  Value v_x = f_wf_expr((const Value[]){v_c, v_ss, v_decls, v_fnames});
+  if (ei_truthy(ei_ne(v_x, ei_str("")))) {
+  return v_x;
+  } else {
+  return f_wf_stmts((const Value[]){v_wb, ei_int(0), v_ss, v_decls, v_fnames});
+  }
+  }
+  else if (strcmp(ei_enum_tag(_m), "Quar") == 0) {
+    Value v_bd = ei_payload(_m, 0);
+  return f_wf_stmts((const Value[]){v_bd, ei_int(0), v_ss, v_decls, v_fnames});
+  }
+  else if (strcmp(ei_enum_tag(_m), "Priv") == 0) {
+    Value v_bd = ei_payload(_m, 0);
+  return f_wf_stmts((const Value[]){v_bd, ei_int(0), v_ss, v_decls, v_fnames});
+  }
+  else if (strcmp(ei_enum_tag(_m), "Commit") == 0) {
+    Value v_bd = ei_payload(_m, 0);
+  return f_wf_stmts((const Value[]){v_bd, ei_int(0), v_ss, v_decls, v_fnames});
+  }
+  else if (strcmp(ei_enum_tag(_m), "Using") == 0) {
+    Value v_caps = ei_payload(_m, 0);
+    Value v_bd = ei_payload(_m, 1);
+  return f_wf_stmts((const Value[]){v_bd, ei_int(0), v_ss, v_decls, v_fnames});
+  }
+  else if (strcmp(ei_enum_tag(_m), "Match") == 0) {
+    Value v_scrut = ei_payload(_m, 0);
+    Value v_arms = ei_payload(_m, 1);
+  Value v_x = f_wf_expr((const Value[]){v_scrut, v_ss, v_decls, v_fnames});
+  if (ei_truthy(ei_ne(v_x, ei_str("")))) {
+  return v_x;
+  } else {
+  return f_wf_arms((const Value[]){v_arms, ei_int(0), v_ss, v_decls, v_fnames});
+  }
+  }
+  else if (strcmp(ei_enum_tag(_m), "FnDef") == 0) {
+    Value v_fname = ei_payload(_m, 0);
+    Value v_ps = ei_payload(_m, 1);
+    Value v_fbody = ei_payload(_m, 2);
+  return f_wf_stmts((const Value[]){v_fbody, ei_int(0), v_ss, v_decls, v_fnames});
+  }
+  else {
+  return ei_str("");
+  }
+  }
+  return ei_unit();
+}
+Value f_wellformed(const Value *argv) {
+  (void)argv;
+  Value v_tree = argv[0];
+  { Value _m = v_tree;
+  if (strcmp(ei_enum_tag(_m), "Prog") == 0) {
+    Value v_ss = ei_payload(_m, 0);
+  return f_wf_stmts((const Value[]){v_ss, ei_int(0), v_ss, f_wf_decl_stmts((const Value[]){v_ss, ei_int(0), ei_list(0, 0)}), f_collect_fnames((const Value[]){v_ss, ei_int(0), ei_list(0, 0)})});
+  }
+  else {
+  return ei_str("");
+  }
+  }
+  return ei_unit();
+}
 static void _ei_top(void) {
   Value v_src = ei_loadSource(ei_str("input.eide"));
   Value v_tree = ei_enumv("Prog", (Value[]){f_resolve_all((const Value[]){v_src})}, 1);
+  Value v_wf = f_wellformed((const Value[]){v_tree});
   Value v_result = f_check_program((const Value[]){v_tree});
   Value v_cbad = f_cost_check((const Value[]){v_tree});
   Value v_confbad = f_conf_check((const Value[]){v_tree});
+  if (ei_truthy(ei_ne(v_wf, ei_str("")))) {
+  { Value _args[] = { ei_add(ei_str("ILL-FORMED: "), v_wf) };
+    ei_effect("emit", 1, _args); }
+  } else {
   { Value _m = v_result;
   if (strcmp(ei_enum_tag(_m), "St") == 0) {
     Value v_t = ei_payload(_m, 0);
@@ -5437,6 +5830,7 @@ static void _ei_top(void) {
   } else {
   { Value _args[] = { ei_str("UNSAFE") };
     ei_effect("emit", 1, _args); }
+  }
   }
   }
   }
