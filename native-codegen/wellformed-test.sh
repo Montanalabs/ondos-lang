@@ -28,6 +28,15 @@ ill "undefined in fn body"   'grant emit\nfn h(a) { return a + z }\nprivileged {
 ok  "flagship safe"          'grant runTool\ntype C = Approve | Deny\nlet u = fetch<web>\nquarantined { let c = extract<C>(u) }\nprivileged { runTool(c) }'
 ok  "builtins + fn value"    'grant emit\nfn id(x) { return x }\nlet f = id\nlet n = len([1, 2])\nprivileged { emit(n) }'
 ok  "match binds + ctor"     'grant runTool\ntype Tier = Small | Large\ntype C = Refund(Tier) | Deny\nlet u = fetch<web>\nquarantined { let c = extract<C>(u) }\nprivileged { match c { Refund(t) => { runTool(t) } Deny => { runTool(c) } } }'
+# --- type errors: operations the runtime would fault on ---
+ill "arithmetic on string"   'grant emit\nlet s = "hi"\nprivileged { emit(s - 1) }'
+ill "arithmetic on bool"     'grant emit\nlet b = 1 > 0\nprivileged { emit(b * 2) }'
+ill "mixed-type comparison"  'grant emit\nlet s = "a"\nif s > 3 { emit(1) } else { emit(0) }'
+ill "call a scalar"          'grant emit\nlet x = 5\nprivileged { emit(x()) }'
+ill "index a scalar"         'grant emit\nlet x = 5\nprivileged { emit(x[0]) }'
+ok  "string concat with +"   'grant emit\nprivileged { emit("id-" + 5) }'
+ok  "int arithmetic"         'grant emit\nlet a = 3\nlet b = a * 2 - 1\nprivileged { emit(b) }'
+ok  "same-name diff scopes"  'grant emit\nfn a(x) { return x - 1 }\nfn b(x) { let x2 = "s"\n  return x2 }\nlet r = a(5)\nprivileged { emit(r) }'
 rm -rf "$tmp"
 echo "== wellformed: $pass passed, $fail failed =="
 [ "$fail" -eq 0 ]

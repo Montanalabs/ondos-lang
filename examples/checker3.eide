@@ -1730,9 +1730,218 @@ fn wellformed(tree) {
   }
 }
 
+# --- basic type checking: reject operations the runtime would fault on ----------
+# Eidos is dynamically typed with coercion: `+` concatenates (`"x" + 1` = "x1"), and
+# `==`/`and`/`or` accept anything — so those are NEVER flagged. But `-`/`*`/`/` on a
+# non-number, an ordered comparison across different scalar types, and calling /
+# indexing / field-accessing a scalar all FAULT at run time. This pass flags exactly
+# those, and ONLY when a type is known. A variable's type is inferred program-wide and
+# only when ALL its bindings agree on one scalar (int/str/bool); any disagreement or
+# non-scalar binding makes it `any` (unchecked). Inference is scoped PER FUNCTION (each
+# fn body and the top-level collect their own bindings — names are never merged across
+# scopes). Params and call results are `any`. So it never rejects a valid program. Full
+# inference (records/lists, cross-statement flow) is the next increment.
+fn tc_shallow(e) {
+  match e {
+    IntLit(v) => { return "int" }
+    StrLit(sv) => { return "str" }
+    BoolLit(bv) => { return "bool" }
+    Bin(op, l, r) => {
+      if op == "+" {
+        if tc_shallow(l) == "int" and tc_shallow(r) == "int" { return "int" } else { return "any" }
+      } else {
+        if op == "-" or op == "*" or op == "/" { return "int" } else { return "bool" }
+      }
+    }
+    _ => { return "any" }
+  }
+}
+
+fn tc_collect_arms(arms, i, acc) {
+  if i >= len(arms) { return acc } else { return tc_collect_arms(arms, i + 1, tc_collect(arms[i].body, 0, acc)) }
+}
+fn tc_collect(body, i, acc) {
+  if i >= len(body) {
+    return acc
+  } else {
+    match body[i] {
+      Let(nm, e) => { return tc_collect(body, i + 1, append(acc, { nm : nm, ty : tc_shallow(e) })) }
+      Asgn(nm, e) => { return tc_collect(body, i + 1, append(acc, { nm : nm, ty : tc_shallow(e) })) }
+      FnDef(fname, ps, fbody) => { return tc_collect(body, i + 1, acc) }
+      If(c, tb, eb) => { return tc_collect(body, i + 1, tc_collect(eb, 0, tc_collect(tb, 0, acc))) }
+      While(c, wb) => { return tc_collect(body, i + 1, tc_collect(wb, 0, acc)) }
+      Quar(bd) => { return tc_collect(body, i + 1, tc_collect(bd, 0, acc)) }
+      Priv(bd) => { return tc_collect(body, i + 1, tc_collect(bd, 0, acc)) }
+      Commit(bd) => { return tc_collect(body, i + 1, tc_collect(bd, 0, acc)) }
+      Using(caps, bd) => { return tc_collect(body, i + 1, tc_collect(bd, 0, acc)) }
+      Match(scrut, arms) => { return tc_collect(body, i + 1, tc_collect_arms(arms, 0, acc)) }
+      _ => { return tc_collect(body, i + 1, acc) }
+    }
+  }
+}
+
+# A var's type = the single scalar all its bindings agree on, else "any".
+fn tc_vtype(nm, pairs, i, sofar) {
+  if i >= len(pairs) {
+    if sofar == "" { return "any" } else { return sofar }
+  } else {
+    if pairs[i].nm == nm {
+      if sofar == "" { return tc_vtype(nm, pairs, i + 1, pairs[i].ty) } else {
+        if sofar == pairs[i].ty { return tc_vtype(nm, pairs, i + 1, sofar) } else { return tc_vtype(nm, pairs, i + 1, "any") }
+      }
+    } else {
+      return tc_vtype(nm, pairs, i + 1, sofar)
+    }
+  }
+}
+
+fn tc_etype(e, pairs) {
+  match e {
+    IntLit(v) => { return "int" }
+    StrLit(sv) => { return "str" }
+    BoolLit(bv) => { return "bool" }
+    VarRef(nm) => { return tc_vtype(nm, pairs, 0, "") }
+    Bin(op, l, r) => {
+      if op == "+" {
+        if tc_etype(l, pairs) == "int" and tc_etype(r, pairs) == "int" { return "int" } else { return "any" }
+      } else {
+        if op == "-" or op == "*" or op == "/" { return "int" } else { return "bool" }
+      }
+    }
+    _ => { return "any" }
+  }
+}
+
+fn tc_scalar(t) { if t == "int" or t == "str" or t == "bool" { return true } else { return false } }
+
+fn tc_bin(op, l, r, pairs) {
+  let tl = tc_etype(l, pairs)
+  let tr = tc_etype(r, pairs)
+  if op == "-" or op == "*" or op == "/" {
+    if tl == "str" or tl == "bool" { return "type error: arithmetic '" + op + "' needs numbers, got a " + tl } else {
+      if tr == "str" or tr == "bool" { return "type error: arithmetic '" + op + "' needs numbers, got a " + tr } else { return "" }
+    }
+  } else {
+    if op == ">" or op == "<" or op == ">=" or op == "<=" {
+      if tl != "any" and tr != "any" and tl != tr { return "type error: comparing a " + tl + " with a " + tr } else { return "" }
+    } else {
+      return ""
+    }
+  }
+}
+
+fn tc_exprs(ar, i, pairs) {
+  if i >= len(ar) {
+    return ""
+  } else {
+    let x = tc_expr(ar[i], pairs)
+    if x != "" { return x } else { return tc_exprs(ar, i + 1, pairs) }
+  }
+}
+
+fn tc_expr(e, pairs) {
+  match e {
+    Bin(op, l, r) => {
+      let a = tc_expr(l, pairs)
+      if a != "" { return a } else {
+        let b = tc_expr(r, pairs)
+        if b != "" { return b } else { return tc_bin(op, l, r, pairs) }
+      }
+    }
+    Call(nm, ar) => {
+      let t = tc_vtype(nm, pairs, 0, "")
+      if tc_scalar(t) { return "type error: calling '" + nm + "', which is a " + t + ", not a function" } else { return tc_exprs(ar, 0, pairs) }
+    }
+    IndexAcc(cont, idx) => {
+      let a = tc_expr(cont, pairs)
+      if a != "" { return a } else {
+        let b = tc_expr(idx, pairs)
+        if b != "" { return b } else {
+          let tc = tc_etype(cont, pairs)
+          if tc_scalar(tc) { return "type error: indexing a " + tc + " (not a list or map)" } else { return "" }
+        }
+      }
+    }
+    FieldAcc(rec, fname) => {
+      let a = tc_expr(rec, pairs)
+      if a != "" { return a } else {
+        let tr = tc_etype(rec, pairs)
+        if tc_scalar(tr) { return "type error: field access '." + fname + "' on a " + tr } else { return "" }
+      }
+    }
+    Extract(ty, e2, conf) => { return tc_expr(e2, pairs) }
+    RecLit(rfn, fvals) => { return tc_exprs(fvals, 0, pairs) }
+    ListLit(elems) => { return tc_exprs(elems, 0, pairs) }
+    MapLit(kx, vx) => {
+      let a = tc_exprs(kx, 0, pairs)
+      if a != "" { return a } else { return tc_exprs(vx, 0, pairs) }
+    }
+    _ => { return "" }
+  }
+}
+
+fn tc_arms(arms, i, pairs) {
+  if i >= len(arms) {
+    return ""
+  } else {
+    let x = tc_stmts(arms[i].body, 0, pairs)
+    if x != "" { return x } else { return tc_arms(arms, i + 1, pairs) }
+  }
+}
+
+fn tc_stmts(body, i, pairs) {
+  if i >= len(body) {
+    return ""
+  } else {
+    let here = tc_stmt(body[i], pairs)
+    if here != "" { return here } else { return tc_stmts(body, i + 1, pairs) }
+  }
+}
+
+fn tc_stmt(nd, pairs) {
+  match nd {
+    Let(nm, e) => { return tc_expr(e, pairs) }
+    Asgn(nm, e) => { return tc_expr(e, pairs) }
+    Ret(e) => { return tc_expr(e, pairs) }
+    Call(nm, ar) => {
+      let t = tc_vtype(nm, pairs, 0, "")
+      if tc_scalar(t) { return "type error: calling '" + nm + "', which is a " + t + ", not a function" } else { return tc_exprs(ar, 0, pairs) }
+    }
+    If(c, tb, eb) => {
+      let x = tc_expr(c, pairs)
+      if x != "" { return x } else {
+        let y = tc_stmts(tb, 0, pairs)
+        if y != "" { return y } else { return tc_stmts(eb, 0, pairs) }
+      }
+    }
+    While(c, wb) => {
+      let x = tc_expr(c, pairs)
+      if x != "" { return x } else { return tc_stmts(wb, 0, pairs) }
+    }
+    Quar(bd) => { return tc_stmts(bd, 0, pairs) }
+    Priv(bd) => { return tc_stmts(bd, 0, pairs) }
+    Commit(bd) => { return tc_stmts(bd, 0, pairs) }
+    Using(caps, bd) => { return tc_stmts(bd, 0, pairs) }
+    Match(scrut, arms) => {
+      let x = tc_expr(scrut, pairs)
+      if x != "" { return x } else { return tc_arms(arms, 0, pairs) }
+    }
+    FnDef(fname, ps, fbody) => { return tc_stmts(fbody, 0, tc_collect(fbody, 0, [])) }
+    _ => { return "" }
+  }
+}
+
+fn typecheck(tree) {
+  match tree {
+    Prog(ss) => { return tc_stmts(ss, 0, tc_collect(ss, 0, [])) }
+    _ => { return "" }
+  }
+}
+
 let src = loadSource("input.eide")
 let tree = Prog(resolve_all(src))
 let wf = wellformed(tree)
+let ty = typecheck(tree)
 let result = check_program(tree)
 let cbad = cost_check(tree)
 let confbad = conf_check(tree)
@@ -1740,9 +1949,13 @@ privileged {
   if wf != "" {
     emit("ILL-FORMED: " + wf)
   } else {
-    match result {
-      St(t, c, f, r, b) => {
-        if b == 0 and cbad == 0 and confbad == 0 { emit("SAFE") } else { emit("UNSAFE") }
+    if ty != "" {
+      emit("ILL-FORMED: " + ty)
+    } else {
+      match result {
+        St(t, c, f, r, b) => {
+          if b == 0 and cbad == 0 and confbad == 0 { emit("SAFE") } else { emit("UNSAFE") }
+        }
       }
     }
   }
