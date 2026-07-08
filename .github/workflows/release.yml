@@ -25,6 +25,21 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # Self-compiling the checker holds ~7 GB under glibc (no-GC runtime, O(n^2)
+      # codegen) — over a standard Linux runner's RAM. Add swap there. macOS
+      # runners use a different allocator and have ample RAM, so they don't need it.
+      - name: Add swap headroom (Linux)
+        if: matrix.os == 'linux'
+        run: |
+          sudo swapoff -a || true
+          sudo rm -f /swapfile /mnt/swapfile || true
+          sudo fallocate -l 16G /mnt/swapfile
+          sudo chmod 600 /mnt/swapfile
+          sudo mkswap /mnt/swapfile
+          sudo swapon /mnt/swapfile
+          sudo sysctl vm.swappiness=100
+          free -h
+
       - name: Build the toolchain (cc only)
         run: bash native-codegen/bootstrap.sh
 
