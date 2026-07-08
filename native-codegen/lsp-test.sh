@@ -19,11 +19,19 @@ def frame(o):
 def opendoc(text, ver):
     return {"jsonrpc":"2.0","method":"textDocument/didOpen",
             "params":{"textDocument":{"uri":uri,"languageId":"eidos","version":ver,"text":text}}}
+def hover(i, l, c):
+    return {"jsonrpc":"2.0","id":i,"method":"textDocument/hover",
+            "params":{"textDocument":{"uri":uri},"position":{"line":l,"character":c}}}
 msgs = [
     {"jsonrpc":"2.0","id":1,"method":"initialize","params":{}},
     opendoc("grant emit\nprivileged { emit(5 / 2) }\n", 1),                 # ILL-FORMED @ line 2
     opendoc("grant runTool\nlet u = fetch<web>\nprivileged { runTool(u) }\n", 2),  # UNSAFE
     opendoc("grant emit\nprivileged { emit(1) }\n", 3),                     # SAFE -> cleared
+    # hover: a doc with a closed type + a modified grant, then hover each
+    opendoc("grant runTool cost 5 irreversible\ntype Cmd = Approve | Deny\nprivileged { runTool(Approve) }\n", 4),
+    hover(10, 1, 6),   # Cmd    (type domain)
+    hover(11, 0, 8),   # runTool (grant modifiers)
+    hover(12, 1, 12),  # Approve (variant -> type)
     {"jsonrpc":"2.0","id":2,"method":"shutdown"},
     {"jsonrpc":"2.0","method":"exit"},
 ]
@@ -44,6 +52,10 @@ want "division diagnostic message"     "division '/' needs decimals"
 want "UNSAFE located at the sink"      '"line":2'                       # runTool(u) on line 3
 want "UNSAFE leak message"             'tainted data reaches'
 want "SAFE clears diagnostics"         '"diagnostics":[]'
+want "hover: hoverProvider capability" '"hoverProvider":true'
+want "hover: closed-type domain"       'Approve | Deny'
+want "hover: grant modifiers"          'cost 5 irreversible'
+want "hover: variant of type"          'variant of type'
 
 echo "== lsp: $pass passed, $fail failed =="
 [ "$fail" -eq 0 ]

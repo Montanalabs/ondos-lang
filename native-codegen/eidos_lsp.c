@@ -151,16 +151,23 @@ static char *uri_to_path(const char *uri){
 
 /* ------------------------------------------------------------- document store */
 #define MAXDOCS 256
-static struct { char *uri; char *text; } docs[MAXDOCS];
+static struct { char *uri; char *text; char *facts; } docs[MAXDOCS];
 static int ndocs=0;
+static int doc_index(const char *uri){ for(int i=0;i<ndocs;i++) if(strcmp(docs[i].uri,uri)==0) return i; return -1; }
 static void doc_set(const char *uri, char *text){
-  for(int i=0;i<ndocs;i++) if(strcmp(docs[i].uri,uri)==0){ free(docs[i].text); docs[i].text=text; return; }
-  if(ndocs<MAXDOCS){ docs[ndocs].uri=strdup(uri); docs[ndocs].text=text; ndocs++; }
+  int i=doc_index(uri);
+  if(i>=0){ free(docs[i].text); docs[i].text=text; return; }
+  if(ndocs<MAXDOCS){ docs[ndocs].uri=strdup(uri); docs[ndocs].text=text; docs[ndocs].facts=0; ndocs++; }
   else free(text);
 }
+static void doc_set_facts(const char *uri, char *facts){
+  int i=doc_index(uri); if(i<0){ free(facts); return; } free(docs[i].facts); docs[i].facts=facts;
+}
+static const char *doc_text(const char *uri){ int i=doc_index(uri); return i<0?0:docs[i].text; }
+static const char *doc_facts(const char *uri){ int i=doc_index(uri); return i<0?0:docs[i].facts; }
 static void doc_del(const char *uri){
-  for(int i=0;i<ndocs;i++) if(strcmp(docs[i].uri,uri)==0){
-    free(docs[i].uri); free(docs[i].text); docs[i]=docs[--ndocs]; return; }
+  int i=doc_index(uri); if(i<0) return;
+  free(docs[i].uri); free(docs[i].text); free(docs[i].facts); docs[i]=docs[--ndocs];
 }
 
 /* line length (bytes) of line `ln` (0-based) in `text`, for the squiggle range */
@@ -173,15 +180,16 @@ static int line_len(const char *text, int ln){
 
 /* -------------------------------------------------------------- run the checker */
 static const char *CHECK_PATH="check";
+static const char *INFO_PATH="eidos-info";
 
 /* Run `check` on `text` (written to a temp file in `docdir` so relative imports
  * and eidos_modules resolve), returning its trimmed stdout verdict. */
-static char *run_check(const char *path, const char *text){
+static char *run_tool(const char *tool, const char *path, const char *text){
   char *dir_c=strdup(path); char *base_dir=dirname(dir_c);
   char tmp[4096]; snprintf(tmp,sizeof tmp,"%s/.eidos-lsp.%d.eide",base_dir,(int)getpid());
   FILE *f=fopen(tmp,"w"); if(!f){ free(dir_c); return strdup(""); }
   fputs(text,f); fclose(f);
-  char cmd[8192]; snprintf(cmd,sizeof cmd,"'%s' '%s' 2>/dev/null",CHECK_PATH,tmp);
+  char cmd[8192]; snprintf(cmd,sizeof cmd,"'%s' '%s' 2>/dev/null",tool,tmp);
   FILE *pp=popen(cmd,"r");
   Buf out; buf_init(&out);
   if(pp){ int c; while((c=fgetc(pp))!=EOF) buf_putc(&out,(char)c); pclose(pp); }
@@ -252,9 +260,73 @@ static void publish(const char *uri, const char *text, const char *verdict){
   send_raw(b.p); free(b.p);
 }
 
+/* ---------------------------------------------------------------------- hover */
+static int is_ident(int c){ return (c>='A'&&c<='Z')||(c>='a'&&c<='z')||(c>='0'&&c<='9')||c=='_'; }
+
+/* The identifier under (line, ch) in `text` (0-based), or NULL. Bytes ~ UTF-16 for
+ * ASCII identifiers, which is all Eidos names are. */
+static char *ident_at(const char *text, int line, int ch){
+  const char *p=text; int cur=0;
+  while(*p && cur<line){ if(*p=='\n') cur++; p++; }
+  int i=0; while(p[i] && p[i]!='\n' && i<ch) i++;
+  int b=i, e=i;
+  while(b>0 && is_ident((unsigned char)p[b-1])) b--;
+  while(p[e] && is_ident((unsigned char)p[e])) e++;
+  if(e<=b) return 0;
+  char *id=(char*)malloc(e-b+1); memcpy(id,p+b,e-b); id[e-b]=0; return id;
+}
+
+/* Look `id` up in the eidos-info fact table (KIND\tNAME\tINFO lines); return
+ * hover markdown or NULL. Prefer a TYPE over a GRANT over a VARIANT. */
+static char *lookup_fact(const char *facts, const char *id){
+  if(!facts||!id||!*id) return 0;
+  char *best=0; int best_rank=99;
+  const char *p=facts;
+  while(*p){
+    const char *nl=strchr(p,'\n'); size_t len=nl?(size_t)(nl-p):strlen(p);
+    char line[4096]; if(len>=sizeof line) len=sizeof line-1;
+    memcpy(line,p,len); line[len]=0;
+    char *t1=strchr(line,'\t');
+    if(t1){ *t1=0; char *name=t1+1; char *t2=strchr(name,'\t'); char *info=(char*)"";
+      if(t2){ *t2=0; info=t2+1; }
+      if(strcmp(name,id)==0){
+        int rank = strcmp(line,"TYPE")==0?0 : (strcmp(line,"GRANT")==0?1:2);
+        if(rank<best_rank){
+          free(best);
+          Buf mb; buf_init(&mb);
+          if(rank==0){ buf_puts(&mb,"**type "); buf_puts(&mb,name); buf_puts(&mb,"**\n\n```eide\n"); buf_puts(&mb,name); buf_puts(&mb," = "); buf_puts(&mb,info); buf_puts(&mb,"\n```\n\nA closed type is the only valid `extract<T>` target — extraction confines untrusted input to this finite domain."); }
+          else if(rank==1){ buf_puts(&mb,"**capability `"); buf_puts(&mb,name); buf_puts(&mb,"`**\n\n"); if(*info){ buf_puts(&mb,"Modifiers: `"); buf_puts(&mb,info); buf_puts(&mb,"`"); } else buf_puts(&mb,"No modifiers — a plain effect."); buf_puts(&mb,"\n\nCallable only inside a `privileged` (or `commit`) block."); }
+          else { buf_puts(&mb,"**`"); buf_puts(&mb,name); buf_puts(&mb,"`** — variant of type `"); buf_puts(&mb,info); buf_puts(&mb,"`"); }
+          best=mb.p; best_rank=rank;
+        }
+      }
+    }
+    p = nl? nl+1 : p+len;
+  }
+  return best;
+}
+
+/* Recompute the fact table for `uri` by running eidos-info on the buffer. */
+static void refresh_facts(const char *uri, const char *text){
+  char *path=uri_to_path(uri);
+  doc_set_facts(uri, run_tool(INFO_PATH, path, text));
+  free(path);
+}
+
+static void reply_hover(const char *id_raw, const char *uri, int line, int ch){
+  char *md=0;
+  const char *text=doc_text(uri);
+  if(text){ char *id=ident_at(text,line,ch); if(id){ md=lookup_fact(doc_facts(uri),id); free(id); } }
+  Buf b; buf_init(&b);
+  buf_puts(&b,"{\"jsonrpc\":\"2.0\",\"id\":"); buf_puts(&b,id_raw?id_raw:"null");
+  if(md){ buf_puts(&b,",\"result\":{\"contents\":{\"kind\":\"markdown\",\"value\":\""); buf_json_str(&b,md); buf_puts(&b,"\"}}}"); free(md); }
+  else { buf_puts(&b,",\"result\":null}"); }
+  send_raw(b.p); free(b.p);
+}
+
 static void diagnose(const char *uri, const char *text){
   char *path=uri_to_path(uri);
-  char *verdict=run_check(path,text);
+  char *verdict=run_tool(CHECK_PATH,path,text);
   publish(uri,text,verdict);
   free(path); free(verdict);
 }
@@ -264,7 +336,8 @@ static void reply_initialize(const char *id_raw){
   Buf b; buf_init(&b);
   buf_puts(&b,"{\"jsonrpc\":\"2.0\",\"id\":"); buf_puts(&b, id_raw?id_raw:"null");
   buf_puts(&b,",\"result\":{\"capabilities\":{"
-    "\"textDocumentSync\":1"                       /* 1 = full sync */
+    "\"textDocumentSync\":1,"                      /* 1 = full sync */
+    "\"hoverProvider\":true"
     "},\"serverInfo\":{\"name\":\"eidos-lsp\",\"version\":\"0.1.0\"}}}");
   send_raw(b.p); free(b.p);
 }
@@ -294,6 +367,10 @@ int main(int argc, char **argv){
   else if(argv[0]&&strchr(argv[0],'/')){
     char *d=strdup(argv[0]); snprintf(cbuf,sizeof cbuf,"%s/check",dirname(d)); CHECK_PATH=cbuf; free(d);
   }
+  const char *envi=getenv("EIDOS_INFO");
+  static char ibuf[4096];
+  if(envi&&*envi){ INFO_PATH=envi; }
+  else if(argv[0]&&strchr(argv[0],'/')){ char *d=strdup(argv[0]); snprintf(ibuf,sizeof ibuf,"%s/eidos-info",dirname(d)); INFO_PATH=ibuf; free(d); }
 
   /* read/dispatch loop */
   for(;;){
@@ -320,8 +397,15 @@ int main(int argc, char **argv){
       else if(strcmp(method,"textDocument/didOpen")==0 ||
               strcmp(method,"textDocument/didChange")==0){
         char *uri=msg_uri(body); char *text=msg_text(body);
-        if(uri&&text){ doc_set(uri,strdup(text)); diagnose(uri,text); }
+        if(uri&&text){ doc_set(uri,strdup(text)); refresh_facts(uri,text); diagnose(uri,text); }
         free(uri); free(text);
+      }
+      else if(strcmp(method,"textDocument/hover")==0){
+        char *uri=msg_uri(body);
+        const char *lv=find_key(body,"line"); const char *cv=find_key(body,"character");
+        long line=lv?atol(lv):0, ch=cv?atol(cv):0;
+        if(uri) reply_hover(id, uri, (int)line, (int)ch); else reply_null(id);
+        free(uri);
       }
       else if(strcmp(method,"textDocument/didSave")==0){
         char *uri=msg_uri(body);

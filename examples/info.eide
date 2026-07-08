@@ -1,0 +1,71 @@
+#! eidos-info — emit hover facts for the language server (eidos-lsp): the domain of
+#! each declared type, the modifiers on each granted capability, and which type each
+#! variant belongs to. One tab-separated fact per line:
+#!   TYPE   <name>   <v1 | v2(a, b) | ...>
+#!   GRANT  <name>   <cost 5 irreversible ...>
+#!   VARIANT<name>   <type>
+#! The server matches the identifier under the cursor against these facts. Compiled
+#! to a native binary via eidosc; reads its input from loadSource (via $EIDOS_INPUT).
+#!
+#! @requires loadSource — reads the input module
+#! @effect io — emits the fact table to stdout
+grant loadSource trusted
+grant emit
+
+import eidos_ast
+
+## Join a list of strings with `sep` between elements.
+fn sep_join(xs, i, sep) {
+  if i >= len(xs) { return "" } else {
+    if i == 0 { return xs[i] + sep_join(xs, i + 1, sep) } else { return sep + xs[i] + sep_join(xs, i + 1, sep) }
+  }
+}
+
+## Render one variant as `Name` or `Name(T1, T2)` from its payload type names.
+fn variant_str(vn, pts) {
+  if len(pts) == 0 { return vn } else { return vn + "(" + sep_join(pts, 0, ", ") + ")" }
+}
+
+## Render a type's full domain: `A | B(x) | C`.
+fn variants_domain(vnames, ptypes, i) {
+  if i >= len(vnames) { return "" } else {
+    let one = variant_str(vnames[i], ptypes[i])
+    if i == 0 { return one + variants_domain(vnames, ptypes, i + 1) } else { return " | " + one + variants_domain(vnames, ptypes, i + 1) }
+  }
+}
+
+## One `VARIANT <name> <type>` line per variant, so hovering a variant resolves its type.
+fn variant_lines(vnames, tname, i) {
+  if i >= len(vnames) { return "" } else {
+    return "VARIANT\t" + vnames[i] + "\t" + tname + "\n" + variant_lines(vnames, tname, i + 1)
+  }
+}
+
+## One `GRANT <name> <modifiers>` line per granted capability.
+fn grant_lines(names, mods, i) {
+  if i >= len(names) { return "" } else {
+    return "GRANT\t" + names[i] + "\t" + sep_join(mods[i], 0, " ") + "\n" + grant_lines(names, mods, i + 1)
+  }
+}
+
+## Emit the facts for one top-level statement (types and grants only; everything else
+## contributes nothing to hover).
+fn info_stmt(nd) {
+  match nd {
+    TypeDecl(tname, vnames, ptypes) => { return "TYPE\t" + tname + "\t" + variants_domain(vnames, ptypes, 0) + "\n" + variant_lines(vnames, tname, 0) }
+    Grant(names, mods) => { return grant_lines(names, mods, 0) }
+    _ => { return "" }
+  }
+}
+
+fn info_stmts(ss, i) {
+  if i >= len(ss) { return "" } else { return info_stmt(ss[i]) + info_stmts(ss, i + 1) }
+}
+
+fn program_stmts(tree) {
+  match tree { Prog(ss) => { return ss } _ => { return [] } }
+}
+
+let src = loadSource("input.eide")
+let tree = parse_program(lex(src))
+privileged { emit(info_stmts(program_stmts(tree), 0)) }

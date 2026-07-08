@@ -14,10 +14,14 @@ Syntax highlighting **and live checker diagnostics** for Eidos (`.eide`).
   sink or drive control flow) is flagged at file scope. A `SAFE` program shows no
   diagnostics.
 
-The server is a small native binary that shells out to `check` — it does not
-re-implement any analysis, so a diagnostic is exactly the checker's verdict. The
-same server works in any LSP editor (Neovim, Emacs, Zed, Helix); this extension is
-just the VS Code client.
+- **Hover** — hover a type name to see its variant domain (`Cmd = Approve | Deny |
+  Escalate`) and that it's a valid `extract<T>` target; a capability to see its
+  grant modifiers (`cost 5 irreversible`); a variant to see its type.
+
+The server is a small native binary that shells out to `check` (diagnostics) and
+`eidos-info` (hover) — it re-implements no analysis, so what you see is exactly the
+checker's verdict and the program's own declarations. The same server works in any
+LSP editor (Neovim, Emacs, Zed, Helix); this extension is just the VS Code client.
 
 ## Setup
 

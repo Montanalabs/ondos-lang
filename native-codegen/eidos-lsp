@@ -7,4 +7,4 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 BIN="$ROOT/native-codegen/build/eidos-lsp"
 [ -x "$BIN" ] || { echo "eidos-lsp: run native-codegen/bootstrap.sh first" >&2; exit 1; }
-exec env EIDOS_CHECK="$ROOT/native-codegen/check" "$BIN" "$@"
+exec env EIDOS_CHECK="$ROOT/native-codegen/check" EIDOS_INFO="$ROOT/native-codegen/eidos-info" "$BIN" "$@"

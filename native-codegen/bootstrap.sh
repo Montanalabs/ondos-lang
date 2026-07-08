@@ -33,6 +33,8 @@ EIDOS_INPUT=examples/lint.eide EIDOS_MODPATH="$MP" EIDOS_RAW_EMIT=1 "$OUT/eidosc
 cc -O2 -pthread -I "$RT" "$OUT/lint.c" -o "$OUT/eidos-lint"
 EIDOS_INPUT=examples/fmt.eide EIDOS_MODPATH="$MP" EIDOS_RAW_EMIT=1 "$OUT/eidosc" > "$OUT/fmt.c"
 cc -O2 -pthread -I "$RT" "$OUT/fmt.c" -o "$OUT/eidos-fmt"
+EIDOS_INPUT=examples/info.eide EIDOS_MODPATH="$MP" EIDOS_RAW_EMIT=1 "$OUT/eidosc" > "$OUT/info.c"
+cc -O2 -pthread -I "$RT" "$OUT/info.c" -o "$OUT/eidos-info"
 # the LSP server is hand-written C (it shells out to `check`); no runtime/eidosc needed
 cc -O2 -o "$OUT/eidos-lsp" native-codegen/eidos_lsp.c
 
@@ -54,3 +56,4 @@ echo "  native-codegen/eidoc  <file.eide>          # extract eidoc docs -> Markd
 echo "  native-codegen/eidos-lint <file.eide>      # code-cleanliness diagnostics"
 echo "  native-codegen/eidos-fmt  [-w] <file.eide> # canonical gofmt-style formatting"
 echo "  native-codegen/eidos-lsp                     # language server (LSP over stdio)"
+echo "  native-codegen/eidos-info <file.eide>       # hover facts (types, grants) for the LSP"
