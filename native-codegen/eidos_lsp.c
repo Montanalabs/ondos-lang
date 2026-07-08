@@ -293,7 +293,7 @@ static int fact_parse(char *buf, char **kind, char **name, char **info, int *lin
 }
 /* Preference order when a name has several facts: type, then grant, then fn, then variant. */
 static int fact_rank(const char *kind){
-  return strcmp(kind,"TYPE")==0?0 : strcmp(kind,"GRANT")==0?1 : (strcmp(kind,"FN")==0?2:3);
+  return strcmp(kind,"TYPE")==0?0 : strcmp(kind,"GRANT")==0?1 : (strcmp(kind,"FN")==0?2 : (strcmp(kind,"VARIANT")==0?3:99));
 }
 /* Look `id` up; return hover markdown or NULL. */
 static char *lookup_fact(const char *facts, const char *id){
@@ -317,6 +317,21 @@ static char *lookup_fact(const char *facts, const char *id){
       }
     }
     p = nl? nl+1 : p+len;
+  }
+  if(best){                          /* append the `##` doc block, if any */
+    Buf doc; buf_init(&doc); int any=0;
+    const char *q=facts;
+    while(*q){
+      const char *nl=strchr(q,'\n'); size_t len=nl?(size_t)(nl-q):strlen(q);
+      char row[4096]; if(len>=sizeof row) len=sizeof row-1; memcpy(row,q,len); row[len]=0;
+      char *k,*nm,*inf,*fl; int no;
+      if(fact_parse(row,&k,&nm,&inf,&no,&fl) && strcmp(k,"DOC")==0 && strcmp(nm,id)==0){
+        if(any) buf_putc(&doc,'\n'); buf_puts(&doc,inf); any=1;
+      }
+      q = nl? nl+1 : q+len;
+    }
+    if(any){ Buf full; buf_init(&full); buf_puts(&full,best); buf_puts(&full,"\n\n---\n\n"); buf_puts(&full,doc.p); free(best); best=full.p; }
+    free(doc.p);
   }
   return best;
 }
@@ -380,27 +395,85 @@ static void augment(Buf *out, const char *raw, const char *file){
     p = nl? nl+1 : p+len;
   }
 }
-/* Recompute the fact table for `uri`: the buffer's own declarations plus those of
- * every module it directly imports, each fact tagged with the file it came from. */
-static void refresh_facts(const char *uri, const char *text){
-  char *path=uri_to_path(uri);
-  char *local=run_tool(INFO_PATH, path, text);
-  Buf tab; buf_init(&tab);
-  augment(&tab, local, path);
-  const char *p=local;
+#define MAXWORK 256
+static int visited_has(char **v, int n, const char *p){ for(int i=0;i<n;i++) if(strcmp(v[i],p)==0) return 1; return 0; }
+/* For each `IMPORT` line in `info`, resolve the module relative to `base` and, if
+ * new, push it onto the work queue (and mark visited). */
+static void add_imports(const char *info, const char *base, char **work, int *nwork, char **visited, int *nvis){
+  const char *p=info;
   while(*p){
     const char *nl=strchr(p,'\n'); size_t len=nl?(size_t)(nl-p):strlen(p);
     if(strncmp(p,"IMPORT\t",7)==0){
       const char *m=p+7; const char *mt=(const char*)memchr(m,'\t',len-7);
       size_t mlen=mt?(size_t)(mt-m):(len-7);
       char mod[256]; if(mlen>=sizeof mod) mlen=sizeof mod-1; memcpy(mod,m,mlen); mod[mlen]=0;
-      char *mpath=resolve_module(path,mod);
-      if(mpath){ augment(&tab, module_facts(mpath), mpath); free(mpath); }
+      char *mpath=resolve_module(base,mod);
+      if(mpath){
+        if(!visited_has(visited,*nvis,mpath) && *nwork<MAXWORK && *nvis<MAXWORK){
+          visited[(*nvis)++]=strdup(mpath); work[(*nwork)++]=mpath;   /* work owns mpath */
+        } else free(mpath);
+      }
     }
     p = nl? nl+1 : p+len;
   }
+}
+/* Recompute the fact table for `uri`: the buffer's own declarations plus those of
+ * every module reachable through imports (TRANSITIVELY), each fact tagged with the
+ * file it came from. The visited set guards against import cycles. */
+static void refresh_facts(const char *uri, const char *text){
+  char *path=uri_to_path(uri);
+  char *local=run_tool(INFO_PATH, path, text);
+  Buf tab; buf_init(&tab);
+  augment(&tab, local, path);
+  char *work[MAXWORK]; int nwork=0;
+  char *visited[MAXWORK]; int nvis=0;
+  visited[nvis++]=strdup(path);                 /* never revisit the doc itself */
+  add_imports(local, path, work, &nwork, visited, &nvis);
+  free(local);
+  for(int wi=0; wi<nwork; wi++){
+    const char *mf=module_facts(work[wi]);      /* cached; do not free */
+    augment(&tab, mf, work[wi]);
+    add_imports(mf, work[wi], work, &nwork, visited, &nvis);
+  }
   doc_set_facts(uri, tab.p);
-  free(local); free(path);
+  for(int i=0;i<nwork;i++) free(work[i]);
+  for(int i=0;i<nvis;i++) free(visited[i]);
+  free(path);
+}
+
+/* All declared symbols (types, grants, functions, variants) as completion items;
+ * the editor filters by prefix. Deduplicated by label. */
+static void reply_completion(const char *id_raw, const char *uri){
+  const char *facts=doc_facts(uri);
+  Buf b; buf_init(&b);
+  buf_puts(&b,"{\"jsonrpc\":\"2.0\",\"id\":"); buf_puts(&b,id_raw?id_raw:"null");
+  buf_puts(&b,",\"result\":{\"isIncomplete\":false,\"items\":[");
+  int n=0; char *seen[2048]; int nseen=0;
+  const char *p=facts?facts:"";
+  while(*p){
+    const char *nl=strchr(p,'\n'); size_t len=nl?(size_t)(nl-p):strlen(p);
+    char row[4096]; if(len>=sizeof row) len=sizeof row-1; memcpy(row,p,len); row[len]=0;
+    char *k,*nm,*inf,*fl; int no;
+    if(fact_parse(row,&k,&nm,&inf,&no,&fl)){
+      int kind = strcmp(k,"TYPE")==0?7 : strcmp(k,"FN")==0?3 : strcmp(k,"GRANT")==0?23 : (strcmp(k,"VARIANT")==0?20:0);
+      if(kind){
+        int dup=0; for(int i=0;i<nseen;i++) if(strcmp(seen[i],nm)==0){ dup=1; break; }
+        if(!dup && nseen<2048){
+          seen[nseen++]=strdup(nm);
+          if(n) buf_putc(&b,','); n++;
+          buf_puts(&b,"{\"label\":\""); buf_json_str(&b,nm);
+          char num[8]; snprintf(num,sizeof num,"%d",kind);
+          buf_puts(&b,"\",\"kind\":"); buf_puts(&b,num);
+          if(*inf){ buf_puts(&b,",\"detail\":\""); buf_json_str(&b,inf); buf_puts(&b,"\""); }
+          buf_puts(&b,"}");
+        }
+      }
+    }
+    p = nl? nl+1 : p+len;
+  }
+  buf_puts(&b,"]}}");
+  send_raw(b.p); free(b.p);
+  for(int i=0;i<nseen;i++) free(seen[i]);
 }
 
 static void reply_hover(const char *id_raw, const char *uri, int line, int ch){
@@ -449,7 +522,8 @@ static void reply_initialize(const char *id_raw){
   buf_puts(&b,",\"result\":{\"capabilities\":{"
     "\"textDocumentSync\":1,"                      /* 1 = full sync */
     "\"hoverProvider\":true,"
-    "\"definitionProvider\":true"
+    "\"definitionProvider\":true,"
+    "\"completionProvider\":{}"
     "},\"serverInfo\":{\"name\":\"eidos-lsp\",\"version\":\"0.1.0\"}}}");
   send_raw(b.p); free(b.p);
 }
@@ -514,6 +588,11 @@ int main(int argc, char **argv){
         char *uri=msg_uri(body); char *text=msg_text(body);
         if(uri&&text){ doc_set(uri,strdup(text)); refresh_facts(uri,text); diagnose(uri,text); }
         free(uri); free(text);
+      }
+      else if(strcmp(method,"textDocument/completion")==0){
+        char *uri=msg_uri(body);
+        if(uri) reply_completion(id, uri); else reply_null(id);
+        free(uri);
       }
       else if(strcmp(method,"textDocument/hover")==0 ||
               strcmp(method,"textDocument/definition")==0){

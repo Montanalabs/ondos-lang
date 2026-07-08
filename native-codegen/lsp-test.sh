@@ -39,6 +39,11 @@ msgs = [
     # cross-file: import stdlib/strings and jump to a function defined there
     opendoc('grant emit\nimport strings\nprivileged { emit(join(["a"], "-")) }\n', 5),
     definition(21, 2, 20),  # use of join -> stdlib/strings.eide
+    # polish: doc-comment hover, transitive import (eidos_ast -> strings), completion
+    opendoc('grant emit\n## Doubles its argument.\nfn dbl(x) { return x * 2 }\nimport eidos_ast\nprivileged { emit(join([dbl(1)], "-")) }\n', 6),
+    hover(22, 2, 4),         # dbl -> signature + doc comment
+    definition(23, 4, 20),   # join -> transitively via eidos_ast -> strings.eide
+    {"jsonrpc":"2.0","id":24,"method":"textDocument/completion","params":{"textDocument":{"uri":uri},"position":{"line":4,"character":0}}},
     {"jsonrpc":"2.0","id":2,"method":"shutdown"},
     {"jsonrpc":"2.0","method":"exit"},
 ]
@@ -68,6 +73,11 @@ want "go-to-def: jumps to declaration" '"id":20,"result":{"uri":'
 want "go-to-def: target line 0"        '"start":{"line":0'
 want "cross-file: def -> module file"  '"id":21,"result":{"uri":'
 want "cross-file: resolves stdlib"     'strings.eide'
+want "hover: shows doc comment"        'Doubles its argument'
+want "transitive: def via re-import"   '"id":23,"result":{"uri":'
+want "completion: provider advertised" '"completionProvider":'
+want "completion: returns items"       '"id":24,"result":{"isIncomplete":false,"items":[{'
+want "completion: includes local fn"   '"label":"dbl"'
 
 echo "== lsp: $pass passed, $fail failed =="
 [ "$fail" -eq 0 ]
