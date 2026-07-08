@@ -97,7 +97,10 @@ rt_rc=0; ./native-codegen/redteam-test.sh || rt_rc=$?
 echo "-- well-formedness regression --"
 wf_rc=0; ./native-codegen/wellformed-test.sh || wf_rc=$?
 
+echo "-- module resolution (folders) --"
+mp_rc=0; ./native-codegen/modpath-test.sh || mp_rc=$?
+
 echo "-- language server (LSP) --"
 lsp_rc=0; ./native-codegen/lsp-test.sh || lsp_rc=$?
 
-[ "$fail" -eq 0 ] && [ "$lint_rc" -eq 0 ] && [ "$fmt_rc" -eq 0 ] && [ "$rt_rc" -eq 0 ] && [ "$wf_rc" -eq 0 ] && [ "$lsp_rc" -eq 0 ]
+[ "$fail" -eq 0 ] && [ "$lint_rc" -eq 0 ] && [ "$fmt_rc" -eq 0 ] && [ "$rt_rc" -eq 0 ] && [ "$wf_rc" -eq 0 ] && [ "$mp_rc" -eq 0 ] && [ "$lsp_rc" -eq 0 ]
