@@ -58,6 +58,7 @@ fn info_stmt(nd) {
     TypeDecl(tname, vnames, ptypes, ln) => { return "TYPE\t" + tname + "\t" + variants_domain(vnames, ptypes, 0) + "\t" + int_to_str(ln) + "\n" + variant_lines(vnames, tname, ln, 0) }
     Grant(names, mods, ln) => { return grant_lines(names, mods, ln, 0) }
     FnDef(fname, ps, body, ln) => { return "FN\t" + fname + "\t" + fn_sig(fname, ps) + "\t" + int_to_str(ln) + "\n" }
+    Import(mname) => { return "IMPORT\t" + mname + "\t\t0\n" }
     _ => { return "" }
   }
 }

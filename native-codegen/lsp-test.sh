@@ -36,6 +36,9 @@ msgs = [
     hover(11, 0, 8),   # runTool (grant modifiers)
     hover(12, 1, 12),  # Approve (variant -> type)
     definition(20, 2, 15),  # use of runTool on line 2 -> declared line 0
+    # cross-file: import stdlib/strings and jump to a function defined there
+    opendoc('grant emit\nimport strings\nprivileged { emit(join(["a"], "-")) }\n', 5),
+    definition(21, 2, 20),  # use of join -> stdlib/strings.eide
     {"jsonrpc":"2.0","id":2,"method":"shutdown"},
     {"jsonrpc":"2.0","method":"exit"},
 ]
@@ -63,6 +66,8 @@ want "hover: variant of type"          'variant of type'
 want "go-to-def: definitionProvider"   '"definitionProvider":true'
 want "go-to-def: jumps to declaration" '"id":20,"result":{"uri":'
 want "go-to-def: target line 0"        '"start":{"line":0'
+want "cross-file: def -> module file"  '"id":21,"result":{"uri":'
+want "cross-file: resolves stdlib"     'strings.eide'
 
 echo "== lsp: $pass passed, $fail failed =="
 [ "$fail" -eq 0 ]

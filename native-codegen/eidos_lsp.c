@@ -184,19 +184,22 @@ static const char *INFO_PATH="eidos-info";
 
 /* Run `check` on `text` (written to a temp file in `docdir` so relative imports
  * and eidos_modules resolve), returning its trimmed stdout verdict. */
+static char *run_tool_path(const char *tool, const char *filepath){
+  char cmd[8192]; snprintf(cmd,sizeof cmd,"'%s' '%s' 2>/dev/null",tool,filepath);
+  FILE *pp=popen(cmd,"r");
+  Buf out; buf_init(&out);
+  if(pp){ int c; while((c=fgetc(pp))!=EOF) buf_putc(&out,(char)c); pclose(pp); }
+  while(out.n && (out.p[out.n-1]=='\n'||out.p[out.n-1]=='\r'||out.p[out.n-1]==' ')) out.p[--out.n]=0;
+  return out.p;
+}
 static char *run_tool(const char *tool, const char *path, const char *text){
   char *dir_c=strdup(path); char *base_dir=dirname(dir_c);
   char tmp[4096]; snprintf(tmp,sizeof tmp,"%s/.eidos-lsp.%d.eide",base_dir,(int)getpid());
   FILE *f=fopen(tmp,"w"); if(!f){ free(dir_c); return strdup(""); }
   fputs(text,f); fclose(f);
-  char cmd[8192]; snprintf(cmd,sizeof cmd,"'%s' '%s' 2>/dev/null",tool,tmp);
-  FILE *pp=popen(cmd,"r");
-  Buf out; buf_init(&out);
-  if(pp){ int c; while((c=fgetc(pp))!=EOF) buf_putc(&out,(char)c); pclose(pp); }
+  char *out=run_tool_path(tool,tmp);
   unlink(tmp); free(dir_c);
-  /* trim trailing whitespace/newlines */
-  while(out.n && (out.p[out.n-1]=='\n'||out.p[out.n-1]=='\r'||out.p[out.n-1]==' ')) out.p[--out.n]=0;
-  return out.p;
+  return out;
 }
 
 /* Parse "PREFIX: [line N: ]message" -> *line (0-based, -1 if none), returns msg ptr */
@@ -279,11 +282,13 @@ static char *ident_at(const char *text, int line, int ch){
 /* Look `id` up in the eidos-info fact table (KIND\tNAME\tINFO lines); return
  * hover markdown or NULL. Prefer a TYPE over a GRANT over a VARIANT. */
 /* Parse one fact line "KIND\tNAME\tINFO\tLINE" in place (mutates `buf`). */
-static int fact_parse(char *buf, char **kind, char **name, char **info, int *lineno){
-  *kind=buf; *name=(char*)""; *info=(char*)""; *lineno=-1;
+static int fact_parse(char *buf, char **kind, char **name, char **info, int *lineno, char **file){
+  *kind=buf; *name=(char*)""; *info=(char*)""; *lineno=-1; *file=(char*)"";
   char *t=strchr(buf,'\t'); if(!t) return 0; *t=0; *name=t+1;
   t=strchr(*name,'\t'); if(!t) return 1; *t=0; *info=t+1;
-  t=strchr(*info,'\t'); if(t){ *t=0; *lineno=atoi(t+1); }
+  t=strchr(*info,'\t'); if(!t) return 1; *t=0;
+  char *rest=t+1; char *t2=strchr(rest,'\t'); if(t2){ *t2=0; *file=t2+1; }
+  *lineno=atoi(rest);
   return 1;
 }
 /* Preference order when a name has several facts: type, then grant, then fn, then variant. */
@@ -298,8 +303,8 @@ static char *lookup_fact(const char *facts, const char *id){
   while(*p){
     const char *nl=strchr(p,'\n'); size_t len=nl?(size_t)(nl-p):strlen(p);
     char row[4096]; if(len>=sizeof row) len=sizeof row-1; memcpy(row,p,len); row[len]=0;
-    char *kind,*name,*info; int no;
-    if(fact_parse(row,&kind,&name,&info,&no) && strcmp(name,id)==0){
+    char *kind,*name,*info,*file; int no;
+    if(fact_parse(row,&kind,&name,&info,&no,&file) && strcmp(name,id)==0){
       int rank=fact_rank(kind);
       if(rank<best_rank){
         free(best);
@@ -316,28 +321,86 @@ static char *lookup_fact(const char *facts, const char *id){
   return best;
 }
 /* Look `id` up; return its 0-based declaration line, or -1. */
-static int lookup_def(const char *facts, const char *id){
+static int lookup_def(const char *facts, const char *id, char *filebuf, size_t filecap){
   if(!facts||!id||!*id) return -1;
-  int best=-1, best_rank=99;
+  int best=-1, best_rank=99; if(filecap) filebuf[0]=0;
   const char *p=facts;
   while(*p){
     const char *nl=strchr(p,'\n'); size_t len=nl?(size_t)(nl-p):strlen(p);
     char row[4096]; if(len>=sizeof row) len=sizeof row-1; memcpy(row,p,len); row[len]=0;
-    char *kind,*name,*info; int no;
-    if(fact_parse(row,&kind,&name,&info,&no) && strcmp(name,id)==0 && no>0){
+    char *kind,*name,*info,*file; int no;
+    if(fact_parse(row,&kind,&name,&info,&no,&file) && strcmp(name,id)==0 && no>0){
       int rank=fact_rank(kind);
-      if(rank<best_rank){ best=no-1; best_rank=rank; }
+      if(rank<best_rank){ best=no-1; best_rank=rank; if(filecap){ strncpy(filebuf,file,filecap-1); filebuf[filecap-1]=0; } }
     }
     p = nl? nl+1 : p+len;
   }
   return best;
 }
 
-/* Recompute the fact table for `uri` by running eidos-info on the buffer. */
+static char EROOT[4096]="";
+
+/* file:// URI for a filesystem path (space-encoded — enough for typical paths). */
+static char *path_to_uri(const char *path){
+  Buf b; buf_init(&b); buf_puts(&b,"file://");
+  for(const char *p=path;*p;p++){ if(*p==' ') buf_puts(&b,"%20"); else buf_putc(&b,(char)*p); }
+  return b.p;
+}
+/* Resolve `import mod` to a file: the doc's dir, its eidos_modules, then the
+ * toolchain examples/ and stdlib/. Mirrors the check wrapper's module path. */
+static char *resolve_module(const char *docpath, const char *mod){
+  char *dc=strdup(docpath); char *ddir=dirname(dc);
+  char c[4][5000];
+  snprintf(c[0],sizeof c[0],"%s/%s.eide",ddir,mod);
+  snprintf(c[1],sizeof c[1],"%s/eidos_modules/%s.eide",ddir,mod);
+  snprintf(c[2],sizeof c[2],"%s/examples/%s.eide",EROOT,mod);
+  snprintf(c[3],sizeof c[3],"%s/stdlib/%s.eide",EROOT,mod);
+  char *found=0;
+  for(int i=0;i<4;i++) if(access(c[i],R_OK)==0){ found=strdup(c[i]); break; }
+  free(dc); return found;
+}
+/* Cache eidos-info output per module path (module files don't change mid-session). */
+#define MAXMODS 128
+static struct { char *path; char *facts; } modcache[MAXMODS]; static int nmods=0;
+static const char *module_facts(const char *path){
+  for(int i=0;i<nmods;i++) if(strcmp(modcache[i].path,path)==0) return modcache[i].facts;
+  char *fx=run_tool_path(INFO_PATH,path);
+  if(nmods<MAXMODS){ modcache[nmods].path=strdup(path); modcache[nmods].facts=fx; return modcache[nmods++].facts; }
+  return fx;   /* cache full: uncached (rare) */
+}
+/* Append each non-IMPORT fact line of `raw` to `out`, tagged with its source `file`. */
+static void augment(Buf *out, const char *raw, const char *file){
+  const char *p=raw;
+  while(*p){
+    const char *nl=strchr(p,'\n'); size_t len=nl?(size_t)(nl-p):strlen(p);
+    if(len>0 && strncmp(p,"IMPORT\t",7)!=0){
+      for(size_t i=0;i<len;i++) buf_putc(out,p[i]);
+      buf_putc(out,'\t'); buf_puts(out,file); buf_putc(out,'\n');
+    }
+    p = nl? nl+1 : p+len;
+  }
+}
+/* Recompute the fact table for `uri`: the buffer's own declarations plus those of
+ * every module it directly imports, each fact tagged with the file it came from. */
 static void refresh_facts(const char *uri, const char *text){
   char *path=uri_to_path(uri);
-  doc_set_facts(uri, run_tool(INFO_PATH, path, text));
-  free(path);
+  char *local=run_tool(INFO_PATH, path, text);
+  Buf tab; buf_init(&tab);
+  augment(&tab, local, path);
+  const char *p=local;
+  while(*p){
+    const char *nl=strchr(p,'\n'); size_t len=nl?(size_t)(nl-p):strlen(p);
+    if(strncmp(p,"IMPORT\t",7)==0){
+      const char *m=p+7; const char *mt=(const char*)memchr(m,'\t',len-7);
+      size_t mlen=mt?(size_t)(mt-m):(len-7);
+      char mod[256]; if(mlen>=sizeof mod) mlen=sizeof mod-1; memcpy(mod,m,mlen); mod[mlen]=0;
+      char *mpath=resolve_module(path,mod);
+      if(mpath){ augment(&tab, module_facts(mpath), mpath); free(mpath); }
+    }
+    p = nl? nl+1 : p+len;
+  }
+  doc_set_facts(uri, tab.p);
+  free(local); free(path);
 }
 
 static void reply_hover(const char *id_raw, const char *uri, int line, int ch){
@@ -352,17 +415,22 @@ static void reply_hover(const char *id_raw, const char *uri, int line, int ch){
 }
 
 static void reply_definition(const char *id_raw, const char *uri, int line, int ch){
-  int defline=-1; const char *text=doc_text(uri);
-  if(text){ char *id=ident_at(text,line,ch); if(id){ defline=lookup_def(doc_facts(uri),id); free(id); } }
+  int defline=-1; char deffile[5000]=""; const char *text=doc_text(uri);
+  if(text){ char *id=ident_at(text,line,ch); if(id){ defline=lookup_def(doc_facts(uri),id,deffile,sizeof deffile); free(id); } }
   Buf b; buf_init(&b);
   buf_puts(&b,"{\"jsonrpc\":\"2.0\",\"id\":"); buf_puts(&b,id_raw?id_raw:"null");
   if(defline>=0){
-    int endc=line_len(text,defline); if(endc<1) endc=1; char num[32];
-    buf_puts(&b,",\"result\":{\"uri\":\""); buf_json_str(&b,uri);
+    char *docpath=uri_to_path(uri);
+    int local = deffile[0] && strcmp(deffile,docpath)==0;
+    char *turi = deffile[0] ? path_to_uri(deffile) : strdup(uri);
+    int endc = (local && text) ? line_len(text,defline) : 0; if(local && endc<1) endc=1;
+    char num[32];
+    buf_puts(&b,",\"result\":{\"uri\":\""); buf_json_str(&b,turi);
     buf_puts(&b,"\",\"range\":{\"start\":{\"line\":"); snprintf(num,sizeof num,"%d",defline); buf_puts(&b,num);
     buf_puts(&b,",\"character\":0},\"end\":{\"line\":"); buf_puts(&b,num);
     buf_puts(&b,",\"character\":"); snprintf(num,sizeof num,"%d",endc); buf_puts(&b,num);
     buf_puts(&b,"}}}");
+    free(turi); free(docpath);
   } else { buf_puts(&b,",\"result\":null}"); }
   send_raw(b.p); free(b.p);
 }
@@ -415,6 +483,9 @@ int main(int argc, char **argv){
   static char ibuf[4096];
   if(envi&&*envi){ INFO_PATH=envi; }
   else if(argv[0]&&strchr(argv[0],'/')){ char *d=strdup(argv[0]); snprintf(ibuf,sizeof ibuf,"%s/eidos-info",dirname(d)); INFO_PATH=ibuf; free(d); }
+  { const char *er=getenv("EIDOS_ROOT");
+    if(er&&*er){ snprintf(EROOT,sizeof EROOT,"%s",er); }
+    else { char *d=strdup(INFO_PATH); char *nd=dirname(d); char *d2=strdup(nd); snprintf(EROOT,sizeof EROOT,"%s",dirname(d2)); free(d); free(d2); } }
 
   /* read/dispatch loop */
   for(;;){
