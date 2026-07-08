@@ -996,7 +996,7 @@ Value f_parse_fn(const Value *argv) {
   if (strcmp(ei_enum_tag(_m), "PR") == 0) {
     Value v_body = ei_payload(_m, 0);
     Value v_p2 = ei_payload(_m, 1);
-  return ei_enumv("PR", (Value[]){ei_enumv("FnDef", (Value[]){v_name, v_ps, v_body}, 3), ei_add(v_p2, ei_int(1))}, 2);
+  return ei_enumv("PR", (Value[]){ei_enumv("FnDef", (Value[]){v_name, v_ps, v_body, f_tok_line((const Value[]){v_toks, v_i})}, 4), ei_add(v_p2, ei_int(1))}, 2);
   }
   }
   }
@@ -1084,7 +1084,7 @@ Value f_parse_type(const Value *argv) {
   (void)argv;
   Value v_toks = argv[0];
   Value v_i = argv[1];
-  return f_parse_variants((const Value[]){v_toks, f_tok_val((const Value[]){v_toks, ei_add(v_i, ei_int(1))}), ei_add(v_i, ei_int(3)), ei_list(0, 0), ei_list(0, 0)});
+  return f_parse_variants((const Value[]){v_toks, f_tok_val((const Value[]){v_toks, ei_add(v_i, ei_int(1))}), ei_add(v_i, ei_int(3)), ei_list(0, 0), ei_list(0, 0), f_tok_line((const Value[]){v_toks, v_i})});
   return ei_unit();
 }
 Value f_parse_variants(const Value *argv) {
@@ -1094,6 +1094,7 @@ Value f_parse_variants(const Value *argv) {
   Value v_i = argv[2];
   Value v_vnames = argv[3];
   Value v_ptypess = argv[4];
+  Value v_ln = argv[5];
   Value v_vname = f_tok_val((const Value[]){v_toks, v_i});
   if (ei_truthy(ei_eq(f_tok_val((const Value[]){v_toks, ei_add(v_i, ei_int(1))}), ei_str("(")))) {
   { Value _m = f_count_ptypes((const Value[]){v_toks, ei_add(v_i, ei_int(2)), ei_list(0, 0)});
@@ -1101,17 +1102,17 @@ Value f_parse_variants(const Value *argv) {
     Value v_pl = ei_payload(_m, 0);
     Value v_p = ei_payload(_m, 1);
   if (ei_truthy(ei_eq(f_tok_val((const Value[]){v_toks, v_p}), ei_str("|")))) {
-  return f_parse_variants((const Value[]){v_toks, v_tname, ei_add(v_p, ei_int(1)), ei_append(v_vnames, v_vname), ei_append(v_ptypess, v_pl)});
+  return f_parse_variants((const Value[]){v_toks, v_tname, ei_add(v_p, ei_int(1)), ei_append(v_vnames, v_vname), ei_append(v_ptypess, v_pl), v_ln});
   } else {
-  return ei_enumv("PR", (Value[]){ei_enumv("TypeDecl", (Value[]){v_tname, ei_append(v_vnames, v_vname), ei_append(v_ptypess, v_pl)}, 3), v_p}, 2);
+  return ei_enumv("PR", (Value[]){ei_enumv("TypeDecl", (Value[]){v_tname, ei_append(v_vnames, v_vname), ei_append(v_ptypess, v_pl), v_ln}, 4), v_p}, 2);
   }
   }
   }
   } else {
   if (ei_truthy(ei_eq(f_tok_val((const Value[]){v_toks, ei_add(v_i, ei_int(1))}), ei_str("|")))) {
-  return f_parse_variants((const Value[]){v_toks, v_tname, ei_add(v_i, ei_int(2)), ei_append(v_vnames, v_vname), ei_append(v_ptypess, ei_list(0, 0))});
+  return f_parse_variants((const Value[]){v_toks, v_tname, ei_add(v_i, ei_int(2)), ei_append(v_vnames, v_vname), ei_append(v_ptypess, ei_list(0, 0)), v_ln});
   } else {
-  return ei_enumv("PR", (Value[]){ei_enumv("TypeDecl", (Value[]){v_tname, ei_append(v_vnames, v_vname), ei_append(v_ptypess, ei_list(0, 0))}, 3), ei_add(v_i, ei_int(1))}, 2);
+  return ei_enumv("PR", (Value[]){ei_enumv("TypeDecl", (Value[]){v_tname, ei_append(v_vnames, v_vname), ei_append(v_ptypess, ei_list(0, 0)), v_ln}, 4), ei_add(v_i, ei_int(1))}, 2);
   }
   }
   return ei_unit();
@@ -1254,7 +1255,7 @@ Value f_parse_grant(const Value *argv) {
   (void)argv;
   Value v_toks = argv[0];
   Value v_i = argv[1];
-  return f_parse_grant_entries((const Value[]){v_toks, ei_add(v_i, ei_int(1)), ei_list(0, 0), ei_list(0, 0)});
+  return f_parse_grant_entries((const Value[]){v_toks, ei_add(v_i, ei_int(1)), ei_list(0, 0), ei_list(0, 0), f_tok_line((const Value[]){v_toks, v_i})});
   return ei_unit();
 }
 Value f_parse_grant_entries(const Value *argv) {
@@ -1263,6 +1264,7 @@ Value f_parse_grant_entries(const Value *argv) {
   Value v_i = argv[1];
   Value v_names = argv[2];
   Value v_mods = argv[3];
+  Value v_ln = argv[4];
   Value v_nm = f_tok_val((const Value[]){v_toks, v_i});
   { Value _m = f_scan_mods((const Value[]){v_toks, ei_add(v_i, ei_int(1)), ei_list(0, 0)});
   if (strcmp(ei_enum_tag(_m), "PR") == 0) {
@@ -1271,9 +1273,9 @@ Value f_parse_grant_entries(const Value *argv) {
   Value v_names2 = ei_append(v_names, v_nm);
   Value v_mods2 = ei_append(v_mods, v_ms);
   if (ei_truthy(ei_eq(f_tok_val((const Value[]){v_toks, v_p}), ei_str(",")))) {
-  return f_parse_grant_entries((const Value[]){v_toks, ei_add(v_p, ei_int(1)), v_names2, v_mods2});
+  return f_parse_grant_entries((const Value[]){v_toks, ei_add(v_p, ei_int(1)), v_names2, v_mods2, v_ln});
   } else {
-  return ei_enumv("PR", (Value[]){ei_enumv("Grant", (Value[]){v_names2, v_mods2}, 2), v_p}, 2);
+  return ei_enumv("PR", (Value[]){ei_enumv("Grant", (Value[]){v_names2, v_mods2, v_ln}, 3), v_p}, 2);
   }
   }
   }

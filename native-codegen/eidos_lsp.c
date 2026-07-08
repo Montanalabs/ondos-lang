@@ -278,28 +278,55 @@ static char *ident_at(const char *text, int line, int ch){
 
 /* Look `id` up in the eidos-info fact table (KIND\tNAME\tINFO lines); return
  * hover markdown or NULL. Prefer a TYPE over a GRANT over a VARIANT. */
+/* Parse one fact line "KIND\tNAME\tINFO\tLINE" in place (mutates `buf`). */
+static int fact_parse(char *buf, char **kind, char **name, char **info, int *lineno){
+  *kind=buf; *name=(char*)""; *info=(char*)""; *lineno=-1;
+  char *t=strchr(buf,'\t'); if(!t) return 0; *t=0; *name=t+1;
+  t=strchr(*name,'\t'); if(!t) return 1; *t=0; *info=t+1;
+  t=strchr(*info,'\t'); if(t){ *t=0; *lineno=atoi(t+1); }
+  return 1;
+}
+/* Preference order when a name has several facts: type, then grant, then fn, then variant. */
+static int fact_rank(const char *kind){
+  return strcmp(kind,"TYPE")==0?0 : strcmp(kind,"GRANT")==0?1 : (strcmp(kind,"FN")==0?2:3);
+}
+/* Look `id` up; return hover markdown or NULL. */
 static char *lookup_fact(const char *facts, const char *id){
   if(!facts||!id||!*id) return 0;
   char *best=0; int best_rank=99;
   const char *p=facts;
   while(*p){
     const char *nl=strchr(p,'\n'); size_t len=nl?(size_t)(nl-p):strlen(p);
-    char line[4096]; if(len>=sizeof line) len=sizeof line-1;
-    memcpy(line,p,len); line[len]=0;
-    char *t1=strchr(line,'\t');
-    if(t1){ *t1=0; char *name=t1+1; char *t2=strchr(name,'\t'); char *info=(char*)"";
-      if(t2){ *t2=0; info=t2+1; }
-      if(strcmp(name,id)==0){
-        int rank = strcmp(line,"TYPE")==0?0 : (strcmp(line,"GRANT")==0?1:2);
-        if(rank<best_rank){
-          free(best);
-          Buf mb; buf_init(&mb);
-          if(rank==0){ buf_puts(&mb,"**type "); buf_puts(&mb,name); buf_puts(&mb,"**\n\n```eide\n"); buf_puts(&mb,name); buf_puts(&mb," = "); buf_puts(&mb,info); buf_puts(&mb,"\n```\n\nA closed type is the only valid `extract<T>` target — extraction confines untrusted input to this finite domain."); }
-          else if(rank==1){ buf_puts(&mb,"**capability `"); buf_puts(&mb,name); buf_puts(&mb,"`**\n\n"); if(*info){ buf_puts(&mb,"Modifiers: `"); buf_puts(&mb,info); buf_puts(&mb,"`"); } else buf_puts(&mb,"No modifiers — a plain effect."); buf_puts(&mb,"\n\nCallable only inside a `privileged` (or `commit`) block."); }
-          else { buf_puts(&mb,"**`"); buf_puts(&mb,name); buf_puts(&mb,"`** — variant of type `"); buf_puts(&mb,info); buf_puts(&mb,"`"); }
-          best=mb.p; best_rank=rank;
-        }
+    char row[4096]; if(len>=sizeof row) len=sizeof row-1; memcpy(row,p,len); row[len]=0;
+    char *kind,*name,*info; int no;
+    if(fact_parse(row,&kind,&name,&info,&no) && strcmp(name,id)==0){
+      int rank=fact_rank(kind);
+      if(rank<best_rank){
+        free(best);
+        Buf mb; buf_init(&mb);
+        if(rank==0){ buf_puts(&mb,"**type "); buf_puts(&mb,name); buf_puts(&mb,"**\n\n```eide\n"); buf_puts(&mb,name); buf_puts(&mb," = "); buf_puts(&mb,info); buf_puts(&mb,"\n```\n\nA closed type is the only valid `extract<T>` target — extraction confines untrusted input to this finite domain."); }
+        else if(rank==1){ buf_puts(&mb,"**capability `"); buf_puts(&mb,name); buf_puts(&mb,"`**\n\n"); if(*info){ buf_puts(&mb,"Modifiers: `"); buf_puts(&mb,info); buf_puts(&mb,"`"); } else buf_puts(&mb,"No modifiers — a plain effect."); buf_puts(&mb,"\n\nCallable only inside a `privileged` (or `commit`) block."); }
+        else if(rank==2){ buf_puts(&mb,"**function** `"); buf_puts(&mb,info); buf_puts(&mb,"`"); }
+        else { buf_puts(&mb,"**`"); buf_puts(&mb,name); buf_puts(&mb,"`** — variant of type `"); buf_puts(&mb,info); buf_puts(&mb,"`"); }
+        best=mb.p; best_rank=rank;
       }
+    }
+    p = nl? nl+1 : p+len;
+  }
+  return best;
+}
+/* Look `id` up; return its 0-based declaration line, or -1. */
+static int lookup_def(const char *facts, const char *id){
+  if(!facts||!id||!*id) return -1;
+  int best=-1, best_rank=99;
+  const char *p=facts;
+  while(*p){
+    const char *nl=strchr(p,'\n'); size_t len=nl?(size_t)(nl-p):strlen(p);
+    char row[4096]; if(len>=sizeof row) len=sizeof row-1; memcpy(row,p,len); row[len]=0;
+    char *kind,*name,*info; int no;
+    if(fact_parse(row,&kind,&name,&info,&no) && strcmp(name,id)==0 && no>0){
+      int rank=fact_rank(kind);
+      if(rank<best_rank){ best=no-1; best_rank=rank; }
     }
     p = nl? nl+1 : p+len;
   }
@@ -324,6 +351,22 @@ static void reply_hover(const char *id_raw, const char *uri, int line, int ch){
   send_raw(b.p); free(b.p);
 }
 
+static void reply_definition(const char *id_raw, const char *uri, int line, int ch){
+  int defline=-1; const char *text=doc_text(uri);
+  if(text){ char *id=ident_at(text,line,ch); if(id){ defline=lookup_def(doc_facts(uri),id); free(id); } }
+  Buf b; buf_init(&b);
+  buf_puts(&b,"{\"jsonrpc\":\"2.0\",\"id\":"); buf_puts(&b,id_raw?id_raw:"null");
+  if(defline>=0){
+    int endc=line_len(text,defline); if(endc<1) endc=1; char num[32];
+    buf_puts(&b,",\"result\":{\"uri\":\""); buf_json_str(&b,uri);
+    buf_puts(&b,"\",\"range\":{\"start\":{\"line\":"); snprintf(num,sizeof num,"%d",defline); buf_puts(&b,num);
+    buf_puts(&b,",\"character\":0},\"end\":{\"line\":"); buf_puts(&b,num);
+    buf_puts(&b,",\"character\":"); snprintf(num,sizeof num,"%d",endc); buf_puts(&b,num);
+    buf_puts(&b,"}}}");
+  } else { buf_puts(&b,",\"result\":null}"); }
+  send_raw(b.p); free(b.p);
+}
+
 static void diagnose(const char *uri, const char *text){
   char *path=uri_to_path(uri);
   char *verdict=run_tool(CHECK_PATH,path,text);
@@ -337,7 +380,8 @@ static void reply_initialize(const char *id_raw){
   buf_puts(&b,"{\"jsonrpc\":\"2.0\",\"id\":"); buf_puts(&b, id_raw?id_raw:"null");
   buf_puts(&b,",\"result\":{\"capabilities\":{"
     "\"textDocumentSync\":1,"                      /* 1 = full sync */
-    "\"hoverProvider\":true"
+    "\"hoverProvider\":true,"
+    "\"definitionProvider\":true"
     "},\"serverInfo\":{\"name\":\"eidos-lsp\",\"version\":\"0.1.0\"}}}");
   send_raw(b.p); free(b.p);
 }
@@ -400,11 +444,14 @@ int main(int argc, char **argv){
         if(uri&&text){ doc_set(uri,strdup(text)); refresh_facts(uri,text); diagnose(uri,text); }
         free(uri); free(text);
       }
-      else if(strcmp(method,"textDocument/hover")==0){
+      else if(strcmp(method,"textDocument/hover")==0 ||
+              strcmp(method,"textDocument/definition")==0){
         char *uri=msg_uri(body);
         const char *lv=find_key(body,"line"); const char *cv=find_key(body,"character");
         long line=lv?atol(lv):0, ch=cv?atol(cv):0;
-        if(uri) reply_hover(id, uri, (int)line, (int)ch); else reply_null(id);
+        if(!uri) reply_null(id);
+        else if(method[strlen("textDocument/")]=='h') reply_hover(id, uri, (int)line, (int)ch);
+        else reply_definition(id, uri, (int)line, (int)ch);
         free(uri);
       }
       else if(strcmp(method,"textDocument/didSave")==0){

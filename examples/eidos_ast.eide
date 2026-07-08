@@ -236,7 +236,7 @@ fn parse_fn(toks, i) {
   match parse_params(toks, i + 3, []) {
     PR(ps, p) => {
       match parse_seq(toks, p + 1, []) {
-        PR(body, p2) => { return PR(FnDef(name, ps, body), p2 + 1) }
+        PR(body, p2) => { return PR(FnDef(name, ps, body, tok_line(toks, i)), p2 + 1) }
       }
     }
   }
@@ -284,25 +284,25 @@ fn parse_while(toks, i) {
 
 # `type Name = V1(a, b) | V2 | V3(x)`
 fn parse_type(toks, i) {
-  return parse_variants(toks, tok_val(toks, i + 1), i + 3, [], [])
+  return parse_variants(toks, tok_val(toks, i + 1), i + 3, [], [], tok_line(toks, i))
 }
-fn parse_variants(toks, tname, i, vnames, ptypess) {
+fn parse_variants(toks, tname, i, vnames, ptypess, ln) {
   let vname = tok_val(toks, i)
   if tok_val(toks, i + 1) == "(" {
     match count_ptypes(toks, i + 2, []) {
       PR(pl, p) => {
         if tok_val(toks, p) == "|" {
-          return parse_variants(toks, tname, p + 1, append(vnames, vname), append(ptypess, pl))
+          return parse_variants(toks, tname, p + 1, append(vnames, vname), append(ptypess, pl), ln)
         } else {
-          return PR(TypeDecl(tname, append(vnames, vname), append(ptypess, pl)), p)
+          return PR(TypeDecl(tname, append(vnames, vname), append(ptypess, pl), ln), p)
         }
       }
     }
   } else {
     if tok_val(toks, i + 1) == "|" {
-      return parse_variants(toks, tname, i + 2, append(vnames, vname), append(ptypess, []))
+      return parse_variants(toks, tname, i + 2, append(vnames, vname), append(ptypess, []), ln)
     } else {
-      return PR(TypeDecl(tname, append(vnames, vname), append(ptypess, [])), i + 1)
+      return PR(TypeDecl(tname, append(vnames, vname), append(ptypess, []), ln), i + 1)
     }
   }
 }
@@ -378,15 +378,15 @@ fn parse_allow(toks, i, acc) {
   if tok_val(toks, i + 1) == "," { return parse_allow(toks, i + 2, acc2) }
   else { return PR(Allow(acc2), i + 1) }
 }
-fn parse_grant(toks, i) { return parse_grant_entries(toks, i + 1, [], []) }
-fn parse_grant_entries(toks, i, names, mods) {
+fn parse_grant(toks, i) { return parse_grant_entries(toks, i + 1, [], [], tok_line(toks, i)) }
+fn parse_grant_entries(toks, i, names, mods, ln) {
   let nm = tok_val(toks, i)
   match scan_mods(toks, i + 1, []) {
     PR(ms, p) => {
       let names2 = append(names, nm)
       let mods2 = append(mods, ms)
-      if tok_val(toks, p) == "," { return parse_grant_entries(toks, p + 1, names2, mods2) }
-      else { return PR(Grant(names2, mods2), p) }
+      if tok_val(toks, p) == "," { return parse_grant_entries(toks, p + 1, names2, mods2, ln) }
+      else { return PR(Grant(names2, mods2, ln), p) }
     }
   }
 }

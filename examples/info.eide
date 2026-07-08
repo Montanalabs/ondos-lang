@@ -34,26 +34,30 @@ fn variants_domain(vnames, ptypes, i) {
   }
 }
 
-## One `VARIANT <name> <type>` line per variant, so hovering a variant resolves its type.
-fn variant_lines(vnames, tname, i) {
+## One `VARIANT <name> <type> <line>` per variant (line = its type's declaration line).
+fn variant_lines(vnames, tname, ln, i) {
   if i >= len(vnames) { return "" } else {
-    return "VARIANT\t" + vnames[i] + "\t" + tname + "\n" + variant_lines(vnames, tname, i + 1)
+    return "VARIANT\t" + vnames[i] + "\t" + tname + "\t" + int_to_str(ln) + "\n" + variant_lines(vnames, tname, ln, i + 1)
   }
 }
 
-## One `GRANT <name> <modifiers>` line per granted capability.
-fn grant_lines(names, mods, i) {
+## One `GRANT <name> <modifiers> <line>` per granted capability.
+fn grant_lines(names, mods, ln, i) {
   if i >= len(names) { return "" } else {
-    return "GRANT\t" + names[i] + "\t" + sep_join(mods[i], 0, " ") + "\n" + grant_lines(names, mods, i + 1)
+    return "GRANT\t" + names[i] + "\t" + sep_join(mods[i], 0, " ") + "\t" + int_to_str(ln) + "\n" + grant_lines(names, mods, ln, i + 1)
   }
 }
 
-## Emit the facts for one top-level statement (types and grants only; everything else
-## contributes nothing to hover).
+## A function's signature: `name(p1, p2)`.
+fn fn_sig(fname, ps) { return fname + "(" + sep_join(ps, 0, ", ") + ")" }
+
+## Emit the facts for one top-level statement. Each fact is
+## KIND<TAB>NAME<TAB>INFO<TAB>LINE — the line drives go-to-definition, the info drives hover.
 fn info_stmt(nd) {
   match nd {
-    TypeDecl(tname, vnames, ptypes) => { return "TYPE\t" + tname + "\t" + variants_domain(vnames, ptypes, 0) + "\n" + variant_lines(vnames, tname, 0) }
-    Grant(names, mods) => { return grant_lines(names, mods, 0) }
+    TypeDecl(tname, vnames, ptypes, ln) => { return "TYPE\t" + tname + "\t" + variants_domain(vnames, ptypes, 0) + "\t" + int_to_str(ln) + "\n" + variant_lines(vnames, tname, ln, 0) }
+    Grant(names, mods, ln) => { return grant_lines(names, mods, ln, 0) }
+    FnDef(fname, ps, body, ln) => { return "FN\t" + fname + "\t" + fn_sig(fname, ps) + "\t" + int_to_str(ln) + "\n" }
     _ => { return "" }
   }
 }

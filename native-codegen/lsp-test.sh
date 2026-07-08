@@ -22,6 +22,9 @@ def opendoc(text, ver):
 def hover(i, l, c):
     return {"jsonrpc":"2.0","id":i,"method":"textDocument/hover",
             "params":{"textDocument":{"uri":uri},"position":{"line":l,"character":c}}}
+def definition(i, l, c):
+    return {"jsonrpc":"2.0","id":i,"method":"textDocument/definition",
+            "params":{"textDocument":{"uri":uri},"position":{"line":l,"character":c}}}
 msgs = [
     {"jsonrpc":"2.0","id":1,"method":"initialize","params":{}},
     opendoc("grant emit\nprivileged { emit(5 / 2) }\n", 1),                 # ILL-FORMED @ line 2
@@ -32,6 +35,7 @@ msgs = [
     hover(10, 1, 6),   # Cmd    (type domain)
     hover(11, 0, 8),   # runTool (grant modifiers)
     hover(12, 1, 12),  # Approve (variant -> type)
+    definition(20, 2, 15),  # use of runTool on line 2 -> declared line 0
     {"jsonrpc":"2.0","id":2,"method":"shutdown"},
     {"jsonrpc":"2.0","method":"exit"},
 ]
@@ -56,6 +60,9 @@ want "hover: hoverProvider capability" '"hoverProvider":true'
 want "hover: closed-type domain"       'Approve | Deny'
 want "hover: grant modifiers"          'cost 5 irreversible'
 want "hover: variant of type"          'variant of type'
+want "go-to-def: definitionProvider"   '"definitionProvider":true'
+want "go-to-def: jumps to declaration" '"id":20,"result":{"uri":'
+want "go-to-def: target line 0"        '"start":{"line":0'
 
 echo "== lsp: $pass passed, $fail failed =="
 [ "$fail" -eq 0 ]
