@@ -19,7 +19,9 @@ Syntax highlighting **and live checker diagnostics** for Eidos (`.eide`).
   grant modifiers (`cost 5 irreversible`); a variant to see its type; a function to
   see its signature.
 - **Go-to-definition** — jump from any use of a function, type, capability, or
-  variant to its declaration (F12 / ⌘-click).
+  variant to its declaration (F12 / ⌘-click), including across `import`s.
+- **Completion** — every declared symbol (capabilities, types, functions,
+  variants) with the right icon; the editor filters by prefix.
 
 The server is a small native binary that shells out to `check` (diagnostics) and
 `eidos-info` (hover) — it re-implements no analysis, so what you see is exactly the
