@@ -63,6 +63,10 @@ perr "garbage tokens"        'grant emit\n@@@ !!!'
 perr "unterminated string"   'grant emit\nlet x = "abc\nprivileged { emit(x) }'
 perr "unmatched close"       'grant emit\n} }'
 perr "invalid character"     'grant emit\nlet x = 1\nprivileged { emit(x) }\n&'
+ill "non-exhaustive match"    'grant emit\ntype C = A | B | D\nlet u = fetch<web>\nquarantined { let c = extract<C>(u) }\nprivileged { match c { A => { emit(1) } B => { emit(2) } } }'
+perr "parse error has a line"   'grant emit\nlet a = 1\nlet b = a & 2'
+ok  "exhaustive match"         'grant emit\ntype C = A | B | D\nlet u = fetch<web>\nquarantined { let c = extract<C>(u) }\nprivileged { match c { A => { emit(1) } B => { emit(2) } D => { emit(3) } } }'
+ok  "match with wildcard"      'grant emit\ntype C = A | B | D\nlet u = fetch<web>\nquarantined { let c = extract<C>(u) }\nprivileged { match c { A => { emit(1) } _ => { emit(0) } } }'
 rm -rf "$tmp"
 echo "== wellformed: $pass passed, $fail failed =="
 [ "$fail" -eq 0 ]
