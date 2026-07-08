@@ -67,6 +67,13 @@ ill "non-exhaustive match"    'grant emit\ntype C = A | B | D\nlet u = fetch<web
 perr "parse error has a line"   'grant emit\nlet a = 1\nlet b = a & 2'
 ok  "exhaustive match"         'grant emit\ntype C = A | B | D\nlet u = fetch<web>\nquarantined { let c = extract<C>(u) }\nprivileged { match c { A => { emit(1) } B => { emit(2) } D => { emit(3) } } }'
 ok  "match with wildcard"      'grant emit\ntype C = A | B | D\nlet u = fetch<web>\nquarantined { let c = extract<C>(u) }\nprivileged { match c { A => { emit(1) } _ => { emit(0) } } }'
+# undefined-name/function diagnostics carry a precise source line
+v="$(verdict "located undefined name" 'grant emit\nlet a = 1\nprivileged { emit(zzz) }')"
+case "$v" in "ILL-FORMED: line 3: undefined name"*) pass=$((pass + 1)); printf '  ok     %-26s -> %s\n' "located undefined name" "$v";;
+             *) fail=$((fail + 1)); printf '  FAIL   %-26s -> %s (want line 3)\n' "located undefined name" "$v";; esac
+v="$(verdict "comment name not matched" '# zzz in a comment\ngrant emit\nprivileged { emit(zzz) }')"
+case "$v" in "ILL-FORMED: line 3:"*) pass=$((pass + 1)); printf '  ok     %-26s -> %s\n' "comment name skipped" "$v";;
+             *) fail=$((fail + 1)); printf '  FAIL   %-26s -> %s (want line 3)\n' "comment name skipped" "$v";; esac
 rm -rf "$tmp"
 echo "== wellformed: $pass passed, $fail failed =="
 [ "$fail" -eq 0 ]

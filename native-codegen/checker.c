@@ -278,6 +278,10 @@ Value f_pg_count_nl(const Value *argv);
 Value f_pg_at(const Value *argv);
 Value f_pg_scan(const Value *argv);
 Value f_parse_gate(const Value *argv);
+Value f_wf_line(const Value *argv);
+Value f_wf_qname(const Value *argv);
+Value f_wf_with_line(const Value *argv);
+Value f_wf_locate(const Value *argv);
 Value f_map(const Value *argv) {
   (void)argv;
   Value v_f = argv[0];
@@ -7260,6 +7264,86 @@ Value f_parse_gate(const Value *argv) {
   return f_pg_scan((const Value[]){v_s, ei_int(0), ei_int(0), ei_int(0), ei_int(0), ei_int(1)});
   return ei_unit();
 }
+Value f_wf_line(const Value *argv) {
+  (void)argv;
+  Value v_src = argv[0];
+  Value v_nm = argv[1];
+  Value v_i = argv[2];
+  Value v_ln = argv[3];
+  if (ei_truthy(ei_ge(v_i, ei_len(v_src)))) {
+  return ei_int(0);
+  } else {
+  Value v_c = f_char_at((const Value[]){v_src, v_i});
+  if (ei_truthy(ei_eq(v_c, ei_str("\n")))) {
+  return f_wf_line((const Value[]){v_src, v_nm, ei_add(v_i, ei_int(1)), ei_add(v_ln, ei_int(1))});
+  } else {
+  if (ei_truthy(ei_eq(v_c, ei_str("#")))) {
+  return f_wf_line((const Value[]){v_src, v_nm, f_scan_while((const Value[]){v_src, v_i, ei_fn("is_not_newline", (void*)f_is_not_newline)}), v_ln});
+  } else {
+  if (ei_truthy(ei_eq(v_c, ei_str("\"")))) {
+  Value v_e = f_pg_str((const Value[]){v_src, ei_add(v_i, ei_int(1))});
+  if (ei_truthy(ei_lt(v_e, ei_int(0)))) {
+  return ei_int(0);
+  } else {
+  return f_wf_line((const Value[]){v_src, v_nm, v_e, f_pg_count_nl((const Value[]){v_src, v_i, v_e, v_ln})});
+  }
+  } else {
+  if (ei_truthy(f_is_alpha((const Value[]){v_c}))) {
+  Value v_e = f_scan_while((const Value[]){v_src, v_i, ei_fn("is_alnum", (void*)f_is_alnum)});
+  if (ei_truthy(ei_eq(ei_substring(v_src, v_i, v_e), v_nm))) {
+  return v_ln;
+  } else {
+  return f_wf_line((const Value[]){v_src, v_nm, v_e, v_ln});
+  }
+  } else {
+  if (ei_truthy(f_is_digit((const Value[]){v_c}))) {
+  return f_wf_line((const Value[]){v_src, v_nm, f_scan_while((const Value[]){v_src, v_i, ei_fn("is_digit", (void*)f_is_digit)}), v_ln});
+  } else {
+  return f_wf_line((const Value[]){v_src, v_nm, ei_add(v_i, ei_int(1)), v_ln});
+  }
+  }
+  }
+  }
+  }
+  }
+  return ei_unit();
+}
+Value f_wf_qname(const Value *argv) {
+  (void)argv;
+  Value v_msg = argv[0];
+  Value v_prefix = argv[1];
+  Value v_rest = ei_substring(v_msg, ei_len(v_prefix), ei_len(v_msg));
+  return ei_substring(v_rest, ei_int(0), ei_index_of(v_rest, ei_str("'")));
+  return ei_unit();
+}
+Value f_wf_with_line(const Value *argv) {
+  (void)argv;
+  Value v_src = argv[0];
+  Value v_nm = argv[1];
+  Value v_msg = argv[2];
+  Value v_ln = f_wf_line((const Value[]){v_src, v_nm, ei_int(0), ei_int(1)});
+  if (ei_truthy(ei_eq(v_ln, ei_int(0)))) {
+  return v_msg;
+  } else {
+  return ei_add(ei_add(ei_add(ei_str("line "), f_int_to_str((const Value[]){v_ln})), ei_str(": ")), v_msg);
+  }
+  return ei_unit();
+}
+Value f_wf_locate(const Value *argv) {
+  (void)argv;
+  Value v_src = argv[0];
+  Value v_msg = argv[1];
+  if (ei_truthy(ei_starts_with(v_msg, ei_str("undefined name '")))) {
+  return f_wf_with_line((const Value[]){v_src, f_wf_qname((const Value[]){v_msg, ei_str("undefined name '")}), v_msg});
+  } else {
+  if (ei_truthy(ei_starts_with(v_msg, ei_str("call to undefined function '")))) {
+  return f_wf_with_line((const Value[]){v_src, f_wf_qname((const Value[]){v_msg, ei_str("call to undefined function '")}), v_msg});
+  } else {
+  return v_msg;
+  }
+  }
+  return ei_unit();
+}
 static void _ei_top(void) {
   Value v_src = ei_loadSource(ei_str("input.eide"));
   Value v_pe = f_parse_gate((const Value[]){v_src});
@@ -7270,17 +7354,17 @@ static void _ei_top(void) {
   Value v_tree = ei_enumv("Prog", (Value[]){f_resolve_all((const Value[]){v_src})}, 1);
   Value v_wf = f_wellformed((const Value[]){v_tree});
   if (ei_truthy(ei_ne(v_wf, ei_str("")))) {
-  { Value _args[] = { ei_add(ei_str("ILL-FORMED: "), v_wf) };
+  { Value _args[] = { ei_add(ei_str("ILL-FORMED: "), f_wf_locate((const Value[]){v_src, v_wf})) };
     ei_effect("emit", 1, _args); }
   } else {
   Value v_ty = f_typecheck((const Value[]){v_tree});
   if (ei_truthy(ei_ne(v_ty, ei_str("")))) {
-  { Value _args[] = { ei_add(ei_str("ILL-FORMED: "), v_ty) };
+  { Value _args[] = { ei_add(ei_str("ILL-FORMED: "), f_wf_locate((const Value[]){v_src, v_ty})) };
     ei_effect("emit", 1, _args); }
   } else {
   Value v_ex = f_exhaustive((const Value[]){v_tree});
   if (ei_truthy(ei_ne(v_ex, ei_str("")))) {
-  { Value _args[] = { ei_add(ei_str("ILL-FORMED: "), v_ex) };
+  { Value _args[] = { ei_add(ei_str("ILL-FORMED: "), f_wf_locate((const Value[]){v_src, v_ex})) };
     ei_effect("emit", 1, _args); }
   } else {
   Value v_result = f_check_program((const Value[]){v_tree});

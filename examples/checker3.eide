@@ -2263,6 +2263,41 @@ fn pg_scan(s, i, cb, cp, cs, ln) {
 }
 fn parse_gate(s) { return pg_scan(s, 0, 0, 0, 0, 1) }
 
+# --- locate a diagnostic in the source. For the undefined-name / undefined-function
+# cases the name appears ONLY at the use site (it is undefined, so never declared), so
+# the first occurrence of that identifier token is the exact error line. Other diagnostics
+# (arity, type, exhaustiveness) reference names that also appear at their definitions, so
+# locating them would mislead — those keep their (line-less) message. Source-scanning here
+# skips comments and strings exactly as the lexer does, so it never matches inside prose.
+fn wf_line(src, nm, i, ln) {
+  if i >= len(src) {
+    return 0
+  } else {
+    let c = char_at(src, i)
+    if c == "\n" { return wf_line(src, nm, i + 1, ln + 1) } else {
+    if c == "#" { return wf_line(src, nm, scan_while(src, i, is_not_newline), ln) } else {
+    if c == "\"" { let e = pg_str(src, i + 1)  if e < 0 { return 0 } else { return wf_line(src, nm, e, pg_count_nl(src, i, e, ln)) } } else {
+    if is_alpha(c) { let e = scan_while(src, i, is_alnum)  if substring(src, i, e) == nm { return ln } else { return wf_line(src, nm, e, ln) } } else {
+    if is_digit(c) { return wf_line(src, nm, scan_while(src, i, is_digit), ln) } else {
+      return wf_line(src, nm, i + 1, ln)
+    } } } } }
+  }
+}
+# extract the name from a "<prefix>'<name>'..." diagnostic (prefix ends with the open quote).
+fn wf_qname(msg, prefix) {
+  let rest = substring(msg, len(prefix), len(msg))
+  return substring(rest, 0, index_of(rest, "'"))
+}
+fn wf_with_line(src, nm, msg) {
+  let ln = wf_line(src, nm, 0, 1)
+  if ln == 0 { return msg } else { return "line " + int_to_str(ln) + ": " + msg }
+}
+fn wf_locate(src, msg) {
+  if starts_with(msg, "undefined name '") { return wf_with_line(src, wf_qname(msg, "undefined name '"), msg) } else {
+    if starts_with(msg, "call to undefined function '") { return wf_with_line(src, wf_qname(msg, "call to undefined function '"), msg) } else { return msg }
+  }
+}
+
 let src = loadSource("input.eide")
 let pe = parse_gate(src)
 privileged {
@@ -2272,15 +2307,15 @@ privileged {
     let tree = Prog(resolve_all(src))
     let wf = wellformed(tree)
     if wf != "" {
-      emit("ILL-FORMED: " + wf)
+      emit("ILL-FORMED: " + wf_locate(src, wf))
     } else {
       let ty = typecheck(tree)
       if ty != "" {
-        emit("ILL-FORMED: " + ty)
+        emit("ILL-FORMED: " + wf_locate(src, ty))
       } else {
         let ex = exhaustive(tree)
         if ex != "" {
-          emit("ILL-FORMED: " + ex)
+          emit("ILL-FORMED: " + wf_locate(src, ex))
         } else {
           let result = check_program(tree)
           let cbad = cost_check(tree)
