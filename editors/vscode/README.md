@@ -16,7 +16,10 @@ Syntax highlighting **and live checker diagnostics** for Eidos (`.eide`).
 
 - **Hover** — hover a type name to see its variant domain (`Cmd = Approve | Deny |
   Escalate`) and that it's a valid `extract<T>` target; a capability to see its
-  grant modifiers (`cost 5 irreversible`); a variant to see its type.
+  grant modifiers (`cost 5 irreversible`); a variant to see its type; a function to
+  see its signature.
+- **Go-to-definition** — jump from any use of a function, type, capability, or
+  variant to its declaration (F12 / ⌘-click).
 
 The server is a small native binary that shells out to `check` (diagnostics) and
 `eidos-info` (hover) — it re-implements no analysis, so what you see is exactly the
