@@ -469,7 +469,7 @@ fn parse_or(toks, i) {
 }
 fn parse_or_tail(toks, i, l) {
   if tok_val(toks, i) == "or" {
-    match parse_and(toks, i + 1) { PR(r, p) => { return parse_or_tail(toks, p, Bin("or", l, r)) } }
+    match parse_and(toks, i + 1) { PR(r, p) => { return parse_or_tail(toks, p, Bin("or", l, r, tok_line(toks, i))) } }
   } else { return PR(l, i) }
 }
 fn parse_and(toks, i) {
@@ -477,7 +477,7 @@ fn parse_and(toks, i) {
 }
 fn parse_and_tail(toks, i, l) {
   if tok_val(toks, i) == "and" {
-    match parse_cmp(toks, i + 1) { PR(r, p) => { return parse_and_tail(toks, p, Bin("and", l, r)) } }
+    match parse_cmp(toks, i + 1) { PR(r, p) => { return parse_and_tail(toks, p, Bin("and", l, r, tok_line(toks, i))) } }
   } else { return PR(l, i) }
 }
 
@@ -491,7 +491,7 @@ fn parse_cmp(toks, i) {
     PR(l, p) => {
       if is_cmp(tok_val(toks, p)) {
         match parse_add(toks, p + 1) {
-          PR(r, p2) => { return PR(Bin(tok_val(toks, p), l, r), p2) }
+          PR(r, p2) => { return PR(Bin(tok_val(toks, p), l, r, tok_line(toks, p)), p2) }
         }
       } else { return PR(l, p) }
     }
@@ -505,7 +505,7 @@ fn parse_add_tail(toks, i, l) {
   let op = tok_val(toks, i)
   if op == "+" or op == "-" {
     match parse_mul(toks, i + 1) {
-      PR(r, p) => { return parse_add_tail(toks, p, Bin(op, l, r)) }
+      PR(r, p) => { return parse_add_tail(toks, p, Bin(op, l, r, tok_line(toks, i))) }
     }
   } else { return PR(l, i) }
 }
@@ -520,11 +520,11 @@ fn parse_postfix(toks, i) {
 }
 fn parse_postfix_tail(toks, i, node) {
   if tok_val(toks, i) == "." {
-    return parse_postfix_tail(toks, i + 2, FieldAcc(node, tok_val(toks, i + 1)))
+    return parse_postfix_tail(toks, i + 2, FieldAcc(node, tok_val(toks, i + 1), tok_line(toks, i)))
   } else {
     if tok_val(toks, i) == "[" {
       match parse_expr(toks, i + 1) {
-        PR(idx, p) => { return parse_postfix_tail(toks, p + 1, IndexAcc(node, idx)) }
+        PR(idx, p) => { return parse_postfix_tail(toks, p + 1, IndexAcc(node, idx, tok_line(toks, i))) }
       }
     } else { return PR(node, i) }
   }
@@ -536,7 +536,7 @@ fn parse_mul_tail(toks, i, l) {
     # (int operands are rejected by the type pass; runtime does banker's rounding).
     let op = tok_val(toks, i)
     match parse_postfix(toks, i + 1) {
-      PR(r, p) => { return parse_mul_tail(toks, p, Bin(op, l, r)) }
+      PR(r, p) => { return parse_mul_tail(toks, p, Bin(op, l, r, tok_line(toks, i))) }
     }
   } else { return PR(l, i) }
 }
@@ -555,7 +555,7 @@ fn parse_atom(toks, i) {
   else {
   if v == "-" {
     # unary minus: desugar `-e` to `0 - e` (matches the Python parser's bytecode).
-    match parse_atom(toks, i + 1) { PR(e, p) => { return PR(Bin("-", IntLit("0"), e), p) } }
+    match parse_atom(toks, i + 1) { PR(e, p) => { return PR(Bin("-", IntLit("0"), e, tok_line(toks, i)), p) } }
   } else {
   if v == "map" and tok_val(toks, i + 1) == "{" { return parse_map(toks, i) }
   else {

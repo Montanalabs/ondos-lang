@@ -251,6 +251,7 @@ Value f_tc_rets(const Value *argv);
 Value f_tc_fnret(const Value *argv);
 Value f_tc_fnrets(const Value *argv);
 Value f_tc_etype(const Value *argv);
+Value f_tc_at(const Value *argv);
 Value f_tc_bin(const Value *argv);
 Value f_tc_exprs(const Value *argv);
 Value f_tc_expr(const Value *argv);
@@ -1503,7 +1504,7 @@ Value f_parse_or_tail(const Value *argv) {
   if (strcmp(ei_enum_tag(_m), "PR") == 0) {
     Value v_r = ei_payload(_m, 0);
     Value v_p = ei_payload(_m, 1);
-  return f_parse_or_tail((const Value[]){v_toks, v_p, ei_enumv("Bin", (Value[]){ei_str("or"), v_l, v_r}, 3)});
+  return f_parse_or_tail((const Value[]){v_toks, v_p, ei_enumv("Bin", (Value[]){ei_str("or"), v_l, v_r, f_tok_line((const Value[]){v_toks, v_i})}, 4)});
   }
   }
   } else {
@@ -1534,7 +1535,7 @@ Value f_parse_and_tail(const Value *argv) {
   if (strcmp(ei_enum_tag(_m), "PR") == 0) {
     Value v_r = ei_payload(_m, 0);
     Value v_p = ei_payload(_m, 1);
-  return f_parse_and_tail((const Value[]){v_toks, v_p, ei_enumv("Bin", (Value[]){ei_str("and"), v_l, v_r}, 3)});
+  return f_parse_and_tail((const Value[]){v_toks, v_p, ei_enumv("Bin", (Value[]){ei_str("and"), v_l, v_r, f_tok_line((const Value[]){v_toks, v_i})}, 4)});
   }
   }
   } else {
@@ -1561,7 +1562,7 @@ Value f_parse_cmp(const Value *argv) {
   if (strcmp(ei_enum_tag(_m), "PR") == 0) {
     Value v_r = ei_payload(_m, 0);
     Value v_p2 = ei_payload(_m, 1);
-  return ei_enumv("PR", (Value[]){ei_enumv("Bin", (Value[]){f_tok_val((const Value[]){v_toks, v_p}), v_l, v_r}, 3), v_p2}, 2);
+  return ei_enumv("PR", (Value[]){ei_enumv("Bin", (Value[]){f_tok_val((const Value[]){v_toks, v_p}), v_l, v_r, f_tok_line((const Value[]){v_toks, v_p})}, 4), v_p2}, 2);
   }
   }
   } else {
@@ -1595,7 +1596,7 @@ Value f_parse_add_tail(const Value *argv) {
   if (strcmp(ei_enum_tag(_m), "PR") == 0) {
     Value v_r = ei_payload(_m, 0);
     Value v_p = ei_payload(_m, 1);
-  return f_parse_add_tail((const Value[]){v_toks, v_p, ei_enumv("Bin", (Value[]){v_op, v_l, v_r}, 3)});
+  return f_parse_add_tail((const Value[]){v_toks, v_p, ei_enumv("Bin", (Value[]){v_op, v_l, v_r, f_tok_line((const Value[]){v_toks, v_i})}, 4)});
   }
   }
   } else {
@@ -1635,14 +1636,14 @@ Value f_parse_postfix_tail(const Value *argv) {
   Value v_i = argv[1];
   Value v_node = argv[2];
   if (ei_truthy(ei_eq(f_tok_val((const Value[]){v_toks, v_i}), ei_str(".")))) {
-  return f_parse_postfix_tail((const Value[]){v_toks, ei_add(v_i, ei_int(2)), ei_enumv("FieldAcc", (Value[]){v_node, f_tok_val((const Value[]){v_toks, ei_add(v_i, ei_int(1))})}, 2)});
+  return f_parse_postfix_tail((const Value[]){v_toks, ei_add(v_i, ei_int(2)), ei_enumv("FieldAcc", (Value[]){v_node, f_tok_val((const Value[]){v_toks, ei_add(v_i, ei_int(1))}), f_tok_line((const Value[]){v_toks, v_i})}, 3)});
   } else {
   if (ei_truthy(ei_eq(f_tok_val((const Value[]){v_toks, v_i}), ei_str("[")))) {
   { Value _m = f_parse_expr((const Value[]){v_toks, ei_add(v_i, ei_int(1))});
   if (strcmp(ei_enum_tag(_m), "PR") == 0) {
     Value v_idx = ei_payload(_m, 0);
     Value v_p = ei_payload(_m, 1);
-  return f_parse_postfix_tail((const Value[]){v_toks, ei_add(v_p, ei_int(1)), ei_enumv("IndexAcc", (Value[]){v_node, v_idx}, 2)});
+  return f_parse_postfix_tail((const Value[]){v_toks, ei_add(v_p, ei_int(1)), ei_enumv("IndexAcc", (Value[]){v_node, v_idx, f_tok_line((const Value[]){v_toks, v_i})}, 3)});
   }
   }
   } else {
@@ -1662,7 +1663,7 @@ Value f_parse_mul_tail(const Value *argv) {
   if (strcmp(ei_enum_tag(_m), "PR") == 0) {
     Value v_r = ei_payload(_m, 0);
     Value v_p = ei_payload(_m, 1);
-  return f_parse_mul_tail((const Value[]){v_toks, v_p, ei_enumv("Bin", (Value[]){v_op, v_l, v_r}, 3)});
+  return f_parse_mul_tail((const Value[]){v_toks, v_p, ei_enumv("Bin", (Value[]){v_op, v_l, v_r, f_tok_line((const Value[]){v_toks, v_i})}, 4)});
   }
   }
   } else {
@@ -1690,7 +1691,7 @@ Value f_parse_atom(const Value *argv) {
   if (strcmp(ei_enum_tag(_m), "PR") == 0) {
     Value v_e = ei_payload(_m, 0);
     Value v_p = ei_payload(_m, 1);
-  return ei_enumv("PR", (Value[]){ei_enumv("Bin", (Value[]){ei_str("-"), ei_enumv("IntLit", (Value[]){ei_str("0")}, 1), v_e}, 3), v_p}, 2);
+  return ei_enumv("PR", (Value[]){ei_enumv("Bin", (Value[]){ei_str("-"), ei_enumv("IntLit", (Value[]){ei_str("0")}, 1), v_e, f_tok_line((const Value[]){v_toks, v_i})}, 4), v_p}, 2);
   }
   }
   } else {
@@ -6570,6 +6571,21 @@ Value f_tc_etype(const Value *argv) {
   }
   return ei_unit();
 }
+Value f_tc_at(const Value *argv) {
+  (void)argv;
+  Value v_ln = argv[0];
+  Value v_msg = argv[1];
+  if (ei_truthy(ei_eq(v_msg, ei_str("")))) {
+  return ei_str("");
+  } else {
+  if (ei_truthy(ei_eq(v_ln, ei_int(0)))) {
+  return v_msg;
+  } else {
+  return ei_add(ei_add(ei_add(ei_str("line "), f_int_to_str((const Value[]){v_ln})), ei_str(": ")), v_msg);
+  }
+  }
+  return ei_unit();
+}
 Value f_tc_bin(const Value *argv) {
   (void)argv;
   Value v_op = argv[0];
@@ -6646,6 +6662,7 @@ Value f_tc_expr(const Value *argv) {
     Value v_op = ei_payload(_m, 0);
     Value v_l = ei_payload(_m, 1);
     Value v_r = ei_payload(_m, 2);
+    Value v_ln = ei_payload(_m, 3);
   Value v_a = f_tc_expr((const Value[]){v_l, v_pairs, v_fnrets});
   if (ei_truthy(ei_ne(v_a, ei_str("")))) {
   return v_a;
@@ -6654,16 +6671,17 @@ Value f_tc_expr(const Value *argv) {
   if (ei_truthy(ei_ne(v_b, ei_str("")))) {
   return v_b;
   } else {
-  return f_tc_bin((const Value[]){v_op, v_l, v_r, v_pairs, v_fnrets});
+  return f_tc_at((const Value[]){v_ln, f_tc_bin((const Value[]){v_op, v_l, v_r, v_pairs, v_fnrets})});
   }
   }
   }
   else if (strcmp(ei_enum_tag(_m), "Call") == 0) {
     Value v_nm = ei_payload(_m, 0);
     Value v_ar = ei_payload(_m, 1);
+    Value v_ln = ei_payload(_m, 2);
   Value v_t = f_tc_vtype((const Value[]){v_nm, v_pairs, ei_int(0), ei_str("")});
   if (ei_truthy(ei_ne(v_t, ei_str("any")))) {
-  return ei_add(ei_add(ei_add(ei_add(ei_str("type error: calling '"), v_nm), ei_str("', which is ")), f_tc_disp((const Value[]){v_t})), ei_str(", not a function"));
+  return f_tc_at((const Value[]){v_ln, ei_add(ei_add(ei_add(ei_add(ei_str("type error: calling '"), v_nm), ei_str("', which is ")), f_tc_disp((const Value[]){v_t})), ei_str(", not a function"))});
   } else {
   return f_tc_exprs((const Value[]){v_ar, ei_int(0), v_pairs, v_fnrets});
   }
@@ -6671,6 +6689,7 @@ Value f_tc_expr(const Value *argv) {
   else if (strcmp(ei_enum_tag(_m), "IndexAcc") == 0) {
     Value v_cont = ei_payload(_m, 0);
     Value v_idx = ei_payload(_m, 1);
+    Value v_ln = ei_payload(_m, 2);
   Value v_a = f_tc_expr((const Value[]){v_cont, v_pairs, v_fnrets});
   if (ei_truthy(ei_ne(v_a, ei_str("")))) {
   return v_a;
@@ -6683,7 +6702,7 @@ Value f_tc_expr(const Value *argv) {
   if (ei_truthy(ei_bool(ei_truthy(ei_bool(ei_truthy(ei_eq(v_tc, ei_str("any"))) || ei_truthy(f_tc_islist((const Value[]){v_tc})))) || ei_truthy(ei_eq(v_tc, ei_str("map")))))) {
   return ei_str("");
   } else {
-  return ei_add(ei_add(ei_str("type error: indexing "), f_tc_disp((const Value[]){v_tc})), ei_str(" (only lists and maps are indexable)"));
+  return f_tc_at((const Value[]){v_ln, ei_add(ei_add(ei_str("type error: indexing "), f_tc_disp((const Value[]){v_tc})), ei_str(" (only lists and maps are indexable)"))});
   }
   }
   }
@@ -6691,6 +6710,7 @@ Value f_tc_expr(const Value *argv) {
   else if (strcmp(ei_enum_tag(_m), "FieldAcc") == 0) {
     Value v_rec = ei_payload(_m, 0);
     Value v_fname = ei_payload(_m, 1);
+    Value v_ln = ei_payload(_m, 2);
   Value v_a = f_tc_expr((const Value[]){v_rec, v_pairs, v_fnrets});
   if (ei_truthy(ei_ne(v_a, ei_str("")))) {
   return v_a;
@@ -6703,10 +6723,10 @@ Value f_tc_expr(const Value *argv) {
   if (ei_truthy(f_tc_rec_has((const Value[]){v_tr, v_fname}))) {
   return ei_str("");
   } else {
-  return ei_add(ei_add(ei_str("type error: record has no field '"), v_fname), ei_str("'"));
+  return f_tc_at((const Value[]){v_ln, ei_add(ei_add(ei_str("type error: record has no field '"), v_fname), ei_str("'"))});
   }
   } else {
-  return ei_add(ei_add(ei_add(ei_str("type error: field access '."), v_fname), ei_str("' on ")), f_tc_disp((const Value[]){v_tr}));
+  return f_tc_at((const Value[]){v_ln, ei_add(ei_add(ei_add(ei_str("type error: field access '."), v_fname), ei_str("' on ")), f_tc_disp((const Value[]){v_tr}))});
   }
   }
   }
@@ -6809,9 +6829,10 @@ Value f_tc_stmt(const Value *argv) {
   else if (strcmp(ei_enum_tag(_m), "Call") == 0) {
     Value v_nm = ei_payload(_m, 0);
     Value v_ar = ei_payload(_m, 1);
+    Value v_ln = ei_payload(_m, 2);
   Value v_t = f_tc_vtype((const Value[]){v_nm, v_pairs, ei_int(0), ei_str("")});
   if (ei_truthy(ei_ne(v_t, ei_str("any")))) {
-  return ei_add(ei_add(ei_add(ei_add(ei_str("type error: calling '"), v_nm), ei_str("', which is ")), f_tc_disp((const Value[]){v_t})), ei_str(", not a function"));
+  return f_tc_at((const Value[]){v_ln, ei_add(ei_add(ei_add(ei_add(ei_str("type error: calling '"), v_nm), ei_str("', which is ")), f_tc_disp((const Value[]){v_t})), ei_str(", not a function"))});
   } else {
   return f_tc_exprs((const Value[]){v_ar, ei_int(0), v_pairs, v_fnrets});
   }

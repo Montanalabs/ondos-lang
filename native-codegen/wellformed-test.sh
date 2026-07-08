@@ -86,14 +86,21 @@ v="$(verdict "decimal division ok" 'grant emit\nlet p = 10.00\nlet q = 4.00\npri
 case "$v" in SAFE) pass=$((pass + 1)); printf '  ok     %-26s -> %s\n' "decimal division ok" "$v";;
              *) fail=$((fail + 1)); printf '  FAIL   %-26s -> %s (want SAFE)\n' "decimal division ok" "$v";; esac
 v="$(verdict "int division rejected" 'grant emit\nprivileged { emit(5 / 2) }')"
-case "$v" in "ILL-FORMED: type error: division"*) pass=$((pass + 1)); printf '  ok     %-26s -> %s\n' "int division rejected" "$v";;
+case "$v" in "ILL-FORMED: line "*"division '/' needs decimals"*) pass=$((pass + 1)); printf '  ok     %-26s -> %s\n' "int division rejected" "$v";;
              *) fail=$((fail + 1)); printf '  FAIL   %-26s -> %s (want division needs decimals)\n' "int division rejected" "$v";; esac
 v="$(verdict "dec/int division rejected" 'grant emit\nlet p = 10.5\nprivileged { emit(p / 3) }')"
-case "$v" in "ILL-FORMED: type error: division"*) pass=$((pass + 1)); printf '  ok     %-26s -> %s\n' "dec by int rejected" "$v";;
+case "$v" in "ILL-FORMED: line "*"division '/' needs decimals"*) pass=$((pass + 1)); printf '  ok     %-26s -> %s\n' "dec by int rejected" "$v";;
              *) fail=$((fail + 1)); printf '  FAIL   %-26s -> %s (want division needs decimals)\n' "dec by int rejected" "$v";; esac
 v="$(verdict "mixing int and decimal" 'grant emit\nlet p = 10.5\nprivileged { emit(p * 3) }')"
-case "$v" in "ILL-FORMED: type error: arithmetic '*' mixes"*) pass=$((pass + 1)); printf '  ok     %-26s -> %s\n' "int/dec mix rejected" "$v";;
+case "$v" in "ILL-FORMED: line "*"arithmetic '*' mixes"*) pass=$((pass + 1)); printf '  ok     %-26s -> %s\n' "int/dec mix rejected" "$v";;
              *) fail=$((fail + 1)); printf '  FAIL   %-26s -> %s (want mixes)\n' "int/dec mix rejected" "$v";; esac
+# type errors now carry a source line (positioned diagnostics for the LSP)
+v="$(verdict "type error has a line" 'grant emit\nlet s = "hi"\nprivileged { emit(s - 1) }')"
+case "$v" in "ILL-FORMED: line 3: type error: arithmetic"*) pass=$((pass + 1)); printf '  ok     %-26s -> %s\n' "type error line" "$v";;
+             *) fail=$((fail + 1)); printf '  FAIL   %-26s -> %s (want line 3)\n' "type error line" "$v";; esac
+v="$(verdict "field error has a line" 'grant emit\nlet r = { a : 1 }\nprivileged { emit(r.zz) }')"
+case "$v" in "ILL-FORMED: line 3: type error: record has no field"*) pass=$((pass + 1)); printf '  ok     %-26s -> %s\n' "field error line" "$v";;
+             *) fail=$((fail + 1)); printf '  FAIL   %-26s -> %s (want line 3)\n' "field error line" "$v";; esac
 rm -rf "$tmp"
 echo "== wellformed: $pass passed, $fail failed =="
 [ "$fail" -eq 0 ]

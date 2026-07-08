@@ -1371,7 +1371,7 @@ Value f_parse_or_tail(const Value *argv) {
   if (strcmp(ei_enum_tag(_m), "PR") == 0) {
     Value v_r = ei_payload(_m, 0);
     Value v_p = ei_payload(_m, 1);
-  return f_parse_or_tail((const Value[]){v_toks, v_p, ei_enumv("Bin", (Value[]){ei_str("or"), v_l, v_r}, 3)});
+  return f_parse_or_tail((const Value[]){v_toks, v_p, ei_enumv("Bin", (Value[]){ei_str("or"), v_l, v_r, f_tok_line((const Value[]){v_toks, v_i})}, 4)});
   }
   }
   } else {
@@ -1402,7 +1402,7 @@ Value f_parse_and_tail(const Value *argv) {
   if (strcmp(ei_enum_tag(_m), "PR") == 0) {
     Value v_r = ei_payload(_m, 0);
     Value v_p = ei_payload(_m, 1);
-  return f_parse_and_tail((const Value[]){v_toks, v_p, ei_enumv("Bin", (Value[]){ei_str("and"), v_l, v_r}, 3)});
+  return f_parse_and_tail((const Value[]){v_toks, v_p, ei_enumv("Bin", (Value[]){ei_str("and"), v_l, v_r, f_tok_line((const Value[]){v_toks, v_i})}, 4)});
   }
   }
   } else {
@@ -1429,7 +1429,7 @@ Value f_parse_cmp(const Value *argv) {
   if (strcmp(ei_enum_tag(_m), "PR") == 0) {
     Value v_r = ei_payload(_m, 0);
     Value v_p2 = ei_payload(_m, 1);
-  return ei_enumv("PR", (Value[]){ei_enumv("Bin", (Value[]){f_tok_val((const Value[]){v_toks, v_p}), v_l, v_r}, 3), v_p2}, 2);
+  return ei_enumv("PR", (Value[]){ei_enumv("Bin", (Value[]){f_tok_val((const Value[]){v_toks, v_p}), v_l, v_r, f_tok_line((const Value[]){v_toks, v_p})}, 4), v_p2}, 2);
   }
   }
   } else {
@@ -1463,7 +1463,7 @@ Value f_parse_add_tail(const Value *argv) {
   if (strcmp(ei_enum_tag(_m), "PR") == 0) {
     Value v_r = ei_payload(_m, 0);
     Value v_p = ei_payload(_m, 1);
-  return f_parse_add_tail((const Value[]){v_toks, v_p, ei_enumv("Bin", (Value[]){v_op, v_l, v_r}, 3)});
+  return f_parse_add_tail((const Value[]){v_toks, v_p, ei_enumv("Bin", (Value[]){v_op, v_l, v_r, f_tok_line((const Value[]){v_toks, v_i})}, 4)});
   }
   }
   } else {
@@ -1503,14 +1503,14 @@ Value f_parse_postfix_tail(const Value *argv) {
   Value v_i = argv[1];
   Value v_node = argv[2];
   if (ei_truthy(ei_eq(f_tok_val((const Value[]){v_toks, v_i}), ei_str(".")))) {
-  return f_parse_postfix_tail((const Value[]){v_toks, ei_add(v_i, ei_int(2)), ei_enumv("FieldAcc", (Value[]){v_node, f_tok_val((const Value[]){v_toks, ei_add(v_i, ei_int(1))})}, 2)});
+  return f_parse_postfix_tail((const Value[]){v_toks, ei_add(v_i, ei_int(2)), ei_enumv("FieldAcc", (Value[]){v_node, f_tok_val((const Value[]){v_toks, ei_add(v_i, ei_int(1))}), f_tok_line((const Value[]){v_toks, v_i})}, 3)});
   } else {
   if (ei_truthy(ei_eq(f_tok_val((const Value[]){v_toks, v_i}), ei_str("[")))) {
   { Value _m = f_parse_expr((const Value[]){v_toks, ei_add(v_i, ei_int(1))});
   if (strcmp(ei_enum_tag(_m), "PR") == 0) {
     Value v_idx = ei_payload(_m, 0);
     Value v_p = ei_payload(_m, 1);
-  return f_parse_postfix_tail((const Value[]){v_toks, ei_add(v_p, ei_int(1)), ei_enumv("IndexAcc", (Value[]){v_node, v_idx}, 2)});
+  return f_parse_postfix_tail((const Value[]){v_toks, ei_add(v_p, ei_int(1)), ei_enumv("IndexAcc", (Value[]){v_node, v_idx, f_tok_line((const Value[]){v_toks, v_i})}, 3)});
   }
   }
   } else {
@@ -1530,7 +1530,7 @@ Value f_parse_mul_tail(const Value *argv) {
   if (strcmp(ei_enum_tag(_m), "PR") == 0) {
     Value v_r = ei_payload(_m, 0);
     Value v_p = ei_payload(_m, 1);
-  return f_parse_mul_tail((const Value[]){v_toks, v_p, ei_enumv("Bin", (Value[]){v_op, v_l, v_r}, 3)});
+  return f_parse_mul_tail((const Value[]){v_toks, v_p, ei_enumv("Bin", (Value[]){v_op, v_l, v_r, f_tok_line((const Value[]){v_toks, v_i})}, 4)});
   }
   }
   } else {
@@ -1558,7 +1558,7 @@ Value f_parse_atom(const Value *argv) {
   if (strcmp(ei_enum_tag(_m), "PR") == 0) {
     Value v_e = ei_payload(_m, 0);
     Value v_p = ei_payload(_m, 1);
-  return ei_enumv("PR", (Value[]){ei_enumv("Bin", (Value[]){ei_str("-"), ei_enumv("IntLit", (Value[]){ei_str("0")}, 1), v_e}, 3), v_p}, 2);
+  return ei_enumv("PR", (Value[]){ei_enumv("Bin", (Value[]){ei_str("-"), ei_enumv("IntLit", (Value[]){ei_str("0")}, 1), v_e, f_tok_line((const Value[]){v_toks, v_i})}, 4), v_p}, 2);
   }
   }
   } else {

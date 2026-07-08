@@ -1971,6 +1971,12 @@ fn tc_etype(e, pairs, fnrets) {
   }
 }
 
+# Prefix a type-error message with its source line, when known (ln==0 => no location).
+fn tc_at(ln, msg) {
+  if msg == "" { return "" } else {
+    if ln == 0 { return msg } else { return "line " + int_to_str(ln) + ": " + msg }
+  }
+}
 fn tc_bin(op, l, r, pairs, fnrets) {
   let tl = tc_etype(l, pairs, fnrets)
   let tr = tc_etype(r, pairs, fnrets)
@@ -2006,36 +2012,36 @@ fn tc_exprs(ar, i, pairs, fnrets) {
 
 fn tc_expr(e, pairs, fnrets) {
   match e {
-    Bin(op, l, r) => {
+    Bin(op, l, r, ln) => {
       let a = tc_expr(l, pairs, fnrets)
       if a != "" { return a } else {
         let b = tc_expr(r, pairs, fnrets)
-        if b != "" { return b } else { return tc_bin(op, l, r, pairs, fnrets) }
+        if b != "" { return b } else { return tc_at(ln, tc_bin(op, l, r, pairs, fnrets)) }
       }
     }
-    Call(nm, ar) => {
+    Call(nm, ar, ln) => {
       let t = tc_vtype(nm, pairs, 0, "")
-      if t != "any" { return "type error: calling '" + nm + "', which is " + tc_disp(t) + ", not a function" } else { return tc_exprs(ar, 0, pairs, fnrets) }
+      if t != "any" { return tc_at(ln, "type error: calling '" + nm + "', which is " + tc_disp(t) + ", not a function") } else { return tc_exprs(ar, 0, pairs, fnrets) }
     }
-    IndexAcc(cont, idx) => {
+    IndexAcc(cont, idx, ln) => {
       let a = tc_expr(cont, pairs, fnrets)
       if a != "" { return a } else {
         let b = tc_expr(idx, pairs, fnrets)
         if b != "" { return b } else {
           let tc = tc_etype(cont, pairs, fnrets)
-          if tc == "any" or tc_islist(tc) or tc == "map" { return "" } else { return "type error: indexing " + tc_disp(tc) + " (only lists and maps are indexable)" }
+          if tc == "any" or tc_islist(tc) or tc == "map" { return "" } else { return tc_at(ln, "type error: indexing " + tc_disp(tc) + " (only lists and maps are indexable)") }
         }
       }
     }
-    FieldAcc(rec, fname) => {
+    FieldAcc(rec, fname, ln) => {
       let a = tc_expr(rec, pairs, fnrets)
       if a != "" { return a } else {
         let tr = tc_etype(rec, pairs, fnrets)
         if tr == "any" { return "" } else {
           if tc_isrec(tr) {
-            if tc_rec_has(tr, fname) { return "" } else { return "type error: record has no field '" + fname + "'" }
+            if tc_rec_has(tr, fname) { return "" } else { return tc_at(ln, "type error: record has no field '" + fname + "'") }
           } else {
-            return "type error: field access '." + fname + "' on " + tc_disp(tr)
+            return tc_at(ln, "type error: field access '." + fname + "' on " + tc_disp(tr))
           }
         }
       }
@@ -2079,9 +2085,9 @@ fn tc_stmt(nd, pairs, fnrets) {
     Let(nm, e) => { return tc_expr(e, pairs, fnrets) }
     Asgn(nm, e) => { return tc_expr(e, pairs, fnrets) }
     Ret(e) => { return tc_expr(e, pairs, fnrets) }
-    Call(nm, ar) => {
+    Call(nm, ar, ln) => {
       let t = tc_vtype(nm, pairs, 0, "")
-      if t != "any" { return "type error: calling '" + nm + "', which is " + tc_disp(t) + ", not a function" } else { return tc_exprs(ar, 0, pairs, fnrets) }
+      if t != "any" { return tc_at(ln, "type error: calling '" + nm + "', which is " + tc_disp(t) + ", not a function") } else { return tc_exprs(ar, 0, pairs, fnrets) }
     }
     If(c, tb, eb) => {
       let x = tc_expr(c, pairs, fnrets)
