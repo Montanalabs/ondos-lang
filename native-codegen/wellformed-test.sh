@@ -101,6 +101,10 @@ case "$v" in "ILL-FORMED: line 3: type error: arithmetic"*) pass=$((pass + 1)); 
 v="$(verdict "field error has a line" 'grant emit\nlet r = { a : 1 }\nprivileged { emit(r.zz) }')"
 case "$v" in "ILL-FORMED: line 3: type error: record has no field"*) pass=$((pass + 1)); printf '  ok     %-26s -> %s\n' "field error line" "$v";;
              *) fail=$((fail + 1)); printf '  FAIL   %-26s -> %s (want line 3)\n' "field error line" "$v";; esac
+# UNSAFE now carries the leak-site line (sink call / tainted branch)
+v="$(verdict "located unsafe sink" 'grant runTool\nlet u = fetch<web>\nprivileged { runTool(u) }')"
+case "$v" in "UNSAFE: line 3: "*) pass=$((pass + 1)); printf '  ok     %-26s -> %s\n' "unsafe sink line" "$v";;
+             *) fail=$((fail + 1)); printf '  FAIL   %-26s -> %s (want UNSAFE line 3)\n' "unsafe sink line" "$v";; esac
 rm -rf "$tmp"
 echo "== wellformed: $pass passed, $fail failed =="
 [ "$fail" -eq 0 ]

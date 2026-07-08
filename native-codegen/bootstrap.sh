@@ -39,7 +39,8 @@ cc -O2 -o "$OUT/eidos-lsp" native-codegen/eidos_lsp.c
 echo "[5/5] smoke: native check + compile + run"
 safe="$(EIDOS_INPUT=examples/agent_safe.eide EIDOS_RAW_EMIT=1 "$OUT/check")"
 unsafe="$(EIDOS_INPUT=examples/agent_unsafe.eide EIDOS_RAW_EMIT=1 "$OUT/check")"
-[ "$safe" = SAFE ] && [ "$unsafe" = UNSAFE ] || { echo "      FAIL: safe=$safe unsafe=$unsafe" >&2; exit 1; }
+case "$unsafe" in UNSAFE|"UNSAFE: "*) unsafe_ok=1;; *) unsafe_ok=0;; esac
+[ "$safe" = SAFE ] && [ "$unsafe_ok" = 1 ] || { echo "      FAIL: safe=$safe unsafe=$unsafe" >&2; exit 1; }
 ./native-codegen/eidosc examples/compute.eide -o "$OUT/compute"
 out="$("$OUT/compute")"
 [ "$out" = '{"trace":[["emit",[42]]]}' ] || { echo "      FAIL: compute=$out" >&2; exit 1; }

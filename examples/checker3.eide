@@ -36,7 +36,7 @@ import eidos_ast
 grant loadSource trusted
 grant emit
 
-type St = St(tnt, tntc, ft, rt, bad)
+type St = St(tnt, tntc, ft, rt, bad, bl)
 # Confidence-pass state: parallel var-name / floor lists + violation count.
 type Cst = Cst(cn, cv, bad)
 
@@ -899,7 +899,7 @@ fn check_stmts(ss, i, st, ctx, env, att, avail, seen) {
     return st
   } else {
     match check_stmt(ss[i], st, ctx, env, att, avail, seen) {
-      St(t, c, f, r, b) => { return check_stmts(ss, i + 1, St(t, c, f, r, b), ctx, env, att, avail, seen) }
+      St(t, c, f, r, b, l) => { return check_stmts(ss, i + 1, St(t, c, f, r, b, l), ctx, env, att, avail, seen) }
     }
   }
 }
@@ -911,7 +911,7 @@ fn check_arms(arms, i, st, ctx, env, att, avail, seen) {
     return st
   } else {
     match check_stmts(arms[i].body, 0, st, ctx, env, att, avail, seen) {
-      St(t, c, f, r, b) => { return check_arms(arms, i + 1, St(t, c, f, r, b), ctx, env, att, avail, seen) }
+      St(t, c, f, r, b, l) => { return check_arms(arms, i + 1, St(t, c, f, r, b, l), ctx, env, att, avail, seen) }
     }
   }
 }
@@ -990,36 +990,41 @@ fn fnbody_bad(nm, ar, tnt, ft, rt, ctx, env, att, avail, seen) {
     let params = find_fn_params(env.ss, nm, 0)
     # body sees: tainted params (per call site) + tainted globals it captures (params shadow globals)
     let btnt = concat(bind_params(params, ar, 0, [], tnt, ft, rt, env.smap), set_minus(env.tglobals, params, 0, []))
-    match check_stmts(bd, 0, St(btnt, [], [], [], 0), ctx, env, att, avail, append(seen, nm)) {
-      St(t, c, f, r, b) => { return b }
+    match check_stmts(bd, 0, St(btnt, [], [], [], 0, 0), ctx, env, att, avail, append(seen, nm)) {
+      St(t, c, f, r, b, l) => { return b }
     }
   }
 }
 
+# first_bl — carry the FIRST located trust-violation line (0 = none). Pure side
+# channel: it never touches the `bad` count, so the SAFE/UNSAFE verdict is unchanged.
+fn first_bl(bl, viol, ln) {
+  if bl != 0 { return bl } else { if viol > 0 { return ln } else { return 0 } }
+}
 fn check_stmt(nd, st, ctx, env, att, avail, seen) {
   match st {
-    St(tnt, tntc, ft, rt, bad) => {
+    St(tnt, tntc, ft, rt, bad, bl) => {
       match nd {
         Let(nm, e) => {
           let b2 = bad + expr_bad(e, tnt, tntc, ctx) + leak_bad(e, tnt, ft, rt, ctx, env, att, avail, seen)
           match bind(nm, e, tnt, tntc, ft, rt, env.smap) {
-            St(t2, c2, f2, r2, z) => { return St(t2, c2, f2, r2, b2) }
+            St(t2, c2, f2, r2, z) => { return St(t2, c2, f2, r2, b2, bl) }
           }
         }
         Asgn(nm, e) => {
           let b2 = bad + expr_bad(e, tnt, tntc, ctx) + leak_bad(e, tnt, ft, rt, ctx, env, att, avail, seen)
           match bind(nm, e, tnt, tntc, ft, rt, env.smap) {
-            St(t2, c2, f2, r2, z) => { return St(t2, c2, f2, r2, b2) }
+            St(t2, c2, f2, r2, z) => { return St(t2, c2, f2, r2, b2, bl) }
           }
         }
-        Quar(bd) => { return check_stmts(bd, 0, St(tnt, tntc, ft, rt, bad), "quar", env, att, avail, seen) }
+        Quar(bd) => { return check_stmts(bd, 0, St(tnt, tntc, ft, rt, bad, bl), "quar", env, att, avail, seen) }
         Priv(bd) => {
           let opened = bad + b2i(ctx == "quar")  # privileged inside quarantined
-          return check_stmts(bd, 0, St(tnt, tntc, ft, rt, opened), "priv", env, att, avail, seen)
+          return check_stmts(bd, 0, St(tnt, tntc, ft, rt, opened, bl), "priv", env, att, avail, seen)
         }
         Commit(bd) => {
           let opened = bad + b2i(ctx == "quar")  # commit inside quarantined
-          return check_stmts(bd, 0, St(tnt, tntc, ft, rt, opened), "commit", env, att, avail, seen)
+          return check_stmts(bd, 0, St(tnt, tntc, ft, rt, opened, bl), "commit", env, att, avail, seen)
         }
         Using(caps, bd) => {
           # attenuate authority: narrow the available set (intersect if already
@@ -1028,12 +1033,12 @@ fn check_stmt(nd, st, ctx, env, att, avail, seen) {
           let opened = bad + b2i(ctx == "quar") + caps_bad(caps, 0, env)
           let inner = "priv"
           if ctx == "commit" {
-            if att { return check_stmts(bd, 0, St(tnt, tntc, ft, rt, opened), "commit", env, true, intersect(caps, avail, 0, []), seen) } else { return check_stmts(bd, 0, St(tnt, tntc, ft, rt, opened), "commit", env, true, caps, seen) }
+            if att { return check_stmts(bd, 0, St(tnt, tntc, ft, rt, opened, bl), "commit", env, true, intersect(caps, avail, 0, []), seen) } else { return check_stmts(bd, 0, St(tnt, tntc, ft, rt, opened, bl), "commit", env, true, caps, seen) }
           } else {
-            if att { return check_stmts(bd, 0, St(tnt, tntc, ft, rt, opened), inner, env, true, intersect(caps, avail, 0, []), seen) } else { return check_stmts(bd, 0, St(tnt, tntc, ft, rt, opened), inner, env, true, caps, seen) }
+            if att { return check_stmts(bd, 0, St(tnt, tntc, ft, rt, opened, bl), inner, env, true, intersect(caps, avail, 0, []), seen) } else { return check_stmts(bd, 0, St(tnt, tntc, ft, rt, opened, bl), inner, env, true, caps, seen) }
           }
         }
-        Call(nm, ar) => {
+        Call(nm, ar, ln) => {
           let argctx = expr_bad_list(ar, 0, tnt, tntc, ctx)
           if is_sink(nm, env) {
             let notpriv = b2i(is_priv_class(ctx) == false)  # sink must be in privileged-class
@@ -1041,52 +1046,54 @@ fn check_stmt(nd, st, ctx, env, att, avail, seen) {
             let notcommit = b2i(is_irrev(nm, env) and ctx != "commit")  # irreversible effect needs commit
             let kbad = kind_bad(nm, env)  # effect kind must be allowed by policy
             let attbad = b2i(att and includes(avail, nm) == false)  # capability attenuated away by `using`
-            return St(tnt, tntc, ft, rt, bad + argctx + notpriv + tainted + notcommit + kbad + attbad + leak_bad(nd, tnt, ft, rt, ctx, env, att, avail, seen))
+            let viol = argctx + notpriv + tainted + notcommit + kbad + attbad + leak_bad(nd, tnt, ft, rt, ctx, env, att, avail, seen)
+            return St(tnt, tntc, ft, rt, bad + viol, first_bl(bl, viol, ln))
           } else {
             # non-sink: builtin / user-fn call. leak_bad(nd) checks a called
             # user-fn's body context-sensitively (discipline + implicit-flow).
-            return St(tnt, tntc, ft, rt, bad + argctx + leak_bad(nd, tnt, ft, rt, ctx, env, att, avail, seen))
+            let viol = argctx + leak_bad(nd, tnt, ft, rt, ctx, env, att, avail, seen)
+            return St(tnt, tntc, ft, rt, bad + viol, first_bl(bl, viol, ln))
           }
         }
         If(c, tb, eb) => {
           let cbad = expr_bad(c, tnt, tntc, ctx) + b2i(taint_of(c, tnt, ft, rt, env.smap)) + leak_bad(c, tnt, ft, rt, ctx, env, att, avail, seen)  # no branch on tainted
-          match check_stmts(tb, 0, St(tnt, tntc, ft, rt, bad + cbad), ctx, env, att, avail, seen) {
-            St(t2, c2, f2, r2, b2) => { return check_stmts(eb, 0, St(t2, c2, f2, r2, b2), ctx, env, att, avail, seen) }
+          match check_stmts(tb, 0, St(tnt, tntc, ft, rt, bad + cbad, bl), ctx, env, att, avail, seen) {
+            St(t2, c2, f2, r2, b2, l2) => { return check_stmts(eb, 0, St(t2, c2, f2, r2, b2, l2), ctx, env, att, avail, seen) }
           }
         }
         While(c, wb) => {
           let cbad = expr_bad(c, tnt, tntc, ctx) + b2i(taint_of(c, tnt, ft, rt, env.smap)) + leak_bad(c, tnt, ft, rt, ctx, env, att, avail, seen)  # no loop on tainted
-          return check_stmts(wb, 0, St(tnt, tntc, ft, rt, bad + cbad), ctx, env, att, avail, seen)
+          return check_stmts(wb, 0, St(tnt, tntc, ft, rt, bad + cbad, bl), ctx, env, att, avail, seen)
         }
-        Match(scrut, arms) => {
+        Match(scrut, arms, ln) => {
           # no match on tainted data; THEN walk each arm's body (a sink/violation
           # inside an arm must be caught — was a soundness hole).
           let sbad = expr_bad(scrut, tnt, tntc, ctx) + b2i(taint_of(scrut, tnt, ft, rt, env.smap)) + leak_bad(scrut, tnt, ft, rt, ctx, env, att, avail, seen)
-          return check_arms(arms, 0, St(tnt, tntc, ft, rt, bad + sbad), ctx, env, att, avail, seen)
+          return check_arms(arms, 0, St(tnt, tntc, ft, rt, bad + sbad, first_bl(bl, sbad, ln)), ctx, env, att, avail, seen)
         }
-        Ret(e) => { return St(tnt, tntc, ft, rt, bad + expr_bad(e, tnt, tntc, ctx) + leak_bad(e, tnt, ft, rt, ctx, env, att, avail, seen)) }
-        Fetch(src) => { return St(tnt, tntc, ft, rt, bad + expr_bad(nd, tnt, tntc, ctx) + leak_bad(nd, tnt, ft, rt, ctx, env, att, avail, seen)) }
-        Extract(ty, e, conf) => { return St(tnt, tntc, ft, rt, bad + expr_bad(nd, tnt, tntc, ctx) + leak_bad(nd, tnt, ft, rt, ctx, env, att, avail, seen)) }
-        Bin(op, l, r) => { return St(tnt, tntc, ft, rt, bad + expr_bad(nd, tnt, tntc, ctx) + leak_bad(nd, tnt, ft, rt, ctx, env, att, avail, seen)) }
-        RecLit(fnames, fvals) => { return St(tnt, tntc, ft, rt, bad + expr_bad(nd, tnt, tntc, ctx) + leak_bad(nd, tnt, ft, rt, ctx, env, att, avail, seen)) }
-        FieldAcc(rec, fname) => { return St(tnt, tntc, ft, rt, bad + expr_bad(nd, tnt, tntc, ctx) + leak_bad(nd, tnt, ft, rt, ctx, env, att, avail, seen)) }
-        ListLit(elems) => { return St(tnt, tntc, ft, rt, bad + expr_bad(nd, tnt, tntc, ctx) + leak_bad(nd, tnt, ft, rt, ctx, env, att, avail, seen)) }
-        MapLit(kexprs, vexprs) => { return St(tnt, tntc, ft, rt, bad + expr_bad(nd, tnt, tntc, ctx) + leak_bad(nd, tnt, ft, rt, ctx, env, att, avail, seen)) }
-        IndexAcc(cont, idx) => { return St(tnt, tntc, ft, rt, bad + expr_bad(nd, tnt, tntc, ctx) + leak_bad(nd, tnt, ft, rt, ctx, env, att, avail, seen)) }
-        VarRef(nm) => { return St(tnt, tntc, ft, rt, bad + expr_bad(nd, tnt, tntc, ctx) + leak_bad(nd, tnt, ft, rt, ctx, env, att, avail, seen)) }
-        IntLit(v) => { return St(tnt, tntc, ft, rt, bad) }
-        DecLit(v) => { return St(tnt, tntc, ft, rt, bad) }
-        StrLit(sv) => { return St(tnt, tntc, ft, rt, bad) }
-        BoolLit(bv) => { return St(tnt, tntc, ft, rt, bad) }
-        Prog(ss) => { return St(tnt, tntc, ft, rt, bad) }
+        Ret(e) => { return St(tnt, tntc, ft, rt, bad + expr_bad(e, tnt, tntc, ctx) + leak_bad(e, tnt, ft, rt, ctx, env, att, avail, seen), bl) }
+        Fetch(src) => { return St(tnt, tntc, ft, rt, bad + expr_bad(nd, tnt, tntc, ctx) + leak_bad(nd, tnt, ft, rt, ctx, env, att, avail, seen), bl) }
+        Extract(ty, e, conf) => { return St(tnt, tntc, ft, rt, bad + expr_bad(nd, tnt, tntc, ctx) + leak_bad(nd, tnt, ft, rt, ctx, env, att, avail, seen), bl) }
+        Bin(op, l, r) => { return St(tnt, tntc, ft, rt, bad + expr_bad(nd, tnt, tntc, ctx) + leak_bad(nd, tnt, ft, rt, ctx, env, att, avail, seen), bl) }
+        RecLit(fnames, fvals) => { return St(tnt, tntc, ft, rt, bad + expr_bad(nd, tnt, tntc, ctx) + leak_bad(nd, tnt, ft, rt, ctx, env, att, avail, seen), bl) }
+        FieldAcc(rec, fname) => { return St(tnt, tntc, ft, rt, bad + expr_bad(nd, tnt, tntc, ctx) + leak_bad(nd, tnt, ft, rt, ctx, env, att, avail, seen), bl) }
+        ListLit(elems) => { return St(tnt, tntc, ft, rt, bad + expr_bad(nd, tnt, tntc, ctx) + leak_bad(nd, tnt, ft, rt, ctx, env, att, avail, seen), bl) }
+        MapLit(kexprs, vexprs) => { return St(tnt, tntc, ft, rt, bad + expr_bad(nd, tnt, tntc, ctx) + leak_bad(nd, tnt, ft, rt, ctx, env, att, avail, seen), bl) }
+        IndexAcc(cont, idx) => { return St(tnt, tntc, ft, rt, bad + expr_bad(nd, tnt, tntc, ctx) + leak_bad(nd, tnt, ft, rt, ctx, env, att, avail, seen), bl) }
+        VarRef(nm) => { return St(tnt, tntc, ft, rt, bad + expr_bad(nd, tnt, tntc, ctx) + leak_bad(nd, tnt, ft, rt, ctx, env, att, avail, seen), bl) }
+        IntLit(v) => { return St(tnt, tntc, ft, rt, bad, bl) }
+        DecLit(v) => { return St(tnt, tntc, ft, rt, bad, bl) }
+        StrLit(sv) => { return St(tnt, tntc, ft, rt, bad, bl) }
+        BoolLit(bv) => { return St(tnt, tntc, ft, rt, bad, bl) }
+        Prog(ss) => { return St(tnt, tntc, ft, rt, bad, bl) }
         FnDef(fname, ps, body) => {
-          return St(tnt, tntc, ft, rt, bad)  # bodies not inter-procedural here
+          return St(tnt, tntc, ft, rt, bad, bl)  # bodies not inter-procedural here
         }
-        TypeDecl(tname, vnames, ptypes) => { return St(tnt, tntc, ft, rt, bad) }
-        Import(mname) => { return St(tnt, tntc, ft, rt, bad) }
-        Grant(names, mods) => { return St(tnt, tntc, ft, rt, bad) }
-        Budget(n) => { return St(tnt, tntc, ft, rt, bad) }
-        Allow(kinds) => { return St(tnt, tntc, ft, rt, bad) }
+        TypeDecl(tname, vnames, ptypes) => { return St(tnt, tntc, ft, rt, bad, bl) }
+        Import(mname) => { return St(tnt, tntc, ft, rt, bad, bl) }
+        Grant(names, mods) => { return St(tnt, tntc, ft, rt, bad, bl) }
+        Budget(n) => { return St(tnt, tntc, ft, rt, bad, bl) }
+        Allow(kinds) => { return St(tnt, tntc, ft, rt, bad, bl) }
       }
     }
   }
@@ -1103,38 +1110,38 @@ fn check_program(tree) {
     Prog(ss) => {
       let sm = build_smap(ss)
       let env = { sinks : collect_sinks(ss, 0, []), irrev : collect_irrev(ss, 0, []), kinds : collect_kinds(ss, 0, []), allowed : find_allow(ss, 0), haspolicy : has_allow(ss, 0), smap : sm, ss : ss, tglobals : tainted_globals(ss, 0, [], sm) }
-      return check_stmts(ss, 0, St([], [], [], [], 0), "top", env, false, [], [])
+      return check_stmts(ss, 0, St([], [], [], [], 0, 0), "top", env, false, [], [])
     }
-    Let(nm, e) => { return St([], [], [], [], 0) }
-    Quar(bd) => { return St([], [], [], [], 0) }
-    Priv(bd) => { return St([], [], [], [], 0) }
-    Commit(bd) => { return St([], [], [], [], 0) }
-    Using(caps, bd) => { return St([], [], [], [], 0) }
-    Fetch(src) => { return St([], [], [], [], 0) }
-    Extract(ty, e, conf) => { return St([], [], [], [], 0) }
-    Call(nm, ar) => { return St([], [], [], [], 0) }
-    VarRef(nm) => { return St([], [], [], [], 0) }
-    IntLit(v) => { return St([], [], [], [], 0) }
-    DecLit(v) => { return St([], [], [], [], 0) }
-    FnDef(fname, ps, body) => { return St([], [], [], [], 0) }
-    Ret(e) => { return St([], [], [], [], 0) }
-    If(c, tb, eb) => { return St([], [], [], [], 0) }
-    While(c, wb) => { return St([], [], [], [], 0) }
-    Asgn(nm, e) => { return St([], [], [], [], 0) }
-    Bin(op, l, r) => { return St([], [], [], [], 0) }
-    RecLit(fnames, fvals) => { return St([], [], [], [], 0) }
-    FieldAcc(rec, fname) => { return St([], [], [], [], 0) }
-    ListLit(elems) => { return St([], [], [], [], 0) }
-    MapLit(kexprs, vexprs) => { return St([], [], [], [], 0) }
-    IndexAcc(cont, idx) => { return St([], [], [], [], 0) }
-    TypeDecl(tname, vnames, ptypes) => { return St([], [], [], [], 0) }
-    Match(scrut, arms) => { return St([], [], [], [], 0) }
-    Import(mname) => { return St([], [], [], [], 0) }
-    Grant(names, mods) => { return St([], [], [], [], 0) }
-    StrLit(sv) => { return St([], [], [], [], 0) }
-    BoolLit(bv) => { return St([], [], [], [], 0) }
-    Budget(n) => { return St([], [], [], [], 0) }
-    Allow(kinds) => { return St([], [], [], [], 0) }
+    Let(nm, e) => { return St([], [], [], [], 0, 0) }
+    Quar(bd) => { return St([], [], [], [], 0, 0) }
+    Priv(bd) => { return St([], [], [], [], 0, 0) }
+    Commit(bd) => { return St([], [], [], [], 0, 0) }
+    Using(caps, bd) => { return St([], [], [], [], 0, 0) }
+    Fetch(src) => { return St([], [], [], [], 0, 0) }
+    Extract(ty, e, conf) => { return St([], [], [], [], 0, 0) }
+    Call(nm, ar) => { return St([], [], [], [], 0, 0) }
+    VarRef(nm) => { return St([], [], [], [], 0, 0) }
+    IntLit(v) => { return St([], [], [], [], 0, 0) }
+    DecLit(v) => { return St([], [], [], [], 0, 0) }
+    FnDef(fname, ps, body) => { return St([], [], [], [], 0, 0) }
+    Ret(e) => { return St([], [], [], [], 0, 0) }
+    If(c, tb, eb) => { return St([], [], [], [], 0, 0) }
+    While(c, wb) => { return St([], [], [], [], 0, 0) }
+    Asgn(nm, e) => { return St([], [], [], [], 0, 0) }
+    Bin(op, l, r) => { return St([], [], [], [], 0, 0) }
+    RecLit(fnames, fvals) => { return St([], [], [], [], 0, 0) }
+    FieldAcc(rec, fname) => { return St([], [], [], [], 0, 0) }
+    ListLit(elems) => { return St([], [], [], [], 0, 0) }
+    MapLit(kexprs, vexprs) => { return St([], [], [], [], 0, 0) }
+    IndexAcc(cont, idx) => { return St([], [], [], [], 0, 0) }
+    TypeDecl(tname, vnames, ptypes) => { return St([], [], [], [], 0, 0) }
+    Match(scrut, arms) => { return St([], [], [], [], 0, 0) }
+    Import(mname) => { return St([], [], [], [], 0, 0) }
+    Grant(names, mods) => { return St([], [], [], [], 0, 0) }
+    StrLit(sv) => { return St([], [], [], [], 0, 0) }
+    BoolLit(bv) => { return St([], [], [], [], 0, 0) }
+    Budget(n) => { return St([], [], [], [], 0, 0) }
+    Allow(kinds) => { return St([], [], [], [], 0, 0) }
   }
 }
 
@@ -2347,8 +2354,10 @@ privileged {
           let cbad = cost_check(tree)
           let confbad = conf_check(tree)
           match result {
-            St(t, c, f, r, b) => {
-              if b == 0 and cbad == 0 and confbad == 0 { emit("SAFE") } else { emit("UNSAFE") }
+            St(t, c, f, r, b, bl) => {
+              if b == 0 and cbad == 0 and confbad == 0 { emit("SAFE") } else {
+                if b > 0 and bl != 0 { emit("UNSAFE: line " + int_to_str(bl) + ": tainted data reaches a sink or drives control flow — route it through extract<ClosedType> in a quarantined block first") } else { emit("UNSAFE") }
+              }
             }
           }
         }

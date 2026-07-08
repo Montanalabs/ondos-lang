@@ -220,10 +220,12 @@ static void publish(const char *uri, const char *text, const char *verdict){
   int line=-1; const char *msg=NULL; int severity=1; const char *src="eidos";
   if(strcmp(verdict,"SAFE")==0){
     /* none */
-  } else if(strcmp(verdict,"UNSAFE")==0){
-    line=0; severity=1;
-    msg="UNSAFE — a tainted value can reach a sink or drive control flow. "
-        "Route it through extract<ClosedType> inside a quarantined block first.";
+  } else if(strncmp(verdict,"UNSAFE",6)==0){
+    severity=1;
+    if(verdict[6]==':'){ const char *r=verdict+7; while(*r==' ')r++; msg=split_verdict(r,&line); if(line<0) line=0; }
+    else { line=0;
+      msg="UNSAFE — a tainted value can reach a sink or drive control flow. "
+          "Route it through extract<ClosedType> inside a quarantined block first."; }
   } else if(strncmp(verdict,"ILL-FORMED:",11)==0){
     const char *r=verdict+11; while(*r==' ')r++; msg=split_verdict(r,&line);
     if(line<0) line=0; severity=1;

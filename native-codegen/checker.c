@@ -172,6 +172,7 @@ Value f_bind_params(const Value *argv);
 Value f_tainted_globals(const Value *argv);
 Value f_set_minus(const Value *argv);
 Value f_fnbody_bad(const Value *argv);
+Value f_first_bl(const Value *argv);
 Value f_check_stmt(const Value *argv);
 Value f_check_program(const Value *argv);
 Value f_cost_inf(const Value *argv);
@@ -4063,7 +4064,8 @@ Value f_check_stmts(const Value *argv) {
     Value v_f = ei_payload(_m, 2);
     Value v_r = ei_payload(_m, 3);
     Value v_b = ei_payload(_m, 4);
-  return f_check_stmts((const Value[]){v_ss, ei_add(v_i, ei_int(1)), ei_enumv("St", (Value[]){v_t, v_c, v_f, v_r, v_b}, 5), v_ctx, v_env, v_att, v_avail, v_seen});
+    Value v_l = ei_payload(_m, 5);
+  return f_check_stmts((const Value[]){v_ss, ei_add(v_i, ei_int(1)), ei_enumv("St", (Value[]){v_t, v_c, v_f, v_r, v_b, v_l}, 6), v_ctx, v_env, v_att, v_avail, v_seen});
   }
   }
   }
@@ -4089,7 +4091,8 @@ Value f_check_arms(const Value *argv) {
     Value v_f = ei_payload(_m, 2);
     Value v_r = ei_payload(_m, 3);
     Value v_b = ei_payload(_m, 4);
-  return f_check_arms((const Value[]){v_arms, ei_add(v_i, ei_int(1)), ei_enumv("St", (Value[]){v_t, v_c, v_f, v_r, v_b}, 5), v_ctx, v_env, v_att, v_avail, v_seen});
+    Value v_l = ei_payload(_m, 5);
+  return f_check_arms((const Value[]){v_arms, ei_add(v_i, ei_int(1)), ei_enumv("St", (Value[]){v_t, v_c, v_f, v_r, v_b, v_l}, 6), v_ctx, v_env, v_att, v_avail, v_seen});
   }
   }
   }
@@ -4233,15 +4236,32 @@ Value f_fnbody_bad(const Value *argv) {
   Value v_bd = f_find_fn_body((const Value[]){ei_field(v_env, "ss"), v_nm, ei_int(0)});
   Value v_params = f_find_fn_params((const Value[]){ei_field(v_env, "ss"), v_nm, ei_int(0)});
   Value v_btnt = ei_concat(f_bind_params((const Value[]){v_params, v_ar, ei_int(0), ei_list(0, 0), v_tnt, v_ft, v_rt, ei_field(v_env, "smap")}), f_set_minus((const Value[]){ei_field(v_env, "tglobals"), v_params, ei_int(0), ei_list(0, 0)}));
-  { Value _m = f_check_stmts((const Value[]){v_bd, ei_int(0), ei_enumv("St", (Value[]){v_btnt, ei_list(0, 0), ei_list(0, 0), ei_list(0, 0), ei_int(0)}, 5), v_ctx, v_env, v_att, v_avail, ei_append(v_seen, v_nm)});
+  { Value _m = f_check_stmts((const Value[]){v_bd, ei_int(0), ei_enumv("St", (Value[]){v_btnt, ei_list(0, 0), ei_list(0, 0), ei_list(0, 0), ei_int(0), ei_int(0)}, 6), v_ctx, v_env, v_att, v_avail, ei_append(v_seen, v_nm)});
   if (strcmp(ei_enum_tag(_m), "St") == 0) {
     Value v_t = ei_payload(_m, 0);
     Value v_c = ei_payload(_m, 1);
     Value v_f = ei_payload(_m, 2);
     Value v_r = ei_payload(_m, 3);
     Value v_b = ei_payload(_m, 4);
+    Value v_l = ei_payload(_m, 5);
   return v_b;
   }
+  }
+  }
+  return ei_unit();
+}
+Value f_first_bl(const Value *argv) {
+  (void)argv;
+  Value v_bl = argv[0];
+  Value v_viol = argv[1];
+  Value v_ln = argv[2];
+  if (ei_truthy(ei_ne(v_bl, ei_int(0)))) {
+  return v_bl;
+  } else {
+  if (ei_truthy(ei_gt(v_viol, ei_int(0)))) {
+  return v_ln;
+  } else {
+  return ei_int(0);
   }
   }
   return ei_unit();
@@ -4262,6 +4282,7 @@ Value f_check_stmt(const Value *argv) {
     Value v_ft = ei_payload(_m, 2);
     Value v_rt = ei_payload(_m, 3);
     Value v_bad = ei_payload(_m, 4);
+    Value v_bl = ei_payload(_m, 5);
   { Value _m = v_nd;
   if (strcmp(ei_enum_tag(_m), "Let") == 0) {
     Value v_nm = ei_payload(_m, 0);
@@ -4274,7 +4295,7 @@ Value f_check_stmt(const Value *argv) {
     Value v_f2 = ei_payload(_m, 2);
     Value v_r2 = ei_payload(_m, 3);
     Value v_z = ei_payload(_m, 4);
-  return ei_enumv("St", (Value[]){v_t2, v_c2, v_f2, v_r2, v_b2}, 5);
+  return ei_enumv("St", (Value[]){v_t2, v_c2, v_f2, v_r2, v_b2, v_bl}, 6);
   }
   }
   }
@@ -4289,23 +4310,23 @@ Value f_check_stmt(const Value *argv) {
     Value v_f2 = ei_payload(_m, 2);
     Value v_r2 = ei_payload(_m, 3);
     Value v_z = ei_payload(_m, 4);
-  return ei_enumv("St", (Value[]){v_t2, v_c2, v_f2, v_r2, v_b2}, 5);
+  return ei_enumv("St", (Value[]){v_t2, v_c2, v_f2, v_r2, v_b2, v_bl}, 6);
   }
   }
   }
   else if (strcmp(ei_enum_tag(_m), "Quar") == 0) {
     Value v_bd = ei_payload(_m, 0);
-  return f_check_stmts((const Value[]){v_bd, ei_int(0), ei_enumv("St", (Value[]){v_tnt, v_tntc, v_ft, v_rt, v_bad}, 5), ei_str("quar"), v_env, v_att, v_avail, v_seen});
+  return f_check_stmts((const Value[]){v_bd, ei_int(0), ei_enumv("St", (Value[]){v_tnt, v_tntc, v_ft, v_rt, v_bad, v_bl}, 6), ei_str("quar"), v_env, v_att, v_avail, v_seen});
   }
   else if (strcmp(ei_enum_tag(_m), "Priv") == 0) {
     Value v_bd = ei_payload(_m, 0);
   Value v_opened = ei_add(v_bad, f_b2i((const Value[]){ei_eq(v_ctx, ei_str("quar"))}));
-  return f_check_stmts((const Value[]){v_bd, ei_int(0), ei_enumv("St", (Value[]){v_tnt, v_tntc, v_ft, v_rt, v_opened}, 5), ei_str("priv"), v_env, v_att, v_avail, v_seen});
+  return f_check_stmts((const Value[]){v_bd, ei_int(0), ei_enumv("St", (Value[]){v_tnt, v_tntc, v_ft, v_rt, v_opened, v_bl}, 6), ei_str("priv"), v_env, v_att, v_avail, v_seen});
   }
   else if (strcmp(ei_enum_tag(_m), "Commit") == 0) {
     Value v_bd = ei_payload(_m, 0);
   Value v_opened = ei_add(v_bad, f_b2i((const Value[]){ei_eq(v_ctx, ei_str("quar"))}));
-  return f_check_stmts((const Value[]){v_bd, ei_int(0), ei_enumv("St", (Value[]){v_tnt, v_tntc, v_ft, v_rt, v_opened}, 5), ei_str("commit"), v_env, v_att, v_avail, v_seen});
+  return f_check_stmts((const Value[]){v_bd, ei_int(0), ei_enumv("St", (Value[]){v_tnt, v_tntc, v_ft, v_rt, v_opened, v_bl}, 6), ei_str("commit"), v_env, v_att, v_avail, v_seen});
   }
   else if (strcmp(ei_enum_tag(_m), "Using") == 0) {
     Value v_caps = ei_payload(_m, 0);
@@ -4314,21 +4335,22 @@ Value f_check_stmt(const Value *argv) {
   Value v_inner = ei_str("priv");
   if (ei_truthy(ei_eq(v_ctx, ei_str("commit")))) {
   if (ei_truthy(v_att)) {
-  return f_check_stmts((const Value[]){v_bd, ei_int(0), ei_enumv("St", (Value[]){v_tnt, v_tntc, v_ft, v_rt, v_opened}, 5), ei_str("commit"), v_env, ei_bool(1), f_intersect((const Value[]){v_caps, v_avail, ei_int(0), ei_list(0, 0)}), v_seen});
+  return f_check_stmts((const Value[]){v_bd, ei_int(0), ei_enumv("St", (Value[]){v_tnt, v_tntc, v_ft, v_rt, v_opened, v_bl}, 6), ei_str("commit"), v_env, ei_bool(1), f_intersect((const Value[]){v_caps, v_avail, ei_int(0), ei_list(0, 0)}), v_seen});
   } else {
-  return f_check_stmts((const Value[]){v_bd, ei_int(0), ei_enumv("St", (Value[]){v_tnt, v_tntc, v_ft, v_rt, v_opened}, 5), ei_str("commit"), v_env, ei_bool(1), v_caps, v_seen});
+  return f_check_stmts((const Value[]){v_bd, ei_int(0), ei_enumv("St", (Value[]){v_tnt, v_tntc, v_ft, v_rt, v_opened, v_bl}, 6), ei_str("commit"), v_env, ei_bool(1), v_caps, v_seen});
   }
   } else {
   if (ei_truthy(v_att)) {
-  return f_check_stmts((const Value[]){v_bd, ei_int(0), ei_enumv("St", (Value[]){v_tnt, v_tntc, v_ft, v_rt, v_opened}, 5), v_inner, v_env, ei_bool(1), f_intersect((const Value[]){v_caps, v_avail, ei_int(0), ei_list(0, 0)}), v_seen});
+  return f_check_stmts((const Value[]){v_bd, ei_int(0), ei_enumv("St", (Value[]){v_tnt, v_tntc, v_ft, v_rt, v_opened, v_bl}, 6), v_inner, v_env, ei_bool(1), f_intersect((const Value[]){v_caps, v_avail, ei_int(0), ei_list(0, 0)}), v_seen});
   } else {
-  return f_check_stmts((const Value[]){v_bd, ei_int(0), ei_enumv("St", (Value[]){v_tnt, v_tntc, v_ft, v_rt, v_opened}, 5), v_inner, v_env, ei_bool(1), v_caps, v_seen});
+  return f_check_stmts((const Value[]){v_bd, ei_int(0), ei_enumv("St", (Value[]){v_tnt, v_tntc, v_ft, v_rt, v_opened, v_bl}, 6), v_inner, v_env, ei_bool(1), v_caps, v_seen});
   }
   }
   }
   else if (strcmp(ei_enum_tag(_m), "Call") == 0) {
     Value v_nm = ei_payload(_m, 0);
     Value v_ar = ei_payload(_m, 1);
+    Value v_ln = ei_payload(_m, 2);
   Value v_argctx = f_expr_bad_list((const Value[]){v_ar, ei_int(0), v_tnt, v_tntc, v_ctx});
   if (ei_truthy(f_is_sink((const Value[]){v_nm, v_env}))) {
   Value v_notpriv = f_b2i((const Value[]){ei_eq(f_is_priv_class((const Value[]){v_ctx}), ei_bool(0))});
@@ -4336,9 +4358,11 @@ Value f_check_stmt(const Value *argv) {
   Value v_notcommit = f_b2i((const Value[]){ei_bool(ei_truthy(f_is_irrev((const Value[]){v_nm, v_env})) && ei_truthy(ei_ne(v_ctx, ei_str("commit"))))});
   Value v_kbad = f_kind_bad((const Value[]){v_nm, v_env});
   Value v_attbad = f_b2i((const Value[]){ei_bool(ei_truthy(v_att) && ei_truthy(ei_eq(f_includes((const Value[]){v_avail, v_nm}), ei_bool(0))))});
-  return ei_enumv("St", (Value[]){v_tnt, v_tntc, v_ft, v_rt, ei_add(ei_add(ei_add(ei_add(ei_add(ei_add(ei_add(v_bad, v_argctx), v_notpriv), v_tainted), v_notcommit), v_kbad), v_attbad), f_leak_bad((const Value[]){v_nd, v_tnt, v_ft, v_rt, v_ctx, v_env, v_att, v_avail, v_seen}))}, 5);
+  Value v_viol = ei_add(ei_add(ei_add(ei_add(ei_add(ei_add(v_argctx, v_notpriv), v_tainted), v_notcommit), v_kbad), v_attbad), f_leak_bad((const Value[]){v_nd, v_tnt, v_ft, v_rt, v_ctx, v_env, v_att, v_avail, v_seen}));
+  return ei_enumv("St", (Value[]){v_tnt, v_tntc, v_ft, v_rt, ei_add(v_bad, v_viol), f_first_bl((const Value[]){v_bl, v_viol, v_ln})}, 6);
   } else {
-  return ei_enumv("St", (Value[]){v_tnt, v_tntc, v_ft, v_rt, ei_add(ei_add(v_bad, v_argctx), f_leak_bad((const Value[]){v_nd, v_tnt, v_ft, v_rt, v_ctx, v_env, v_att, v_avail, v_seen}))}, 5);
+  Value v_viol = ei_add(v_argctx, f_leak_bad((const Value[]){v_nd, v_tnt, v_ft, v_rt, v_ctx, v_env, v_att, v_avail, v_seen}));
+  return ei_enumv("St", (Value[]){v_tnt, v_tntc, v_ft, v_rt, ei_add(v_bad, v_viol), f_first_bl((const Value[]){v_bl, v_viol, v_ln})}, 6);
   }
   }
   else if (strcmp(ei_enum_tag(_m), "If") == 0) {
@@ -4346,14 +4370,15 @@ Value f_check_stmt(const Value *argv) {
     Value v_tb = ei_payload(_m, 1);
     Value v_eb = ei_payload(_m, 2);
   Value v_cbad = ei_add(ei_add(f_expr_bad((const Value[]){v_c, v_tnt, v_tntc, v_ctx}), f_b2i((const Value[]){f_taint_of((const Value[]){v_c, v_tnt, v_ft, v_rt, ei_field(v_env, "smap")})})), f_leak_bad((const Value[]){v_c, v_tnt, v_ft, v_rt, v_ctx, v_env, v_att, v_avail, v_seen}));
-  { Value _m = f_check_stmts((const Value[]){v_tb, ei_int(0), ei_enumv("St", (Value[]){v_tnt, v_tntc, v_ft, v_rt, ei_add(v_bad, v_cbad)}, 5), v_ctx, v_env, v_att, v_avail, v_seen});
+  { Value _m = f_check_stmts((const Value[]){v_tb, ei_int(0), ei_enumv("St", (Value[]){v_tnt, v_tntc, v_ft, v_rt, ei_add(v_bad, v_cbad), v_bl}, 6), v_ctx, v_env, v_att, v_avail, v_seen});
   if (strcmp(ei_enum_tag(_m), "St") == 0) {
     Value v_t2 = ei_payload(_m, 0);
     Value v_c2 = ei_payload(_m, 1);
     Value v_f2 = ei_payload(_m, 2);
     Value v_r2 = ei_payload(_m, 3);
     Value v_b2 = ei_payload(_m, 4);
-  return f_check_stmts((const Value[]){v_eb, ei_int(0), ei_enumv("St", (Value[]){v_t2, v_c2, v_f2, v_r2, v_b2}, 5), v_ctx, v_env, v_att, v_avail, v_seen});
+    Value v_l2 = ei_payload(_m, 5);
+  return f_check_stmts((const Value[]){v_eb, ei_int(0), ei_enumv("St", (Value[]){v_t2, v_c2, v_f2, v_r2, v_b2, v_l2}, 6), v_ctx, v_env, v_att, v_avail, v_seen});
   }
   }
   }
@@ -4361,110 +4386,111 @@ Value f_check_stmt(const Value *argv) {
     Value v_c = ei_payload(_m, 0);
     Value v_wb = ei_payload(_m, 1);
   Value v_cbad = ei_add(ei_add(f_expr_bad((const Value[]){v_c, v_tnt, v_tntc, v_ctx}), f_b2i((const Value[]){f_taint_of((const Value[]){v_c, v_tnt, v_ft, v_rt, ei_field(v_env, "smap")})})), f_leak_bad((const Value[]){v_c, v_tnt, v_ft, v_rt, v_ctx, v_env, v_att, v_avail, v_seen}));
-  return f_check_stmts((const Value[]){v_wb, ei_int(0), ei_enumv("St", (Value[]){v_tnt, v_tntc, v_ft, v_rt, ei_add(v_bad, v_cbad)}, 5), v_ctx, v_env, v_att, v_avail, v_seen});
+  return f_check_stmts((const Value[]){v_wb, ei_int(0), ei_enumv("St", (Value[]){v_tnt, v_tntc, v_ft, v_rt, ei_add(v_bad, v_cbad), v_bl}, 6), v_ctx, v_env, v_att, v_avail, v_seen});
   }
   else if (strcmp(ei_enum_tag(_m), "Match") == 0) {
     Value v_scrut = ei_payload(_m, 0);
     Value v_arms = ei_payload(_m, 1);
+    Value v_ln = ei_payload(_m, 2);
   Value v_sbad = ei_add(ei_add(f_expr_bad((const Value[]){v_scrut, v_tnt, v_tntc, v_ctx}), f_b2i((const Value[]){f_taint_of((const Value[]){v_scrut, v_tnt, v_ft, v_rt, ei_field(v_env, "smap")})})), f_leak_bad((const Value[]){v_scrut, v_tnt, v_ft, v_rt, v_ctx, v_env, v_att, v_avail, v_seen}));
-  return f_check_arms((const Value[]){v_arms, ei_int(0), ei_enumv("St", (Value[]){v_tnt, v_tntc, v_ft, v_rt, ei_add(v_bad, v_sbad)}, 5), v_ctx, v_env, v_att, v_avail, v_seen});
+  return f_check_arms((const Value[]){v_arms, ei_int(0), ei_enumv("St", (Value[]){v_tnt, v_tntc, v_ft, v_rt, ei_add(v_bad, v_sbad), f_first_bl((const Value[]){v_bl, v_sbad, v_ln})}, 6), v_ctx, v_env, v_att, v_avail, v_seen});
   }
   else if (strcmp(ei_enum_tag(_m), "Ret") == 0) {
     Value v_e = ei_payload(_m, 0);
-  return ei_enumv("St", (Value[]){v_tnt, v_tntc, v_ft, v_rt, ei_add(ei_add(v_bad, f_expr_bad((const Value[]){v_e, v_tnt, v_tntc, v_ctx})), f_leak_bad((const Value[]){v_e, v_tnt, v_ft, v_rt, v_ctx, v_env, v_att, v_avail, v_seen}))}, 5);
+  return ei_enumv("St", (Value[]){v_tnt, v_tntc, v_ft, v_rt, ei_add(ei_add(v_bad, f_expr_bad((const Value[]){v_e, v_tnt, v_tntc, v_ctx})), f_leak_bad((const Value[]){v_e, v_tnt, v_ft, v_rt, v_ctx, v_env, v_att, v_avail, v_seen})), v_bl}, 6);
   }
   else if (strcmp(ei_enum_tag(_m), "Fetch") == 0) {
     Value v_src = ei_payload(_m, 0);
-  return ei_enumv("St", (Value[]){v_tnt, v_tntc, v_ft, v_rt, ei_add(ei_add(v_bad, f_expr_bad((const Value[]){v_nd, v_tnt, v_tntc, v_ctx})), f_leak_bad((const Value[]){v_nd, v_tnt, v_ft, v_rt, v_ctx, v_env, v_att, v_avail, v_seen}))}, 5);
+  return ei_enumv("St", (Value[]){v_tnt, v_tntc, v_ft, v_rt, ei_add(ei_add(v_bad, f_expr_bad((const Value[]){v_nd, v_tnt, v_tntc, v_ctx})), f_leak_bad((const Value[]){v_nd, v_tnt, v_ft, v_rt, v_ctx, v_env, v_att, v_avail, v_seen})), v_bl}, 6);
   }
   else if (strcmp(ei_enum_tag(_m), "Extract") == 0) {
     Value v_ty = ei_payload(_m, 0);
     Value v_e = ei_payload(_m, 1);
     Value v_conf = ei_payload(_m, 2);
-  return ei_enumv("St", (Value[]){v_tnt, v_tntc, v_ft, v_rt, ei_add(ei_add(v_bad, f_expr_bad((const Value[]){v_nd, v_tnt, v_tntc, v_ctx})), f_leak_bad((const Value[]){v_nd, v_tnt, v_ft, v_rt, v_ctx, v_env, v_att, v_avail, v_seen}))}, 5);
+  return ei_enumv("St", (Value[]){v_tnt, v_tntc, v_ft, v_rt, ei_add(ei_add(v_bad, f_expr_bad((const Value[]){v_nd, v_tnt, v_tntc, v_ctx})), f_leak_bad((const Value[]){v_nd, v_tnt, v_ft, v_rt, v_ctx, v_env, v_att, v_avail, v_seen})), v_bl}, 6);
   }
   else if (strcmp(ei_enum_tag(_m), "Bin") == 0) {
     Value v_op = ei_payload(_m, 0);
     Value v_l = ei_payload(_m, 1);
     Value v_r = ei_payload(_m, 2);
-  return ei_enumv("St", (Value[]){v_tnt, v_tntc, v_ft, v_rt, ei_add(ei_add(v_bad, f_expr_bad((const Value[]){v_nd, v_tnt, v_tntc, v_ctx})), f_leak_bad((const Value[]){v_nd, v_tnt, v_ft, v_rt, v_ctx, v_env, v_att, v_avail, v_seen}))}, 5);
+  return ei_enumv("St", (Value[]){v_tnt, v_tntc, v_ft, v_rt, ei_add(ei_add(v_bad, f_expr_bad((const Value[]){v_nd, v_tnt, v_tntc, v_ctx})), f_leak_bad((const Value[]){v_nd, v_tnt, v_ft, v_rt, v_ctx, v_env, v_att, v_avail, v_seen})), v_bl}, 6);
   }
   else if (strcmp(ei_enum_tag(_m), "RecLit") == 0) {
     Value v_fnames = ei_payload(_m, 0);
     Value v_fvals = ei_payload(_m, 1);
-  return ei_enumv("St", (Value[]){v_tnt, v_tntc, v_ft, v_rt, ei_add(ei_add(v_bad, f_expr_bad((const Value[]){v_nd, v_tnt, v_tntc, v_ctx})), f_leak_bad((const Value[]){v_nd, v_tnt, v_ft, v_rt, v_ctx, v_env, v_att, v_avail, v_seen}))}, 5);
+  return ei_enumv("St", (Value[]){v_tnt, v_tntc, v_ft, v_rt, ei_add(ei_add(v_bad, f_expr_bad((const Value[]){v_nd, v_tnt, v_tntc, v_ctx})), f_leak_bad((const Value[]){v_nd, v_tnt, v_ft, v_rt, v_ctx, v_env, v_att, v_avail, v_seen})), v_bl}, 6);
   }
   else if (strcmp(ei_enum_tag(_m), "FieldAcc") == 0) {
     Value v_rec = ei_payload(_m, 0);
     Value v_fname = ei_payload(_m, 1);
-  return ei_enumv("St", (Value[]){v_tnt, v_tntc, v_ft, v_rt, ei_add(ei_add(v_bad, f_expr_bad((const Value[]){v_nd, v_tnt, v_tntc, v_ctx})), f_leak_bad((const Value[]){v_nd, v_tnt, v_ft, v_rt, v_ctx, v_env, v_att, v_avail, v_seen}))}, 5);
+  return ei_enumv("St", (Value[]){v_tnt, v_tntc, v_ft, v_rt, ei_add(ei_add(v_bad, f_expr_bad((const Value[]){v_nd, v_tnt, v_tntc, v_ctx})), f_leak_bad((const Value[]){v_nd, v_tnt, v_ft, v_rt, v_ctx, v_env, v_att, v_avail, v_seen})), v_bl}, 6);
   }
   else if (strcmp(ei_enum_tag(_m), "ListLit") == 0) {
     Value v_elems = ei_payload(_m, 0);
-  return ei_enumv("St", (Value[]){v_tnt, v_tntc, v_ft, v_rt, ei_add(ei_add(v_bad, f_expr_bad((const Value[]){v_nd, v_tnt, v_tntc, v_ctx})), f_leak_bad((const Value[]){v_nd, v_tnt, v_ft, v_rt, v_ctx, v_env, v_att, v_avail, v_seen}))}, 5);
+  return ei_enumv("St", (Value[]){v_tnt, v_tntc, v_ft, v_rt, ei_add(ei_add(v_bad, f_expr_bad((const Value[]){v_nd, v_tnt, v_tntc, v_ctx})), f_leak_bad((const Value[]){v_nd, v_tnt, v_ft, v_rt, v_ctx, v_env, v_att, v_avail, v_seen})), v_bl}, 6);
   }
   else if (strcmp(ei_enum_tag(_m), "MapLit") == 0) {
     Value v_kexprs = ei_payload(_m, 0);
     Value v_vexprs = ei_payload(_m, 1);
-  return ei_enumv("St", (Value[]){v_tnt, v_tntc, v_ft, v_rt, ei_add(ei_add(v_bad, f_expr_bad((const Value[]){v_nd, v_tnt, v_tntc, v_ctx})), f_leak_bad((const Value[]){v_nd, v_tnt, v_ft, v_rt, v_ctx, v_env, v_att, v_avail, v_seen}))}, 5);
+  return ei_enumv("St", (Value[]){v_tnt, v_tntc, v_ft, v_rt, ei_add(ei_add(v_bad, f_expr_bad((const Value[]){v_nd, v_tnt, v_tntc, v_ctx})), f_leak_bad((const Value[]){v_nd, v_tnt, v_ft, v_rt, v_ctx, v_env, v_att, v_avail, v_seen})), v_bl}, 6);
   }
   else if (strcmp(ei_enum_tag(_m), "IndexAcc") == 0) {
     Value v_cont = ei_payload(_m, 0);
     Value v_idx = ei_payload(_m, 1);
-  return ei_enumv("St", (Value[]){v_tnt, v_tntc, v_ft, v_rt, ei_add(ei_add(v_bad, f_expr_bad((const Value[]){v_nd, v_tnt, v_tntc, v_ctx})), f_leak_bad((const Value[]){v_nd, v_tnt, v_ft, v_rt, v_ctx, v_env, v_att, v_avail, v_seen}))}, 5);
+  return ei_enumv("St", (Value[]){v_tnt, v_tntc, v_ft, v_rt, ei_add(ei_add(v_bad, f_expr_bad((const Value[]){v_nd, v_tnt, v_tntc, v_ctx})), f_leak_bad((const Value[]){v_nd, v_tnt, v_ft, v_rt, v_ctx, v_env, v_att, v_avail, v_seen})), v_bl}, 6);
   }
   else if (strcmp(ei_enum_tag(_m), "VarRef") == 0) {
     Value v_nm = ei_payload(_m, 0);
-  return ei_enumv("St", (Value[]){v_tnt, v_tntc, v_ft, v_rt, ei_add(ei_add(v_bad, f_expr_bad((const Value[]){v_nd, v_tnt, v_tntc, v_ctx})), f_leak_bad((const Value[]){v_nd, v_tnt, v_ft, v_rt, v_ctx, v_env, v_att, v_avail, v_seen}))}, 5);
+  return ei_enumv("St", (Value[]){v_tnt, v_tntc, v_ft, v_rt, ei_add(ei_add(v_bad, f_expr_bad((const Value[]){v_nd, v_tnt, v_tntc, v_ctx})), f_leak_bad((const Value[]){v_nd, v_tnt, v_ft, v_rt, v_ctx, v_env, v_att, v_avail, v_seen})), v_bl}, 6);
   }
   else if (strcmp(ei_enum_tag(_m), "IntLit") == 0) {
     Value v_v = ei_payload(_m, 0);
-  return ei_enumv("St", (Value[]){v_tnt, v_tntc, v_ft, v_rt, v_bad}, 5);
+  return ei_enumv("St", (Value[]){v_tnt, v_tntc, v_ft, v_rt, v_bad, v_bl}, 6);
   }
   else if (strcmp(ei_enum_tag(_m), "DecLit") == 0) {
     Value v_v = ei_payload(_m, 0);
-  return ei_enumv("St", (Value[]){v_tnt, v_tntc, v_ft, v_rt, v_bad}, 5);
+  return ei_enumv("St", (Value[]){v_tnt, v_tntc, v_ft, v_rt, v_bad, v_bl}, 6);
   }
   else if (strcmp(ei_enum_tag(_m), "StrLit") == 0) {
     Value v_sv = ei_payload(_m, 0);
-  return ei_enumv("St", (Value[]){v_tnt, v_tntc, v_ft, v_rt, v_bad}, 5);
+  return ei_enumv("St", (Value[]){v_tnt, v_tntc, v_ft, v_rt, v_bad, v_bl}, 6);
   }
   else if (strcmp(ei_enum_tag(_m), "BoolLit") == 0) {
     Value v_bv = ei_payload(_m, 0);
-  return ei_enumv("St", (Value[]){v_tnt, v_tntc, v_ft, v_rt, v_bad}, 5);
+  return ei_enumv("St", (Value[]){v_tnt, v_tntc, v_ft, v_rt, v_bad, v_bl}, 6);
   }
   else if (strcmp(ei_enum_tag(_m), "Prog") == 0) {
     Value v_ss = ei_payload(_m, 0);
-  return ei_enumv("St", (Value[]){v_tnt, v_tntc, v_ft, v_rt, v_bad}, 5);
+  return ei_enumv("St", (Value[]){v_tnt, v_tntc, v_ft, v_rt, v_bad, v_bl}, 6);
   }
   else if (strcmp(ei_enum_tag(_m), "FnDef") == 0) {
     Value v_fname = ei_payload(_m, 0);
     Value v_ps = ei_payload(_m, 1);
     Value v_body = ei_payload(_m, 2);
-  return ei_enumv("St", (Value[]){v_tnt, v_tntc, v_ft, v_rt, v_bad}, 5);
+  return ei_enumv("St", (Value[]){v_tnt, v_tntc, v_ft, v_rt, v_bad, v_bl}, 6);
   }
   else if (strcmp(ei_enum_tag(_m), "TypeDecl") == 0) {
     Value v_tname = ei_payload(_m, 0);
     Value v_vnames = ei_payload(_m, 1);
     Value v_ptypes = ei_payload(_m, 2);
-  return ei_enumv("St", (Value[]){v_tnt, v_tntc, v_ft, v_rt, v_bad}, 5);
+  return ei_enumv("St", (Value[]){v_tnt, v_tntc, v_ft, v_rt, v_bad, v_bl}, 6);
   }
   else if (strcmp(ei_enum_tag(_m), "Import") == 0) {
     Value v_mname = ei_payload(_m, 0);
-  return ei_enumv("St", (Value[]){v_tnt, v_tntc, v_ft, v_rt, v_bad}, 5);
+  return ei_enumv("St", (Value[]){v_tnt, v_tntc, v_ft, v_rt, v_bad, v_bl}, 6);
   }
   else if (strcmp(ei_enum_tag(_m), "Grant") == 0) {
     Value v_names = ei_payload(_m, 0);
     Value v_mods = ei_payload(_m, 1);
-  return ei_enumv("St", (Value[]){v_tnt, v_tntc, v_ft, v_rt, v_bad}, 5);
+  return ei_enumv("St", (Value[]){v_tnt, v_tntc, v_ft, v_rt, v_bad, v_bl}, 6);
   }
   else if (strcmp(ei_enum_tag(_m), "Budget") == 0) {
     Value v_n = ei_payload(_m, 0);
-  return ei_enumv("St", (Value[]){v_tnt, v_tntc, v_ft, v_rt, v_bad}, 5);
+  return ei_enumv("St", (Value[]){v_tnt, v_tntc, v_ft, v_rt, v_bad, v_bl}, 6);
   }
   else if (strcmp(ei_enum_tag(_m), "Allow") == 0) {
     Value v_kinds = ei_payload(_m, 0);
-  return ei_enumv("St", (Value[]){v_tnt, v_tntc, v_ft, v_rt, v_bad}, 5);
+  return ei_enumv("St", (Value[]){v_tnt, v_tntc, v_ft, v_rt, v_bad, v_bl}, 6);
   }
   }
   }
@@ -4479,148 +4505,148 @@ Value f_check_program(const Value *argv) {
     Value v_ss = ei_payload(_m, 0);
   Value v_sm = f_build_smap((const Value[]){v_ss});
   Value v_env = ei_rec((const char*[]){"sinks", "irrev", "kinds", "allowed", "haspolicy", "smap", "ss", "tglobals"}, (Value[]){f_collect_sinks((const Value[]){v_ss, ei_int(0), ei_list(0, 0)}), f_collect_irrev((const Value[]){v_ss, ei_int(0), ei_list(0, 0)}), f_collect_kinds((const Value[]){v_ss, ei_int(0), ei_list(0, 0)}), f_find_allow((const Value[]){v_ss, ei_int(0)}), f_has_allow((const Value[]){v_ss, ei_int(0)}), v_sm, v_ss, f_tainted_globals((const Value[]){v_ss, ei_int(0), ei_list(0, 0), v_sm})}, 8);
-  return f_check_stmts((const Value[]){v_ss, ei_int(0), ei_enumv("St", (Value[]){ei_list(0, 0), ei_list(0, 0), ei_list(0, 0), ei_list(0, 0), ei_int(0)}, 5), ei_str("top"), v_env, ei_bool(0), ei_list(0, 0), ei_list(0, 0)});
+  return f_check_stmts((const Value[]){v_ss, ei_int(0), ei_enumv("St", (Value[]){ei_list(0, 0), ei_list(0, 0), ei_list(0, 0), ei_list(0, 0), ei_int(0), ei_int(0)}, 6), ei_str("top"), v_env, ei_bool(0), ei_list(0, 0), ei_list(0, 0)});
   }
   else if (strcmp(ei_enum_tag(_m), "Let") == 0) {
     Value v_nm = ei_payload(_m, 0);
     Value v_e = ei_payload(_m, 1);
-  return ei_enumv("St", (Value[]){ei_list(0, 0), ei_list(0, 0), ei_list(0, 0), ei_list(0, 0), ei_int(0)}, 5);
+  return ei_enumv("St", (Value[]){ei_list(0, 0), ei_list(0, 0), ei_list(0, 0), ei_list(0, 0), ei_int(0), ei_int(0)}, 6);
   }
   else if (strcmp(ei_enum_tag(_m), "Quar") == 0) {
     Value v_bd = ei_payload(_m, 0);
-  return ei_enumv("St", (Value[]){ei_list(0, 0), ei_list(0, 0), ei_list(0, 0), ei_list(0, 0), ei_int(0)}, 5);
+  return ei_enumv("St", (Value[]){ei_list(0, 0), ei_list(0, 0), ei_list(0, 0), ei_list(0, 0), ei_int(0), ei_int(0)}, 6);
   }
   else if (strcmp(ei_enum_tag(_m), "Priv") == 0) {
     Value v_bd = ei_payload(_m, 0);
-  return ei_enumv("St", (Value[]){ei_list(0, 0), ei_list(0, 0), ei_list(0, 0), ei_list(0, 0), ei_int(0)}, 5);
+  return ei_enumv("St", (Value[]){ei_list(0, 0), ei_list(0, 0), ei_list(0, 0), ei_list(0, 0), ei_int(0), ei_int(0)}, 6);
   }
   else if (strcmp(ei_enum_tag(_m), "Commit") == 0) {
     Value v_bd = ei_payload(_m, 0);
-  return ei_enumv("St", (Value[]){ei_list(0, 0), ei_list(0, 0), ei_list(0, 0), ei_list(0, 0), ei_int(0)}, 5);
+  return ei_enumv("St", (Value[]){ei_list(0, 0), ei_list(0, 0), ei_list(0, 0), ei_list(0, 0), ei_int(0), ei_int(0)}, 6);
   }
   else if (strcmp(ei_enum_tag(_m), "Using") == 0) {
     Value v_caps = ei_payload(_m, 0);
     Value v_bd = ei_payload(_m, 1);
-  return ei_enumv("St", (Value[]){ei_list(0, 0), ei_list(0, 0), ei_list(0, 0), ei_list(0, 0), ei_int(0)}, 5);
+  return ei_enumv("St", (Value[]){ei_list(0, 0), ei_list(0, 0), ei_list(0, 0), ei_list(0, 0), ei_int(0), ei_int(0)}, 6);
   }
   else if (strcmp(ei_enum_tag(_m), "Fetch") == 0) {
     Value v_src = ei_payload(_m, 0);
-  return ei_enumv("St", (Value[]){ei_list(0, 0), ei_list(0, 0), ei_list(0, 0), ei_list(0, 0), ei_int(0)}, 5);
+  return ei_enumv("St", (Value[]){ei_list(0, 0), ei_list(0, 0), ei_list(0, 0), ei_list(0, 0), ei_int(0), ei_int(0)}, 6);
   }
   else if (strcmp(ei_enum_tag(_m), "Extract") == 0) {
     Value v_ty = ei_payload(_m, 0);
     Value v_e = ei_payload(_m, 1);
     Value v_conf = ei_payload(_m, 2);
-  return ei_enumv("St", (Value[]){ei_list(0, 0), ei_list(0, 0), ei_list(0, 0), ei_list(0, 0), ei_int(0)}, 5);
+  return ei_enumv("St", (Value[]){ei_list(0, 0), ei_list(0, 0), ei_list(0, 0), ei_list(0, 0), ei_int(0), ei_int(0)}, 6);
   }
   else if (strcmp(ei_enum_tag(_m), "Call") == 0) {
     Value v_nm = ei_payload(_m, 0);
     Value v_ar = ei_payload(_m, 1);
-  return ei_enumv("St", (Value[]){ei_list(0, 0), ei_list(0, 0), ei_list(0, 0), ei_list(0, 0), ei_int(0)}, 5);
+  return ei_enumv("St", (Value[]){ei_list(0, 0), ei_list(0, 0), ei_list(0, 0), ei_list(0, 0), ei_int(0), ei_int(0)}, 6);
   }
   else if (strcmp(ei_enum_tag(_m), "VarRef") == 0) {
     Value v_nm = ei_payload(_m, 0);
-  return ei_enumv("St", (Value[]){ei_list(0, 0), ei_list(0, 0), ei_list(0, 0), ei_list(0, 0), ei_int(0)}, 5);
+  return ei_enumv("St", (Value[]){ei_list(0, 0), ei_list(0, 0), ei_list(0, 0), ei_list(0, 0), ei_int(0), ei_int(0)}, 6);
   }
   else if (strcmp(ei_enum_tag(_m), "IntLit") == 0) {
     Value v_v = ei_payload(_m, 0);
-  return ei_enumv("St", (Value[]){ei_list(0, 0), ei_list(0, 0), ei_list(0, 0), ei_list(0, 0), ei_int(0)}, 5);
+  return ei_enumv("St", (Value[]){ei_list(0, 0), ei_list(0, 0), ei_list(0, 0), ei_list(0, 0), ei_int(0), ei_int(0)}, 6);
   }
   else if (strcmp(ei_enum_tag(_m), "DecLit") == 0) {
     Value v_v = ei_payload(_m, 0);
-  return ei_enumv("St", (Value[]){ei_list(0, 0), ei_list(0, 0), ei_list(0, 0), ei_list(0, 0), ei_int(0)}, 5);
+  return ei_enumv("St", (Value[]){ei_list(0, 0), ei_list(0, 0), ei_list(0, 0), ei_list(0, 0), ei_int(0), ei_int(0)}, 6);
   }
   else if (strcmp(ei_enum_tag(_m), "FnDef") == 0) {
     Value v_fname = ei_payload(_m, 0);
     Value v_ps = ei_payload(_m, 1);
     Value v_body = ei_payload(_m, 2);
-  return ei_enumv("St", (Value[]){ei_list(0, 0), ei_list(0, 0), ei_list(0, 0), ei_list(0, 0), ei_int(0)}, 5);
+  return ei_enumv("St", (Value[]){ei_list(0, 0), ei_list(0, 0), ei_list(0, 0), ei_list(0, 0), ei_int(0), ei_int(0)}, 6);
   }
   else if (strcmp(ei_enum_tag(_m), "Ret") == 0) {
     Value v_e = ei_payload(_m, 0);
-  return ei_enumv("St", (Value[]){ei_list(0, 0), ei_list(0, 0), ei_list(0, 0), ei_list(0, 0), ei_int(0)}, 5);
+  return ei_enumv("St", (Value[]){ei_list(0, 0), ei_list(0, 0), ei_list(0, 0), ei_list(0, 0), ei_int(0), ei_int(0)}, 6);
   }
   else if (strcmp(ei_enum_tag(_m), "If") == 0) {
     Value v_c = ei_payload(_m, 0);
     Value v_tb = ei_payload(_m, 1);
     Value v_eb = ei_payload(_m, 2);
-  return ei_enumv("St", (Value[]){ei_list(0, 0), ei_list(0, 0), ei_list(0, 0), ei_list(0, 0), ei_int(0)}, 5);
+  return ei_enumv("St", (Value[]){ei_list(0, 0), ei_list(0, 0), ei_list(0, 0), ei_list(0, 0), ei_int(0), ei_int(0)}, 6);
   }
   else if (strcmp(ei_enum_tag(_m), "While") == 0) {
     Value v_c = ei_payload(_m, 0);
     Value v_wb = ei_payload(_m, 1);
-  return ei_enumv("St", (Value[]){ei_list(0, 0), ei_list(0, 0), ei_list(0, 0), ei_list(0, 0), ei_int(0)}, 5);
+  return ei_enumv("St", (Value[]){ei_list(0, 0), ei_list(0, 0), ei_list(0, 0), ei_list(0, 0), ei_int(0), ei_int(0)}, 6);
   }
   else if (strcmp(ei_enum_tag(_m), "Asgn") == 0) {
     Value v_nm = ei_payload(_m, 0);
     Value v_e = ei_payload(_m, 1);
-  return ei_enumv("St", (Value[]){ei_list(0, 0), ei_list(0, 0), ei_list(0, 0), ei_list(0, 0), ei_int(0)}, 5);
+  return ei_enumv("St", (Value[]){ei_list(0, 0), ei_list(0, 0), ei_list(0, 0), ei_list(0, 0), ei_int(0), ei_int(0)}, 6);
   }
   else if (strcmp(ei_enum_tag(_m), "Bin") == 0) {
     Value v_op = ei_payload(_m, 0);
     Value v_l = ei_payload(_m, 1);
     Value v_r = ei_payload(_m, 2);
-  return ei_enumv("St", (Value[]){ei_list(0, 0), ei_list(0, 0), ei_list(0, 0), ei_list(0, 0), ei_int(0)}, 5);
+  return ei_enumv("St", (Value[]){ei_list(0, 0), ei_list(0, 0), ei_list(0, 0), ei_list(0, 0), ei_int(0), ei_int(0)}, 6);
   }
   else if (strcmp(ei_enum_tag(_m), "RecLit") == 0) {
     Value v_fnames = ei_payload(_m, 0);
     Value v_fvals = ei_payload(_m, 1);
-  return ei_enumv("St", (Value[]){ei_list(0, 0), ei_list(0, 0), ei_list(0, 0), ei_list(0, 0), ei_int(0)}, 5);
+  return ei_enumv("St", (Value[]){ei_list(0, 0), ei_list(0, 0), ei_list(0, 0), ei_list(0, 0), ei_int(0), ei_int(0)}, 6);
   }
   else if (strcmp(ei_enum_tag(_m), "FieldAcc") == 0) {
     Value v_rec = ei_payload(_m, 0);
     Value v_fname = ei_payload(_m, 1);
-  return ei_enumv("St", (Value[]){ei_list(0, 0), ei_list(0, 0), ei_list(0, 0), ei_list(0, 0), ei_int(0)}, 5);
+  return ei_enumv("St", (Value[]){ei_list(0, 0), ei_list(0, 0), ei_list(0, 0), ei_list(0, 0), ei_int(0), ei_int(0)}, 6);
   }
   else if (strcmp(ei_enum_tag(_m), "ListLit") == 0) {
     Value v_elems = ei_payload(_m, 0);
-  return ei_enumv("St", (Value[]){ei_list(0, 0), ei_list(0, 0), ei_list(0, 0), ei_list(0, 0), ei_int(0)}, 5);
+  return ei_enumv("St", (Value[]){ei_list(0, 0), ei_list(0, 0), ei_list(0, 0), ei_list(0, 0), ei_int(0), ei_int(0)}, 6);
   }
   else if (strcmp(ei_enum_tag(_m), "MapLit") == 0) {
     Value v_kexprs = ei_payload(_m, 0);
     Value v_vexprs = ei_payload(_m, 1);
-  return ei_enumv("St", (Value[]){ei_list(0, 0), ei_list(0, 0), ei_list(0, 0), ei_list(0, 0), ei_int(0)}, 5);
+  return ei_enumv("St", (Value[]){ei_list(0, 0), ei_list(0, 0), ei_list(0, 0), ei_list(0, 0), ei_int(0), ei_int(0)}, 6);
   }
   else if (strcmp(ei_enum_tag(_m), "IndexAcc") == 0) {
     Value v_cont = ei_payload(_m, 0);
     Value v_idx = ei_payload(_m, 1);
-  return ei_enumv("St", (Value[]){ei_list(0, 0), ei_list(0, 0), ei_list(0, 0), ei_list(0, 0), ei_int(0)}, 5);
+  return ei_enumv("St", (Value[]){ei_list(0, 0), ei_list(0, 0), ei_list(0, 0), ei_list(0, 0), ei_int(0), ei_int(0)}, 6);
   }
   else if (strcmp(ei_enum_tag(_m), "TypeDecl") == 0) {
     Value v_tname = ei_payload(_m, 0);
     Value v_vnames = ei_payload(_m, 1);
     Value v_ptypes = ei_payload(_m, 2);
-  return ei_enumv("St", (Value[]){ei_list(0, 0), ei_list(0, 0), ei_list(0, 0), ei_list(0, 0), ei_int(0)}, 5);
+  return ei_enumv("St", (Value[]){ei_list(0, 0), ei_list(0, 0), ei_list(0, 0), ei_list(0, 0), ei_int(0), ei_int(0)}, 6);
   }
   else if (strcmp(ei_enum_tag(_m), "Match") == 0) {
     Value v_scrut = ei_payload(_m, 0);
     Value v_arms = ei_payload(_m, 1);
-  return ei_enumv("St", (Value[]){ei_list(0, 0), ei_list(0, 0), ei_list(0, 0), ei_list(0, 0), ei_int(0)}, 5);
+  return ei_enumv("St", (Value[]){ei_list(0, 0), ei_list(0, 0), ei_list(0, 0), ei_list(0, 0), ei_int(0), ei_int(0)}, 6);
   }
   else if (strcmp(ei_enum_tag(_m), "Import") == 0) {
     Value v_mname = ei_payload(_m, 0);
-  return ei_enumv("St", (Value[]){ei_list(0, 0), ei_list(0, 0), ei_list(0, 0), ei_list(0, 0), ei_int(0)}, 5);
+  return ei_enumv("St", (Value[]){ei_list(0, 0), ei_list(0, 0), ei_list(0, 0), ei_list(0, 0), ei_int(0), ei_int(0)}, 6);
   }
   else if (strcmp(ei_enum_tag(_m), "Grant") == 0) {
     Value v_names = ei_payload(_m, 0);
     Value v_mods = ei_payload(_m, 1);
-  return ei_enumv("St", (Value[]){ei_list(0, 0), ei_list(0, 0), ei_list(0, 0), ei_list(0, 0), ei_int(0)}, 5);
+  return ei_enumv("St", (Value[]){ei_list(0, 0), ei_list(0, 0), ei_list(0, 0), ei_list(0, 0), ei_int(0), ei_int(0)}, 6);
   }
   else if (strcmp(ei_enum_tag(_m), "StrLit") == 0) {
     Value v_sv = ei_payload(_m, 0);
-  return ei_enumv("St", (Value[]){ei_list(0, 0), ei_list(0, 0), ei_list(0, 0), ei_list(0, 0), ei_int(0)}, 5);
+  return ei_enumv("St", (Value[]){ei_list(0, 0), ei_list(0, 0), ei_list(0, 0), ei_list(0, 0), ei_int(0), ei_int(0)}, 6);
   }
   else if (strcmp(ei_enum_tag(_m), "BoolLit") == 0) {
     Value v_bv = ei_payload(_m, 0);
-  return ei_enumv("St", (Value[]){ei_list(0, 0), ei_list(0, 0), ei_list(0, 0), ei_list(0, 0), ei_int(0)}, 5);
+  return ei_enumv("St", (Value[]){ei_list(0, 0), ei_list(0, 0), ei_list(0, 0), ei_list(0, 0), ei_int(0), ei_int(0)}, 6);
   }
   else if (strcmp(ei_enum_tag(_m), "Budget") == 0) {
     Value v_n = ei_payload(_m, 0);
-  return ei_enumv("St", (Value[]){ei_list(0, 0), ei_list(0, 0), ei_list(0, 0), ei_list(0, 0), ei_int(0)}, 5);
+  return ei_enumv("St", (Value[]){ei_list(0, 0), ei_list(0, 0), ei_list(0, 0), ei_list(0, 0), ei_int(0), ei_int(0)}, 6);
   }
   else if (strcmp(ei_enum_tag(_m), "Allow") == 0) {
     Value v_kinds = ei_payload(_m, 0);
-  return ei_enumv("St", (Value[]){ei_list(0, 0), ei_list(0, 0), ei_list(0, 0), ei_list(0, 0), ei_int(0)}, 5);
+  return ei_enumv("St", (Value[]){ei_list(0, 0), ei_list(0, 0), ei_list(0, 0), ei_list(0, 0), ei_int(0), ei_int(0)}, 6);
   }
   }
   return ei_unit();
@@ -7528,12 +7554,18 @@ static void _ei_top(void) {
     Value v_f = ei_payload(_m, 2);
     Value v_r = ei_payload(_m, 3);
     Value v_b = ei_payload(_m, 4);
+    Value v_bl = ei_payload(_m, 5);
   if (ei_truthy(ei_bool(ei_truthy(ei_bool(ei_truthy(ei_eq(v_b, ei_int(0))) && ei_truthy(ei_eq(v_cbad, ei_int(0))))) && ei_truthy(ei_eq(v_confbad, ei_int(0)))))) {
   { Value _args[] = { ei_str("SAFE") };
     ei_effect("emit", 1, _args); }
   } else {
+  if (ei_truthy(ei_bool(ei_truthy(ei_gt(v_b, ei_int(0))) && ei_truthy(ei_ne(v_bl, ei_int(0)))))) {
+  { Value _args[] = { ei_add(ei_add(ei_str("UNSAFE: line "), f_int_to_str((const Value[]){v_bl})), ei_str(": tainted data reaches a sink or drives control flow — route it through extract<ClosedType> in a quarantined block first")) };
+    ei_effect("emit", 1, _args); }
+  } else {
   { Value _args[] = { ei_str("UNSAFE") };
     ei_effect("emit", 1, _args); }
+  }
   }
   }
   }

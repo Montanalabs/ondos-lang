@@ -10,7 +10,7 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"; cd "$ROOT"
 pass=0; fail=0
 for f in native-codegen/tests/redteam/attacks/*.eide; do
   v="$(native-codegen/check "$f" 2>/dev/null || true)"
-  if [ "$v" = UNSAFE ]; then pass=$((pass + 1)); else fail=$((fail + 1)); printf '  HOLE   %-24s proved %s (must be UNSAFE)\n' "$(basename "$f" .eide)" "$v"; fi
+  case "$v" in UNSAFE|"UNSAFE: "*) pass=$((pass + 1));; *) fail=$((fail + 1)); printf '  HOLE   %-24s proved %s (must be UNSAFE)\n' "$(basename "$f" .eide)" "$v";; esac
 done
 for f in native-codegen/tests/redteam/safe/*.eide; do
   v="$(native-codegen/check "$f" 2>/dev/null || true)"

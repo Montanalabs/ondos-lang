@@ -41,7 +41,8 @@ want "initialize advertises server"   '"name":"eidos-lsp"'
 want "textDocumentSync capability"     '"textDocumentSync":1'
 want "ILL-FORMED positioned at line 2" '"line":1'                       # 0-based
 want "division diagnostic message"     "division '/' needs decimals"
-want "UNSAFE diagnostic"               'UNSAFE'
+want "UNSAFE located at the sink"      '"line":2'                       # runTool(u) on line 3
+want "UNSAFE leak message"             'tainted data reaches'
 want "SAFE clears diagnostics"         '"diagnostics":[]'
 
 echo "== lsp: $pass passed, $fail failed =="
