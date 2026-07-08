@@ -67,7 +67,12 @@ fn lex_loop(s, i, toks, ln) {
       } else {
         if is_digit(c) {
           let e = scan_while(s, i, is_digit)
-          return lex_loop(s, e, append(toks, {kind: "INT", value: substring(s, i, e), line: ln}), ln)
+          if e + 1 < len(s) and char_at(s, e) == "." and is_digit(char_at(s, e + 1)) {
+            let e2 = scan_while(s, e + 1, is_digit)
+            return lex_loop(s, e2, append(toks, {kind: "DEC", value: substring(s, i, e2), line: ln}), ln)
+          } else {
+            return lex_loop(s, e, append(toks, {kind: "INT", value: substring(s, i, e), line: ln}), ln)
+          }
         } else {
           # punctuation; merge two-char operators == <= >= != and the => arrow
           let c2 = char_at(s, i + 1)
@@ -130,6 +135,7 @@ type Node =
   | Call(nm, ar)
   | VarRef(nm)
   | IntLit(v)
+  | DecLit(v)               # decimal literal 10.50 (fixed-point, scale 4)
   | FnDef(fname, ps, body)
   | Ret(e)
   | If(c, tb, eb)
@@ -426,6 +432,7 @@ fn var_name(e) {
     Extract(t, x, conf) => { return "" }
     Call(nm, ar) => { return "" }
     IntLit(v) => { return "" }
+    DecLit(v) => { return "" }
     FnDef(fn2, ps, b) => { return "" }
     Ret(x) => { return "" }
     If(c, tb, eb) => { return "" }
@@ -523,11 +530,13 @@ fn parse_postfix_tail(toks, i, node) {
   }
 }
 fn parse_mul_tail(toks, i, l) {
-  if tok_val(toks, i) == "*" {
+  if tok_val(toks, i) == "*" or tok_val(toks, i) == "/" {
     # right operand must also take postfix (.field / [idx]) — parse_postfix, not
-    # parse_atom — so `r.x * r.y` and `xs[0] * xs[1]` parse correctly.
+    # parse_atom — so `r.x * r.y` parses. `/` is the decimal-division operator
+    # (int operands are rejected by the type pass; runtime does banker's rounding).
+    let op = tok_val(toks, i)
     match parse_postfix(toks, i + 1) {
-      PR(r, p) => { return parse_mul_tail(toks, p, Bin("*", l, r)) }
+      PR(r, p) => { return parse_mul_tail(toks, p, Bin(op, l, r)) }
     }
   } else { return PR(l, i) }
 }
@@ -561,7 +570,7 @@ fn parse_atom(toks, i) {
     else {
       if v == "extract" { return parse_extract(toks, i) }
       else {
-        if k == "INT" { return PR(IntLit(v), i + 1) }
+        if k == "DEC" { return PR(DecLit(v), i + 1) }
         else {
           if k == "STR" { return PR(StrLit(v), i + 1) }
           else {
@@ -682,6 +691,7 @@ fn render(nd) {
     Call(nm, ar) => { return "Call(" + nm + "," + render_list(ar, 0) + ")" }
     VarRef(nm) => { return "Var(" + nm + ")" }
     IntLit(v) => { return "Int(" + v + ")" }
+    DecLit(v) => { return "Dec(" + v + ")" }
     FnDef(fname, ps, body) => {
       return "Fn(" + fname + ",[" + join_strs(ps, 0) + "],[" + render_list(body, 0) + "])"
     }

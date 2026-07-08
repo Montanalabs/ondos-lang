@@ -128,6 +128,9 @@ Value f_arg_arrays(const Value *argv);
 Value f_variant_rows(const Value *argv);
 Value f_emit_descs(const Value *argv);
 Value f_c_binop(const Value *argv);
+Value f_dec_pad4(const Value *argv);
+Value f_dec_strip0(const Value *argv);
+Value f_dec_scaled(const Value *argv);
 Value f_gen_expr(const Value *argv);
 Value f_call_args(const Value *argv);
 Value f_is_builtin_c(const Value *argv);
@@ -606,7 +609,12 @@ Value f_lex_loop(const Value *argv) {
   } else {
   if (ei_truthy(f_is_digit((const Value[]){v_c}))) {
   Value v_e = f_scan_while((const Value[]){v_s, v_i, ei_fn("is_digit", (void*)f_is_digit)});
+  if (ei_truthy(ei_bool(ei_truthy(ei_bool(ei_truthy(ei_lt(ei_add(v_e, ei_int(1)), ei_len(v_s))) && ei_truthy(ei_eq(f_char_at((const Value[]){v_s, v_e}), ei_str("."))))) && ei_truthy(f_is_digit((const Value[]){f_char_at((const Value[]){v_s, ei_add(v_e, ei_int(1))})}))))) {
+  Value v_e2 = f_scan_while((const Value[]){v_s, ei_add(v_e, ei_int(1)), ei_fn("is_digit", (void*)f_is_digit)});
+  return f_lex_loop((const Value[]){v_s, v_e2, ei_append(v_toks, ei_rec((const char*[]){"kind", "value", "line"}, (Value[]){ei_str("DEC"), ei_substring(v_s, v_i, v_e2), v_ln}, 3)), v_ln});
+  } else {
   return f_lex_loop((const Value[]){v_s, v_e, ei_append(v_toks, ei_rec((const char*[]){"kind", "value", "line"}, (Value[]){ei_str("INT"), ei_substring(v_s, v_i, v_e), v_ln}, 3)), v_ln});
+  }
   } else {
   Value v_c2 = f_char_at((const Value[]){v_s, ei_add(v_i, ei_int(1))});
   if (ei_truthy(ei_bool(ei_truthy(ei_bool(ei_truthy(ei_bool(ei_truthy(ei_bool(ei_truthy(ei_bool(ei_truthy(ei_eq(v_c, ei_str("="))) || ei_truthy(ei_eq(v_c, ei_str("<"))))) || ei_truthy(ei_eq(v_c, ei_str(">"))))) || ei_truthy(ei_eq(v_c, ei_str("!"))))) && ei_truthy(ei_eq(v_c2, ei_str("="))))) || ei_truthy(ei_bool(ei_truthy(ei_eq(v_c, ei_str("="))) && ei_truthy(ei_eq(v_c2, ei_str(">")))))))) {
@@ -1234,6 +1242,10 @@ Value f_var_name(const Value *argv) {
     Value v_v = ei_payload(_m, 0);
   return ei_str("");
   }
+  else if (strcmp(ei_enum_tag(_m), "DecLit") == 0) {
+    Value v_v = ei_payload(_m, 0);
+  return ei_str("");
+  }
   else if (strcmp(ei_enum_tag(_m), "FnDef") == 0) {
     Value v_fn2 = ei_payload(_m, 0);
     Value v_ps = ei_payload(_m, 1);
@@ -1512,12 +1524,13 @@ Value f_parse_mul_tail(const Value *argv) {
   Value v_toks = argv[0];
   Value v_i = argv[1];
   Value v_l = argv[2];
-  if (ei_truthy(ei_eq(f_tok_val((const Value[]){v_toks, v_i}), ei_str("*")))) {
+  if (ei_truthy(ei_bool(ei_truthy(ei_eq(f_tok_val((const Value[]){v_toks, v_i}), ei_str("*"))) || ei_truthy(ei_eq(f_tok_val((const Value[]){v_toks, v_i}), ei_str("/")))))) {
+  Value v_op = f_tok_val((const Value[]){v_toks, v_i});
   { Value _m = f_parse_postfix((const Value[]){v_toks, ei_add(v_i, ei_int(1))});
   if (strcmp(ei_enum_tag(_m), "PR") == 0) {
     Value v_r = ei_payload(_m, 0);
     Value v_p = ei_payload(_m, 1);
-  return f_parse_mul_tail((const Value[]){v_toks, v_p, ei_enumv("Bin", (Value[]){ei_str("*"), v_l, v_r}, 3)});
+  return f_parse_mul_tail((const Value[]){v_toks, v_p, ei_enumv("Bin", (Value[]){v_op, v_l, v_r}, 3)});
   }
   }
   } else {
@@ -1573,8 +1586,8 @@ Value f_parse_atom(const Value *argv) {
   if (ei_truthy(ei_eq(v_v, ei_str("extract")))) {
   return f_parse_extract((const Value[]){v_toks, v_i});
   } else {
-  if (ei_truthy(ei_eq(v_k, ei_str("INT")))) {
-  return ei_enumv("PR", (Value[]){ei_enumv("IntLit", (Value[]){v_v}, 1), ei_add(v_i, ei_int(1))}, 2);
+  if (ei_truthy(ei_eq(v_k, ei_str("DEC")))) {
+  return ei_enumv("PR", (Value[]){ei_enumv("DecLit", (Value[]){v_v}, 1), ei_add(v_i, ei_int(1))}, 2);
   } else {
   if (ei_truthy(ei_eq(v_k, ei_str("STR")))) {
   return ei_enumv("PR", (Value[]){ei_enumv("StrLit", (Value[]){v_v}, 1), ei_add(v_i, ei_int(1))}, 2);
@@ -1806,6 +1819,10 @@ Value f_render(const Value *argv) {
   else if (strcmp(ei_enum_tag(_m), "IntLit") == 0) {
     Value v_v = ei_payload(_m, 0);
   return ei_add(ei_add(ei_str("Int("), v_v), ei_str(")"));
+  }
+  else if (strcmp(ei_enum_tag(_m), "DecLit") == 0) {
+    Value v_v = ei_payload(_m, 0);
+  return ei_add(ei_add(ei_str("Dec("), v_v), ei_str(")"));
   }
   else if (strcmp(ei_enum_tag(_m), "FnDef") == 0) {
     Value v_fname = ei_payload(_m, 0);
@@ -2395,6 +2412,9 @@ Value f_c_binop(const Value *argv) {
   if (ei_truthy(ei_eq(v_op, ei_str("*")))) {
   return ei_str("ei_mul");
   } else {
+  if (ei_truthy(ei_eq(v_op, ei_str("/")))) {
+  return ei_str("ei_div");
+  } else {
   if (ei_truthy(ei_eq(v_op, ei_str("==")))) {
   return ei_str("ei_eq");
   } else {
@@ -2423,6 +2443,38 @@ Value f_c_binop(const Value *argv) {
   }
   }
   }
+  }
+  return ei_unit();
+}
+Value f_dec_pad4(const Value *argv) {
+  (void)argv;
+  Value v_fp = argv[0];
+  if (ei_truthy(ei_ge(ei_len(v_fp), ei_int(4)))) {
+  return ei_substring(v_fp, ei_int(0), ei_int(4));
+  } else {
+  return f_dec_pad4((const Value[]){ei_add(v_fp, ei_str("0"))});
+  }
+  return ei_unit();
+}
+Value f_dec_strip0(const Value *argv) {
+  (void)argv;
+  Value v_s = argv[0];
+  if (ei_truthy(ei_le(ei_len(v_s), ei_int(1)))) {
+  return v_s;
+  } else {
+  if (ei_truthy(ei_eq(f_char_at((const Value[]){v_s, ei_int(0)}), ei_str("0")))) {
+  return f_dec_strip0((const Value[]){ei_substring(v_s, ei_int(1), ei_len(v_s))});
+  } else {
+  return v_s;
+  }
+  }
+  return ei_unit();
+}
+Value f_dec_scaled(const Value *argv) {
+  (void)argv;
+  Value v_v = argv[0];
+  Value v_dot = ei_index_of(v_v, ei_str("."));
+  return f_dec_strip0((const Value[]){ei_add(ei_substring(v_v, ei_int(0), v_dot), f_dec_pad4((const Value[]){ei_substring(v_v, ei_add(v_dot, ei_int(1)), ei_len(v_v))}))});
   return ei_unit();
 }
 Value f_gen_expr(const Value *argv) {
@@ -2433,6 +2485,10 @@ Value f_gen_expr(const Value *argv) {
   if (strcmp(ei_enum_tag(_m), "IntLit") == 0) {
     Value v_v = ei_payload(_m, 0);
   return ei_add(ei_add(ei_str("ei_int("), v_v), ei_str(")"));
+  }
+  else if (strcmp(ei_enum_tag(_m), "DecLit") == 0) {
+    Value v_v = ei_payload(_m, 0);
+  return ei_add(ei_add(ei_str("ei_dec("), f_dec_scaled((const Value[]){v_v})), ei_str(")"));
   }
   else if (strcmp(ei_enum_tag(_m), "StrLit") == 0) {
     Value v_sv = ei_payload(_m, 0);
@@ -2555,7 +2611,7 @@ Value f_call_args(const Value *argv) {
 Value f_is_builtin_c(const Value *argv) {
   (void)argv;
   Value v_nm = argv[0];
-  return ei_bool(ei_truthy(ei_bool(ei_truthy(ei_bool(ei_truthy(ei_bool(ei_truthy(ei_bool(ei_truthy(ei_bool(ei_truthy(ei_bool(ei_truthy(ei_bool(ei_truthy(ei_bool(ei_truthy(ei_bool(ei_truthy(ei_bool(ei_truthy(ei_bool(ei_truthy(ei_bool(ei_truthy(ei_bool(ei_truthy(ei_bool(ei_truthy(ei_bool(ei_truthy(ei_bool(ei_truthy(ei_bool(ei_truthy(ei_bool(ei_truthy(ei_bool(ei_truthy(ei_bool(ei_truthy(ei_bool(ei_truthy(ei_bool(ei_truthy(ei_bool(ei_truthy(ei_bool(ei_truthy(ei_bool(ei_truthy(ei_bool(ei_truthy(ei_bool(ei_truthy(ei_eq(v_nm, ei_str("len"))) || ei_truthy(ei_eq(v_nm, ei_str("append"))))) || ei_truthy(ei_eq(v_nm, ei_str("has_key"))))) || ei_truthy(ei_eq(v_nm, ei_str("get_or"))))) || ei_truthy(ei_eq(v_nm, ei_str("keys"))))) || ei_truthy(ei_eq(v_nm, ei_str("values"))))) || ei_truthy(ei_eq(v_nm, ei_str("substring"))))) || ei_truthy(ei_eq(v_nm, ei_str("index_of"))))) || ei_truthy(ei_eq(v_nm, ei_str("contains"))))) || ei_truthy(ei_eq(v_nm, ei_str("starts_with"))))) || ei_truthy(ei_eq(v_nm, ei_str("ends_with"))))) || ei_truthy(ei_eq(v_nm, ei_str("to_upper"))))) || ei_truthy(ei_eq(v_nm, ei_str("to_lower"))))) || ei_truthy(ei_eq(v_nm, ei_str("trim"))))) || ei_truthy(ei_eq(v_nm, ei_str("replace"))))) || ei_truthy(ei_eq(v_nm, ei_str("split"))))) || ei_truthy(ei_eq(v_nm, ei_str("loadSource"))))) || ei_truthy(ei_eq(v_nm, ei_str("abs"))))) || ei_truthy(ei_eq(v_nm, ei_str("min"))))) || ei_truthy(ei_eq(v_nm, ei_str("max"))))) || ei_truthy(ei_eq(v_nm, ei_str("mod"))))) || ei_truthy(ei_eq(v_nm, ei_str("concat"))))) || ei_truthy(ei_eq(v_nm, ei_str("writeFile"))))) || ei_truthy(ei_eq(v_nm, ei_str("listDir"))))) || ei_truthy(ei_eq(v_nm, ei_str("makeDir"))))) || ei_truthy(ei_eq(v_nm, ei_str("fileExists"))))) || ei_truthy(ei_eq(v_nm, ei_str("readPath"))))) || ei_truthy(ei_eq(v_nm, ei_str("getEnv"))))) || ei_truthy(ei_eq(v_nm, ei_str("runCmd"))));
+  return ei_bool(ei_truthy(ei_bool(ei_truthy(ei_bool(ei_truthy(ei_bool(ei_truthy(ei_bool(ei_truthy(ei_bool(ei_truthy(ei_bool(ei_truthy(ei_bool(ei_truthy(ei_bool(ei_truthy(ei_bool(ei_truthy(ei_bool(ei_truthy(ei_bool(ei_truthy(ei_bool(ei_truthy(ei_bool(ei_truthy(ei_bool(ei_truthy(ei_bool(ei_truthy(ei_bool(ei_truthy(ei_bool(ei_truthy(ei_bool(ei_truthy(ei_bool(ei_truthy(ei_bool(ei_truthy(ei_bool(ei_truthy(ei_bool(ei_truthy(ei_bool(ei_truthy(ei_bool(ei_truthy(ei_bool(ei_truthy(ei_bool(ei_truthy(ei_bool(ei_truthy(ei_bool(ei_truthy(ei_bool(ei_truthy(ei_eq(v_nm, ei_str("len"))) || ei_truthy(ei_eq(v_nm, ei_str("append"))))) || ei_truthy(ei_eq(v_nm, ei_str("has_key"))))) || ei_truthy(ei_eq(v_nm, ei_str("get_or"))))) || ei_truthy(ei_eq(v_nm, ei_str("keys"))))) || ei_truthy(ei_eq(v_nm, ei_str("values"))))) || ei_truthy(ei_eq(v_nm, ei_str("substring"))))) || ei_truthy(ei_eq(v_nm, ei_str("index_of"))))) || ei_truthy(ei_eq(v_nm, ei_str("contains"))))) || ei_truthy(ei_eq(v_nm, ei_str("starts_with"))))) || ei_truthy(ei_eq(v_nm, ei_str("ends_with"))))) || ei_truthy(ei_eq(v_nm, ei_str("to_upper"))))) || ei_truthy(ei_eq(v_nm, ei_str("to_lower"))))) || ei_truthy(ei_eq(v_nm, ei_str("trim"))))) || ei_truthy(ei_eq(v_nm, ei_str("replace"))))) || ei_truthy(ei_eq(v_nm, ei_str("split"))))) || ei_truthy(ei_eq(v_nm, ei_str("loadSource"))))) || ei_truthy(ei_eq(v_nm, ei_str("abs"))))) || ei_truthy(ei_eq(v_nm, ei_str("min"))))) || ei_truthy(ei_eq(v_nm, ei_str("max"))))) || ei_truthy(ei_eq(v_nm, ei_str("mod"))))) || ei_truthy(ei_eq(v_nm, ei_str("concat"))))) || ei_truthy(ei_eq(v_nm, ei_str("writeFile"))))) || ei_truthy(ei_eq(v_nm, ei_str("listDir"))))) || ei_truthy(ei_eq(v_nm, ei_str("makeDir"))))) || ei_truthy(ei_eq(v_nm, ei_str("fileExists"))))) || ei_truthy(ei_eq(v_nm, ei_str("readPath"))))) || ei_truthy(ei_eq(v_nm, ei_str("getEnv"))))) || ei_truthy(ei_eq(v_nm, ei_str("runCmd"))))) || ei_truthy(ei_eq(v_nm, ei_str("to_dec"))))) || ei_truthy(ei_eq(v_nm, ei_str("to_int"))));
   return ei_unit();
 }
 Value f_gen_callexpr(const Value *argv) {

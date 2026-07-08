@@ -81,6 +81,19 @@ case "$v" in "ILL-FORMED: line 3: wrong number"*) pass=$((pass + 1)); printf '  
 v="$(verdict "exhaustiveness line" 'grant emit\ntype C = A | B | D\nlet u = fetch<web>\nquarantined { let c = extract<C>(u) }\nprivileged { match c { A => { emit(1) } } }')"
 case "$v" in "ILL-FORMED: line 5: non-exhaustive"*) pass=$((pass + 1)); printf '  ok     %-26s -> %s\n' "exhaustiveness line" "$v";;
              *) fail=$((fail + 1)); printf '  FAIL   %-26s -> %s (want line 5)\n' "exhaustiveness line" "$v";; esac
+# decimals: valid decimal division is SAFE; misuse is ILL-FORMED
+v="$(verdict "decimal division ok" 'grant emit\nlet p = 10.00\nlet q = 4.00\nprivileged { emit(p / q) }')"
+case "$v" in SAFE) pass=$((pass + 1)); printf '  ok     %-26s -> %s\n' "decimal division ok" "$v";;
+             *) fail=$((fail + 1)); printf '  FAIL   %-26s -> %s (want SAFE)\n' "decimal division ok" "$v";; esac
+v="$(verdict "int division rejected" 'grant emit\nprivileged { emit(5 / 2) }')"
+case "$v" in "ILL-FORMED: type error: division"*) pass=$((pass + 1)); printf '  ok     %-26s -> %s\n' "int division rejected" "$v";;
+             *) fail=$((fail + 1)); printf '  FAIL   %-26s -> %s (want division needs decimals)\n' "int division rejected" "$v";; esac
+v="$(verdict "dec/int division rejected" 'grant emit\nlet p = 10.5\nprivileged { emit(p / 3) }')"
+case "$v" in "ILL-FORMED: type error: division"*) pass=$((pass + 1)); printf '  ok     %-26s -> %s\n' "dec by int rejected" "$v";;
+             *) fail=$((fail + 1)); printf '  FAIL   %-26s -> %s (want division needs decimals)\n' "dec by int rejected" "$v";; esac
+v="$(verdict "mixing int and decimal" 'grant emit\nlet p = 10.5\nprivileged { emit(p * 3) }')"
+case "$v" in "ILL-FORMED: type error: arithmetic '*' mixes"*) pass=$((pass + 1)); printf '  ok     %-26s -> %s\n' "int/dec mix rejected" "$v";;
+             *) fail=$((fail + 1)); printf '  FAIL   %-26s -> %s (want mixes)\n' "int/dec mix rejected" "$v";; esac
 rm -rf "$tmp"
 echo "== wellformed: $pass passed, $fail failed =="
 [ "$fail" -eq 0 ]

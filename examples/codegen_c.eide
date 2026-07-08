@@ -240,13 +240,29 @@ fn c_binop(op) {
   if op == "+" { return "ei_add" }
   else { if op == "-" { return "ei_sub" }
   else { if op == "*" { return "ei_mul" }
+  else { if op == "/" { return "ei_div" }
   else { if op == "==" { return "ei_eq" }
   else { if op == "!=" { return "ei_ne" }
   else { if op == "<" { return "ei_lt" }
   else { if op == "<=" { return "ei_le" }
   else { if op == ">" { return "ei_gt" }
   else { if op == ">=" { return "ei_ge" }
-  else { return "ei_add" } } } } } } } } }
+  else { return "ei_add" } } } } } } } } } }
+}
+# Scale a decimal literal like "10.50" to its fixed-point int string "105000"
+# (scale 4). Built with string ops (no str_to_int here) and leading zeros
+# stripped so the emitted C integer is never misread as octal.
+fn dec_pad4(fp) {
+  if len(fp) >= 4 { return substring(fp, 0, 4) } else { return dec_pad4(fp + "0") }
+}
+fn dec_strip0(s) {
+  if len(s) <= 1 { return s } else {
+    if char_at(s, 0) == "0" { return dec_strip0(substring(s, 1, len(s))) } else { return s }
+  }
+}
+fn dec_scaled(v) {
+  let dot = index_of(v, ".")
+  return dec_strip0(substring(v, 0, dot) + dec_pad4(substring(v, dot + 1, len(v))))
 }
 ## Generate the C expression for an AST expression node (literals, operators,
 ## calls, enum/record/list/map construction, field/index access, fetch, extract).
@@ -257,6 +273,7 @@ fn c_binop(op) {
 fn gen_expr(nd, cx) {
   match nd {
     IntLit(v) => { return "ei_int(" + v + ")" }
+    DecLit(v) => { return "ei_dec(" + dec_scaled(v) + ")" }
     StrLit(sv) => { return "ei_str(" + cstr(sv) + ")" }
     BoolLit(bv) => { if bv == "true" { return "ei_bool(1)" } else { return "ei_bool(0)" } }
     VarRef(nm) => {
@@ -325,6 +342,7 @@ fn is_builtin_c(nm) {
       or nm == "abs" or nm == "min" or nm == "max" or nm == "mod" or nm == "concat"
       or nm == "writeFile" or nm == "listDir" or nm == "makeDir" or nm == "fileExists"
       or nm == "readPath" or nm == "getEnv" or nm == "runCmd"
+      or nm == "to_dec" or nm == "to_int"
 }
 # A non-variant call in expression position: builtin, else a direct user-fn call
 # (name is a known function) or an indirect call through a value (a fn-valued var).

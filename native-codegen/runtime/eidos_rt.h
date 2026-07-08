@@ -19,7 +19,7 @@
 #include <dirent.h>
 #include <sys/stat.h>
 
-enum { EI_INT, EI_STR, EI_BOOL, EI_UNIT, EI_ENUM, EI_LIST, EI_REC, EI_MAP, EI_FN };
+enum { EI_INT, EI_STR, EI_BOOL, EI_UNIT, EI_ENUM, EI_LIST, EI_REC, EI_MAP, EI_FN, EI_DEC };
 typedef struct Value Value;
 struct Value {
     int tag;
@@ -34,6 +34,18 @@ struct Value {
 
 /* Scalars — the omitted compound fields (n/a/ka/fnames) zero-initialize. */
 static inline Value ei_int(long i)        { Value v = {EI_INT,  i, 0}; return v; }
+/* Fixed-point decimal, scale 4: `.i` holds the value in ten-thousandths (10.50 -> 105000). */
+static inline Value ei_dec(long scaled)   { Value v = {EI_DEC,  scaled, 0}; return v; }
+static const char *_ei_dec_str(long scaled, char *buf) {
+    int neg = scaled < 0;
+    unsigned long m = neg ? (unsigned long)(-(unsigned long)scaled) : (unsigned long)scaled;
+    long ip = (long)(m / 10000UL), fp = (long)(m % 10000UL);
+    char frac[8]; snprintf(frac, sizeof frac, "%04ld", fp);
+    int fl = 4; while (fl > 0 && frac[fl - 1] == '0') fl--; frac[fl] = 0;
+    if (fl == 0) snprintf(buf, 32, "%s%ld", neg ? "-" : "", ip);
+    else snprintf(buf, 32, "%s%ld.%s", neg ? "-" : "", ip, frac);
+    return buf;
+}
 static inline Value ei_str(const char *s) { Value v = {EI_STR,  0, s}; return v; }
 static inline Value ei_bool(int b)        { Value v = {EI_BOOL, b, 0}; return v; }
 static inline Value ei_unit(void)         { Value v = {EI_UNIT, 0, 0}; return v; }
@@ -56,6 +68,7 @@ static const char *_ei_pystr(Value v, char *tmp) {
         case EI_STR:
         case EI_ENUM: return v.s ? v.s : "";
         case EI_INT:  snprintf(tmp, 32, "%ld", v.i); return tmp;
+        case EI_DEC:  return _ei_dec_str(v.i, tmp);
         case EI_BOOL: return v.i ? "true" : "false";
         default:      return "";
     }
@@ -63,6 +76,7 @@ static const char *_ei_pystr(Value v, char *tmp) {
 /* Arithmetic mirrors the VM: int ops on ints; `+` falls back to string concat. */
 static Value ei_add(Value a, Value b) {
     if (a.tag == EI_INT && b.tag == EI_INT) return ei_int(a.i + b.i);
+    if (a.tag == EI_DEC && b.tag == EI_DEC) return ei_dec(a.i + b.i);
     char ta[32], tb[32];
     const char *l = _ei_pystr(a, ta), *r = _ei_pystr(b, tb);
     char *buf = (char *)malloc(strlen(l) + strlen(r) + 1);
@@ -72,14 +86,33 @@ static Value ei_add(Value a, Value b) {
 }
 static Value ei_sub(Value a, Value b) {
     if (a.tag == EI_INT && b.tag == EI_INT) return ei_int(a.i - b.i);
-    ei_die("'-' requires int operands"); return ei_unit();
+    if (a.tag == EI_DEC && b.tag == EI_DEC) return ei_dec(a.i - b.i);
+    ei_die("'-' requires int or decimal operands"); return ei_unit();
 }
 static Value ei_mul(Value a, Value b) {
     if (a.tag == EI_INT && b.tag == EI_INT) return ei_int(a.i * b.i);
-    ei_die("'*' requires int operands"); return ei_unit();
+    if (a.tag == EI_DEC && b.tag == EI_DEC) {
+        __int128 p = (__int128)a.i * b.i; int sign = p < 0 ? -1 : 1;
+        __int128 P = p < 0 ? -p : p, D = 10000, q = P / D, r = P % D;
+        if (r * 2 > D || (r * 2 == D && (q & 1))) q += 1;
+        return ei_dec((long)(sign * (long)q));
+    }
+    ei_die("'*' requires int or decimal operands"); return ei_unit();
+}
+static Value ei_div(Value a, Value b) {
+    if (a.tag == EI_DEC && b.tag == EI_DEC) {
+        if (b.i == 0) ei_die("decimal division by zero");
+        __int128 num = (__int128)a.i * 10000, den = (__int128)b.i;
+        int sign = ((num < 0) ^ (den < 0)) ? -1 : 1;
+        __int128 N = num < 0 ? -num : num, Dn = den < 0 ? -den : den;
+        __int128 q = N / Dn, r = N % Dn;
+        if (r * 2 > Dn || (r * 2 == Dn && (q & 1))) q += 1;
+        return ei_dec((long)(sign * (long)q));
+    }
+    ei_die("'/' requires decimal operands"); return ei_unit();
 }
 static int ei_truthy(Value v) {
-    return (v.tag == EI_BOOL) ? (int)v.i : (v.tag == EI_INT ? v.i != 0 : 1);
+    return (v.tag == EI_BOOL) ? (int)v.i : ((v.tag == EI_INT || v.tag == EI_DEC) ? v.i != 0 : 1);
 }
 
 /* Comparisons mirror the VM: == / != on any value; ordering on two ints
@@ -88,6 +121,7 @@ static int ei_val_eq(Value a, Value b) {
     if (a.tag != b.tag) return 0;
     switch (a.tag) {
         case EI_INT:
+        case EI_DEC:
         case EI_BOOL: return a.i == b.i;
         case EI_STR:
         case EI_ENUM: return strcmp(a.s ? a.s : "", b.s ? b.s : "") == 0;
@@ -98,6 +132,7 @@ static int ei_val_eq(Value a, Value b) {
 }
 static int ei_cmp(Value a, Value b) {
     if (a.tag == EI_INT && b.tag == EI_INT) return a.i < b.i ? -1 : (a.i > b.i ? 1 : 0);
+    if (a.tag == EI_DEC && b.tag == EI_DEC) return a.i < b.i ? -1 : (a.i > b.i ? 1 : 0);
     if ((a.tag == EI_STR || a.tag == EI_ENUM) && (b.tag == EI_STR || b.tag == EI_ENUM)) {
         int c = strcmp(a.s ? a.s : "", b.s ? b.s : ""); return c < 0 ? -1 : (c > 0 ? 1 : 0);
     }
@@ -185,6 +220,8 @@ static Value ei_get_or(Value m, Value k, Value dflt) {
     for (int i = 0; i < m.n; i++) if (ei_val_eq(m.ka[i], k)) return m.a[i];
     return dflt;
 }
+static Value ei_to_dec(Value x) { if (x.tag == EI_INT) return ei_dec(x.i * 10000); if (x.tag == EI_DEC) return x; ei_die("to_dec expects an int"); return ei_unit(); }
+static Value ei_to_int(Value x) { if (x.tag == EI_DEC) return ei_int(x.i / 10000); if (x.tag == EI_INT) return x; ei_die("to_int expects an int or decimal"); return ei_unit(); }
 static Value ei_abs(Value x) { if (x.tag != EI_INT) ei_die("abs expects an int"); return ei_int(x.i < 0 ? -x.i : x.i); }
 static Value ei_min(Value a, Value b) { if (a.tag != EI_INT || b.tag != EI_INT) ei_die("min expects ints"); return ei_int(a.i < b.i ? a.i : b.i); }
 static Value ei_max(Value a, Value b) { if (a.tag != EI_INT || b.tag != EI_INT) ei_die("max expects ints"); return ei_int(a.i > b.i ? a.i : b.i); }
@@ -488,6 +525,7 @@ static void _ei_put_value(Value v) {
     char tmp[64];
     switch (v.tag) {
         case EI_INT:  snprintf(tmp, sizeof tmp, "%ld", v.i); _ei_puts(tmp); break;
+        case EI_DEC:  _ei_puts(_ei_dec_str(v.i, tmp)); break;
         case EI_BOOL: _ei_puts(v.i ? "true" : "false"); break;
         case EI_STR:  _ei_put_str(v.s); break;
         case EI_ENUM:
