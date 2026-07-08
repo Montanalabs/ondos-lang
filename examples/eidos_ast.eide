@@ -38,42 +38,48 @@ fn scan_while(s, i, pred) {
 ## @returns — the token list (kinds: IDENT, INT, STR, PUNCT)
 ## @pure
 ## @taint flows s
-fn lex(s) { return lex_loop(s, 0, []) }
-fn lex_loop(s, i, toks) {
+fn lex_count_nl(s, i, e, n) {
+  if i >= e { return n } else { if char_at(s, i) == "\n" { return lex_count_nl(s, i + 1, e, n + 1) } else { return lex_count_nl(s, i + 1, e, n) } }
+}
+fn lex(s) { return lex_loop(s, 0, [], 1) }
+fn lex_loop(s, i, toks, ln) {
   if i == len(s) { return toks }
   else {
     let c = char_at(s, i)
-    if is_space(c) { return lex_loop(s, i + 1, toks) }
+    if c == "\n" { return lex_loop(s, i + 1, toks, ln + 1) }
+    else {
+    if is_space(c) { return lex_loop(s, i + 1, toks, ln) }
     else {
     if c == "#" {
       # line comment: skip to the newline (or EOF). Without this the comment body
       # leaks into the token stream — and a stray `{`/`[`/`(` in a comment opens a
       # construct the parser never closes, spinning to EOF.
-      return lex_loop(s, scan_while(s, i, is_not_newline), toks)
+      return lex_loop(s, scan_while(s, i, is_not_newline), toks, ln)
     } else {
     if c == "\"" {
       match scan_string(s, i + 1, "") {
-        PR(str, e) => { return lex_loop(s, e, append(toks, {kind: "STR", value: str})) }
+        PR(str, e) => { return lex_loop(s, e, append(toks, {kind: "STR", value: str, line: ln}), lex_count_nl(s, i, e, ln)) }
       }
     } else {
       if is_alpha(c) {
         let e = scan_while(s, i, is_alnum)
-        return lex_loop(s, e, append(toks, {kind: "IDENT", value: substring(s, i, e)}))
+        return lex_loop(s, e, append(toks, {kind: "IDENT", value: substring(s, i, e), line: ln}), ln)
       } else {
         if is_digit(c) {
           let e = scan_while(s, i, is_digit)
-          return lex_loop(s, e, append(toks, {kind: "INT", value: substring(s, i, e)}))
+          return lex_loop(s, e, append(toks, {kind: "INT", value: substring(s, i, e), line: ln}), ln)
         } else {
           # punctuation; merge two-char operators == <= >= != and the => arrow
           let c2 = char_at(s, i + 1)
           if ((c == "=" or c == "<" or c == ">" or c == "!") and c2 == "=")
               or (c == "=" and c2 == ">") {
-            return lex_loop(s, i + 2, append(toks, {kind: "PUNCT", value: c + c2}))
+            return lex_loop(s, i + 2, append(toks, {kind: "PUNCT", value: c + c2, line: ln}), ln)
           } else {
-            return lex_loop(s, i + 1, append(toks, {kind: "PUNCT", value: c}))
+            return lex_loop(s, i + 1, append(toks, {kind: "PUNCT", value: c, line: ln}), ln)
           }
         }
       }
+    }
     }
     }
     }
@@ -156,6 +162,7 @@ type PR = PR(nd, ps)
 # --- bounds-safe token accessors ----------------------------------------
 fn tok_kind(toks, i) { if i >= len(toks) { return "EOF" } else { return toks[i].kind } }
 fn tok_val(toks, i) { if i >= len(toks) { return "" } else { return toks[i].value } }
+fn tok_line(toks, i) { if i >= len(toks) { return 0 } else { return toks[i].line } }
 
 # --- parser: statements -------------------------------------------------
 ## Parse a token list into the program AST (a `Prog(statements)` node).
@@ -308,7 +315,7 @@ fn parse_match(toks, i) {
   match parse_expr(toks, i + 1) {
     PR(scrut, p) => {
       match parse_arms(toks, p + 1, []) {
-        PR(arms, p2) => { return PR(Match(scrut, arms), p2 + 1) }
+        PR(arms, p2) => { return PR(Match(scrut, arms, tok_line(toks, i)), p2 + 1) }
       }
     }
   }
@@ -641,7 +648,7 @@ fn parse_extract(toks, i) {
 
 fn parse_call(toks, i) {
   match parse_args(toks, i + 2, []) {
-    PR(ar, ps) => { return PR(Call(tok_val(toks, i), ar), ps) }
+    PR(ar, ps) => { return PR(Call(tok_val(toks, i), ar, tok_line(toks, i)), ps) }
   }
 }
 

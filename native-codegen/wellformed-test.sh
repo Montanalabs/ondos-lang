@@ -74,6 +74,13 @@ case "$v" in "ILL-FORMED: line 3: undefined name"*) pass=$((pass + 1)); printf '
 v="$(verdict "comment name not matched" '# zzz in a comment\ngrant emit\nprivileged { emit(zzz) }')"
 case "$v" in "ILL-FORMED: line 3:"*) pass=$((pass + 1)); printf '  ok     %-26s -> %s\n' "comment name skipped" "$v";;
              *) fail=$((fail + 1)); printf '  FAIL   %-26s -> %s (want line 3)\n' "comment name skipped" "$v";; esac
+# per-node positions: arity + exhaustiveness diagnostics carry a line
+v="$(verdict "arity has a line" 'grant emit\nfn f(a, b) { return a }\nprivileged { emit(f(1)) }')"
+case "$v" in "ILL-FORMED: line 3: wrong number"*) pass=$((pass + 1)); printf '  ok     %-26s -> %s\n' "arity line" "$v";;
+             *) fail=$((fail + 1)); printf '  FAIL   %-26s -> %s (want line 3)\n' "arity line" "$v";; esac
+v="$(verdict "exhaustiveness line" 'grant emit\ntype C = A | B | D\nlet u = fetch<web>\nquarantined { let c = extract<C>(u) }\nprivileged { match c { A => { emit(1) } } }')"
+case "$v" in "ILL-FORMED: line 5: non-exhaustive"*) pass=$((pass + 1)); printf '  ok     %-26s -> %s\n' "exhaustiveness line" "$v";;
+             *) fail=$((fail + 1)); printf '  FAIL   %-26s -> %s (want line 5)\n' "exhaustiveness line" "$v";; esac
 rm -rf "$tmp"
 echo "== wellformed: $pass passed, $fail failed =="
 [ "$fail" -eq 0 ]

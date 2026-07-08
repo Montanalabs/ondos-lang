@@ -41,12 +41,14 @@ Value f_is_alnum(const Value *argv);
 Value f_is_space(const Value *argv);
 Value f_is_not_newline(const Value *argv);
 Value f_scan_while(const Value *argv);
+Value f_lex_count_nl(const Value *argv);
 Value f_lex(const Value *argv);
 Value f_lex_loop(const Value *argv);
 Value f_scan_string(const Value *argv);
 Value f_unescape(const Value *argv);
 Value f_tok_kind(const Value *argv);
 Value f_tok_val(const Value *argv);
+Value f_tok_line(const Value *argv);
 Value f_parse_program(const Value *argv);
 Value f_parse_seq(const Value *argv);
 Value f_parse_stmt(const Value *argv);
@@ -682,10 +684,27 @@ Value f_scan_while(const Value *argv) {
   }
   return ei_unit();
 }
+Value f_lex_count_nl(const Value *argv) {
+  (void)argv;
+  Value v_s = argv[0];
+  Value v_i = argv[1];
+  Value v_e = argv[2];
+  Value v_n = argv[3];
+  if (ei_truthy(ei_ge(v_i, v_e))) {
+  return v_n;
+  } else {
+  if (ei_truthy(ei_eq(f_char_at((const Value[]){v_s, v_i}), ei_str("\n")))) {
+  return f_lex_count_nl((const Value[]){v_s, ei_add(v_i, ei_int(1)), v_e, ei_add(v_n, ei_int(1))});
+  } else {
+  return f_lex_count_nl((const Value[]){v_s, ei_add(v_i, ei_int(1)), v_e, v_n});
+  }
+  }
+  return ei_unit();
+}
 Value f_lex(const Value *argv) {
   (void)argv;
   Value v_s = argv[0];
-  return f_lex_loop((const Value[]){v_s, ei_int(0), ei_list(0, 0)});
+  return f_lex_loop((const Value[]){v_s, ei_int(0), ei_list(0, 0), ei_int(1)});
   return ei_unit();
 }
 Value f_lex_loop(const Value *argv) {
@@ -693,38 +712,43 @@ Value f_lex_loop(const Value *argv) {
   Value v_s = argv[0];
   Value v_i = argv[1];
   Value v_toks = argv[2];
+  Value v_ln = argv[3];
   if (ei_truthy(ei_eq(v_i, ei_len(v_s)))) {
   return v_toks;
   } else {
   Value v_c = f_char_at((const Value[]){v_s, v_i});
+  if (ei_truthy(ei_eq(v_c, ei_str("\n")))) {
+  return f_lex_loop((const Value[]){v_s, ei_add(v_i, ei_int(1)), v_toks, ei_add(v_ln, ei_int(1))});
+  } else {
   if (ei_truthy(f_is_space((const Value[]){v_c}))) {
-  return f_lex_loop((const Value[]){v_s, ei_add(v_i, ei_int(1)), v_toks});
+  return f_lex_loop((const Value[]){v_s, ei_add(v_i, ei_int(1)), v_toks, v_ln});
   } else {
   if (ei_truthy(ei_eq(v_c, ei_str("#")))) {
-  return f_lex_loop((const Value[]){v_s, f_scan_while((const Value[]){v_s, v_i, ei_fn("is_not_newline", (void*)f_is_not_newline)}), v_toks});
+  return f_lex_loop((const Value[]){v_s, f_scan_while((const Value[]){v_s, v_i, ei_fn("is_not_newline", (void*)f_is_not_newline)}), v_toks, v_ln});
   } else {
   if (ei_truthy(ei_eq(v_c, ei_str("\"")))) {
   { Value _m = f_scan_string((const Value[]){v_s, ei_add(v_i, ei_int(1)), ei_str("")});
   if (strcmp(ei_enum_tag(_m), "PR") == 0) {
     Value v_str = ei_payload(_m, 0);
     Value v_e = ei_payload(_m, 1);
-  return f_lex_loop((const Value[]){v_s, v_e, ei_append(v_toks, ei_rec((const char*[]){"kind", "value"}, (Value[]){ei_str("STR"), v_str}, 2))});
+  return f_lex_loop((const Value[]){v_s, v_e, ei_append(v_toks, ei_rec((const char*[]){"kind", "value", "line"}, (Value[]){ei_str("STR"), v_str, v_ln}, 3)), f_lex_count_nl((const Value[]){v_s, v_i, v_e, v_ln})});
   }
   }
   } else {
   if (ei_truthy(f_is_alpha((const Value[]){v_c}))) {
   Value v_e = f_scan_while((const Value[]){v_s, v_i, ei_fn("is_alnum", (void*)f_is_alnum)});
-  return f_lex_loop((const Value[]){v_s, v_e, ei_append(v_toks, ei_rec((const char*[]){"kind", "value"}, (Value[]){ei_str("IDENT"), ei_substring(v_s, v_i, v_e)}, 2))});
+  return f_lex_loop((const Value[]){v_s, v_e, ei_append(v_toks, ei_rec((const char*[]){"kind", "value", "line"}, (Value[]){ei_str("IDENT"), ei_substring(v_s, v_i, v_e), v_ln}, 3)), v_ln});
   } else {
   if (ei_truthy(f_is_digit((const Value[]){v_c}))) {
   Value v_e = f_scan_while((const Value[]){v_s, v_i, ei_fn("is_digit", (void*)f_is_digit)});
-  return f_lex_loop((const Value[]){v_s, v_e, ei_append(v_toks, ei_rec((const char*[]){"kind", "value"}, (Value[]){ei_str("INT"), ei_substring(v_s, v_i, v_e)}, 2))});
+  return f_lex_loop((const Value[]){v_s, v_e, ei_append(v_toks, ei_rec((const char*[]){"kind", "value", "line"}, (Value[]){ei_str("INT"), ei_substring(v_s, v_i, v_e), v_ln}, 3)), v_ln});
   } else {
   Value v_c2 = f_char_at((const Value[]){v_s, ei_add(v_i, ei_int(1))});
   if (ei_truthy(ei_bool(ei_truthy(ei_bool(ei_truthy(ei_bool(ei_truthy(ei_bool(ei_truthy(ei_bool(ei_truthy(ei_eq(v_c, ei_str("="))) || ei_truthy(ei_eq(v_c, ei_str("<"))))) || ei_truthy(ei_eq(v_c, ei_str(">"))))) || ei_truthy(ei_eq(v_c, ei_str("!"))))) && ei_truthy(ei_eq(v_c2, ei_str("="))))) || ei_truthy(ei_bool(ei_truthy(ei_eq(v_c, ei_str("="))) && ei_truthy(ei_eq(v_c2, ei_str(">")))))))) {
-  return f_lex_loop((const Value[]){v_s, ei_add(v_i, ei_int(2)), ei_append(v_toks, ei_rec((const char*[]){"kind", "value"}, (Value[]){ei_str("PUNCT"), ei_add(v_c, v_c2)}, 2))});
+  return f_lex_loop((const Value[]){v_s, ei_add(v_i, ei_int(2)), ei_append(v_toks, ei_rec((const char*[]){"kind", "value", "line"}, (Value[]){ei_str("PUNCT"), ei_add(v_c, v_c2), v_ln}, 3)), v_ln});
   } else {
-  return f_lex_loop((const Value[]){v_s, ei_add(v_i, ei_int(1)), ei_append(v_toks, ei_rec((const char*[]){"kind", "value"}, (Value[]){ei_str("PUNCT"), v_c}, 2))});
+  return f_lex_loop((const Value[]){v_s, ei_add(v_i, ei_int(1)), ei_append(v_toks, ei_rec((const char*[]){"kind", "value", "line"}, (Value[]){ei_str("PUNCT"), v_c, v_ln}, 3)), v_ln});
+  }
   }
   }
   }
@@ -796,6 +820,17 @@ Value f_tok_val(const Value *argv) {
   return ei_str("");
   } else {
   return ei_field(ei_index(v_toks, v_i), "value");
+  }
+  return ei_unit();
+}
+Value f_tok_line(const Value *argv) {
+  (void)argv;
+  Value v_toks = argv[0];
+  Value v_i = argv[1];
+  if (ei_truthy(ei_ge(v_i, ei_len(v_toks)))) {
+  return ei_int(0);
+  } else {
+  return ei_field(ei_index(v_toks, v_i), "line");
   }
   return ei_unit();
 }
@@ -1102,7 +1137,7 @@ Value f_parse_match(const Value *argv) {
   if (strcmp(ei_enum_tag(_m), "PR") == 0) {
     Value v_arms = ei_payload(_m, 0);
     Value v_p2 = ei_payload(_m, 1);
-  return ei_enumv("PR", (Value[]){ei_enumv("Match", (Value[]){v_scrut, v_arms}, 2), ei_add(v_p2, ei_int(1))}, 2);
+  return ei_enumv("PR", (Value[]){ei_enumv("Match", (Value[]){v_scrut, v_arms, f_tok_line((const Value[]){v_toks, v_i})}, 3), ei_add(v_p2, ei_int(1))}, 2);
   }
   }
   }
@@ -1827,7 +1862,7 @@ Value f_parse_call(const Value *argv) {
   if (strcmp(ei_enum_tag(_m), "PR") == 0) {
     Value v_ar = ei_payload(_m, 0);
     Value v_ps = ei_payload(_m, 1);
-  return ei_enumv("PR", (Value[]){ei_enumv("Call", (Value[]){f_tok_val((const Value[]){v_toks, v_i}), v_ar}, 2), v_ps}, 2);
+  return ei_enumv("PR", (Value[]){ei_enumv("Call", (Value[]){f_tok_val((const Value[]){v_toks, v_i}), v_ar, f_tok_line((const Value[]){v_toks, v_i})}, 3), v_ps}, 2);
   }
   }
   return ei_unit();
@@ -5603,15 +5638,16 @@ Value f_wf_call(const Value *argv) {
   (void)argv;
   Value v_nm = argv[0];
   Value v_ar = argv[1];
-  Value v_ss = argv[2];
-  Value v_decls = argv[3];
-  Value v_fnames = argv[4];
+  Value v_ln = argv[2];
+  Value v_ss = argv[3];
+  Value v_decls = argv[4];
+  Value v_fnames = argv[5];
   if (ei_truthy(f_includes((const Value[]){v_fnames, v_nm}))) {
   Value v_np = ei_len(f_find_fn_params((const Value[]){v_ss, v_nm, ei_int(0)}));
   if (ei_truthy(ei_eq(ei_len(v_ar), v_np))) {
   return ei_str("");
   } else {
-  return ei_add(ei_add(ei_add(ei_add(ei_add(ei_str("wrong number of arguments to '"), v_nm), ei_str("': expected ")), f_int_to_str((const Value[]){v_np})), ei_str(", got ")), f_int_to_str((const Value[]){ei_len(v_ar)}));
+  return ei_add(ei_add(ei_add(ei_add(ei_add(ei_add(ei_add(ei_str("line "), f_int_to_str((const Value[]){v_ln})), ei_str(": wrong number of arguments to '")), v_nm), ei_str("': expected ")), f_int_to_str((const Value[]){v_np})), ei_str(", got ")), f_int_to_str((const Value[]){ei_len(v_ar)}));
   }
   } else {
   if (ei_truthy(f_wf_known((const Value[]){v_nm, v_decls}))) {
@@ -5659,7 +5695,8 @@ Value f_wf_expr(const Value *argv) {
   else if (strcmp(ei_enum_tag(_m), "Call") == 0) {
     Value v_nm = ei_payload(_m, 0);
     Value v_ar = ei_payload(_m, 1);
-  Value v_a = f_wf_call((const Value[]){v_nm, v_ar, v_ss, v_decls, v_fnames});
+    Value v_ln = ei_payload(_m, 2);
+  Value v_a = f_wf_call((const Value[]){v_nm, v_ar, v_ln, v_ss, v_decls, v_fnames});
   if (ei_truthy(ei_ne(v_a, ei_str("")))) {
   return v_a;
   } else {
@@ -5785,7 +5822,8 @@ Value f_wf_stmt(const Value *argv) {
   else if (strcmp(ei_enum_tag(_m), "Call") == 0) {
     Value v_nm = ei_payload(_m, 0);
     Value v_ar = ei_payload(_m, 1);
-  Value v_a = f_wf_call((const Value[]){v_nm, v_ar, v_ss, v_decls, v_fnames});
+    Value v_ln = ei_payload(_m, 2);
+  Value v_a = f_wf_call((const Value[]){v_nm, v_ar, v_ln, v_ss, v_decls, v_fnames});
   if (ei_truthy(ei_ne(v_a, ei_str("")))) {
   return v_a;
   } else {
@@ -6973,8 +7011,9 @@ Value f_ex_match(const Value *argv) {
   (void)argv;
   Value v_scrut = argv[0];
   Value v_arms = argv[1];
-  Value v_binds = argv[2];
-  Value v_tmap = argv[3];
+  Value v_ln = argv[2];
+  Value v_binds = argv[3];
+  Value v_tmap = argv[4];
   { Value _m = v_scrut;
   if (strcmp(ei_enum_tag(_m), "VarRef") == 0) {
     Value v_v = ei_payload(_m, 0);
@@ -6990,7 +7029,7 @@ Value f_ex_match(const Value *argv) {
   if (ei_truthy(ei_eq(v_miss, ei_str("")))) {
   return ei_str("");
   } else {
-  return ei_add(ei_add(ei_add(ei_add(ei_str("non-exhaustive match on '"), v_t), ei_str("' — no arm for '")), v_miss), ei_str("' (add it, or a '_' arm)"));
+  return ei_add(ei_add(ei_add(ei_add(ei_add(ei_add(ei_str("line "), f_int_to_str((const Value[]){v_ln})), ei_str(": non-exhaustive match on '")), v_t), ei_str("' — no arm for '")), v_miss), ei_str("' (add it, or a '_' arm)"));
   }
   }
   }
@@ -7028,7 +7067,8 @@ Value f_ex_stmt(const Value *argv) {
   if (strcmp(ei_enum_tag(_m), "Match") == 0) {
     Value v_scrut = ei_payload(_m, 0);
     Value v_arms = ei_payload(_m, 1);
-  Value v_m = f_ex_match((const Value[]){v_scrut, v_arms, v_binds, v_tmap});
+    Value v_ln = ei_payload(_m, 2);
+  Value v_m = f_ex_match((const Value[]){v_scrut, v_arms, v_ln, v_binds, v_tmap});
   if (ei_truthy(ei_ne(v_m, ei_str("")))) {
   return v_m;
   } else {

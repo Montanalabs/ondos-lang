@@ -1627,10 +1627,10 @@ fn wf_decl_stmts(body, i, acc) {
 
 fn wf_known(nm, decls) { if includes(decls, nm) { return true } else { return wf_builtin(nm) } }
 
-fn wf_call(nm, ar, ss, decls, fnames) {
+fn wf_call(nm, ar, ln, ss, decls, fnames) {
   if includes(fnames, nm) {
     let np = len(find_fn_params(ss, nm, 0))
-    if len(ar) == np { return "" } else { return "wrong number of arguments to '" + nm + "': expected " + int_to_str(np) + ", got " + int_to_str(len(ar)) }
+    if len(ar) == np { return "" } else { return "line " + int_to_str(ln) + ": wrong number of arguments to '" + nm + "': expected " + int_to_str(np) + ", got " + int_to_str(len(ar)) }
   } else {
     if wf_known(nm, decls) { return "" } else { return "call to undefined function '" + nm + "'" }
   }
@@ -1648,8 +1648,8 @@ fn wf_exprs(ar, i, ss, decls, fnames) {
 fn wf_expr(e, ss, decls, fnames) {
   match e {
     VarRef(nm) => { if wf_known(nm, decls) { return "" } else { return "undefined name '" + nm + "'" } }
-    Call(nm, ar) => {
-      let a = wf_call(nm, ar, ss, decls, fnames)
+    Call(nm, ar, ln) => {
+      let a = wf_call(nm, ar, ln, ss, decls, fnames)
       if a != "" { return a } else { return wf_exprs(ar, 0, ss, decls, fnames) }
     }
     Bin(op, l, r) => {
@@ -1695,8 +1695,8 @@ fn wf_stmt(nd, ss, decls, fnames) {
     Let(nm, e) => { return wf_expr(e, ss, decls, fnames) }
     Asgn(nm, e) => { return wf_expr(e, ss, decls, fnames) }
     Ret(e) => { return wf_expr(e, ss, decls, fnames) }
-    Call(nm, ar) => {
-      let a = wf_call(nm, ar, ss, decls, fnames)
+    Call(nm, ar, ln) => {
+      let a = wf_call(nm, ar, ln, ss, decls, fnames)
       if a != "" { return a } else { return wf_exprs(ar, 0, ss, decls, fnames) }
     }
     If(c, tb, eb) => {
@@ -2160,7 +2160,7 @@ fn ex_arm_has(arms, v, i) { if i >= len(arms) { return false } else { if arms[i]
 fn ex_first_missing(variants, i, arms) {
   if i >= len(variants) { return "" } else { if ex_arm_has(arms, variants[i], 0) { return ex_first_missing(variants, i + 1, arms) } else { return variants[i] } }
 }
-fn ex_match(scrut, arms, binds, tmap) {
+fn ex_match(scrut, arms, ln, binds, tmap) {
   match scrut {
     VarRef(v) => {
       let t = ex_vtype(v, binds, 0, "")
@@ -2168,7 +2168,7 @@ fn ex_match(scrut, arms, binds, tmap) {
         let variants = ex_variants(t, tmap, 0)
         if len(variants) == 0 or ex_has_wild(arms, 0) { return "" } else {
           let miss = ex_first_missing(variants, 0, arms)
-          if miss == "" { return "" } else { return "non-exhaustive match on '" + t + "' — no arm for '" + miss + "' (add it, or a '_' arm)" }
+          if miss == "" { return "" } else { return "line " + int_to_str(ln) + ": non-exhaustive match on '" + t + "' — no arm for '" + miss + "' (add it, or a '_' arm)" }
         }
       }
     }
@@ -2183,8 +2183,8 @@ fn ex_arms_walk(arms, i, binds, tmap) {
 }
 fn ex_stmt(nd, binds, tmap) {
   match nd {
-    Match(scrut, arms) => {
-      let m = ex_match(scrut, arms, binds, tmap)
+    Match(scrut, arms, ln) => {
+      let m = ex_match(scrut, arms, ln, binds, tmap)
       if m != "" { return m } else { return ex_arms_walk(arms, 0, binds, tmap) }
     }
     If(c, tb, eb) => {
