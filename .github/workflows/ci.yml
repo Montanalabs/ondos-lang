@@ -13,6 +13,20 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+      # eidosc is self-hosting and the runtime is arena-allocated with no GC, so
+      # compiling the large checker (checker3.eide) transiently holds ~7 GB — just
+      # over a standard runner's RAM, which OOM-killed the build. Add swap for
+      # headroom. (The proper fix is reducing codegen's O(n^2) string churn.)
+      - name: Add swap headroom
+        run: |
+          sudo swapoff -a || true
+          sudo rm -f /swapfile /mnt/swapfile || true
+          sudo fallocate -l 16G /mnt/swapfile
+          sudo chmod 600 /mnt/swapfile
+          sudo mkswap /mnt/swapfile
+          sudo swapon /mnt/swapfile
+          sudo sysctl vm.swappiness=100
+          free -h
       - name: Build the native toolchain with cc
         run: ./native-codegen/bootstrap.sh
       - name: Native regression
