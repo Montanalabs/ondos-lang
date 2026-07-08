@@ -1,0 +1,48 @@
+#!/usr/bin/env bash
+# lsp-test.sh — drive the Eidos language server (eidos-lsp) through one JSON-RPC
+# session over stdio and assert it reports the right diagnostics. The server only
+# surfaces `check` verdicts, so this also guards the verdict->diagnostic mapping.
+set -euo pipefail
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+LSP="$ROOT/native-codegen/eidos-lsp"
+[ -x "$ROOT/native-codegen/build/eidos-lsp" ] || { echo "lsp: run native-codegen/bootstrap.sh first" >&2; exit 1; }
+
+tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT
+
+# Build a framed LSP session: initialize, three didOpens, shutdown, exit.
+python3 - "$tmp" > "$tmp/session.bin" <<'PY'
+import sys, json
+tmp = sys.argv[1]
+uri = "file://%s/doc.eide" % tmp
+def frame(o):
+    s = json.dumps(o); return "Content-Length: %d\r\n\r\n%s" % (len(s), s)
+def opendoc(text, ver):
+    return {"jsonrpc":"2.0","method":"textDocument/didOpen",
+            "params":{"textDocument":{"uri":uri,"languageId":"eidos","version":ver,"text":text}}}
+msgs = [
+    {"jsonrpc":"2.0","id":1,"method":"initialize","params":{}},
+    opendoc("grant emit\nprivileged { emit(5 / 2) }\n", 1),                 # ILL-FORMED @ line 2
+    opendoc("grant runTool\nlet u = fetch<web>\nprivileged { runTool(u) }\n", 2),  # UNSAFE
+    opendoc("grant emit\nprivileged { emit(1) }\n", 3),                     # SAFE -> cleared
+    {"jsonrpc":"2.0","id":2,"method":"shutdown"},
+    {"jsonrpc":"2.0","method":"exit"},
+]
+sys.stdout.write("".join(frame(m) for m in msgs))
+PY
+
+out="$("$LSP" < "$tmp/session.bin")"
+
+pass=0; fail=0
+want() {  # want <label> <needle>
+  if printf '%s' "$out" | grep -qF -- "$2"; then pass=$((pass+1)); printf '  ok     %s\n' "$1"
+  else fail=$((fail+1)); printf '  FAIL   %s — missing: %s\n' "$1" "$2"; fi
+}
+want "initialize advertises server"   '"name":"eidos-lsp"'
+want "textDocumentSync capability"     '"textDocumentSync":1'
+want "ILL-FORMED positioned at line 2" '"line":1'                       # 0-based
+want "division diagnostic message"     "division '/' needs decimals"
+want "UNSAFE diagnostic"               'UNSAFE'
+want "SAFE clears diagnostics"         '"diagnostics":[]'
+
+echo "== lsp: $pass passed, $fail failed =="
+[ "$fail" -eq 0 ]

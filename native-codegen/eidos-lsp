@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# eidos-lsp — the Eidos Language Server (LSP, JSON-RPC over stdio).
+# Editors launch this; it surfaces `eidos check` verdicts as live diagnostics.
+# Point your editor's Eidos server command at this script. cc only — no Node in
+# the server itself (the VS Code client is the only JS, under editors/vscode).
+set -euo pipefail
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+BIN="$ROOT/native-codegen/build/eidos-lsp"
+[ -x "$BIN" ] || { echo "eidos-lsp: run native-codegen/bootstrap.sh first" >&2; exit 1; }
+exec env EIDOS_CHECK="$ROOT/native-codegen/check" "$BIN" "$@"

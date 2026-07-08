@@ -33,6 +33,8 @@ EIDOS_INPUT=examples/lint.eide EIDOS_MODPATH="$MP" EIDOS_RAW_EMIT=1 "$OUT/eidosc
 cc -O2 -pthread -I "$RT" "$OUT/lint.c" -o "$OUT/eidos-lint"
 EIDOS_INPUT=examples/fmt.eide EIDOS_MODPATH="$MP" EIDOS_RAW_EMIT=1 "$OUT/eidosc" > "$OUT/fmt.c"
 cc -O2 -pthread -I "$RT" "$OUT/fmt.c" -o "$OUT/eidos-fmt"
+# the LSP server is hand-written C (it shells out to `check`); no runtime/eidosc needed
+cc -O2 -o "$OUT/eidos-lsp" native-codegen/eidos_lsp.c
 
 echo "[5/5] smoke: native check + compile + run"
 safe="$(EIDOS_INPUT=examples/agent_safe.eide EIDOS_RAW_EMIT=1 "$OUT/check")"
@@ -50,3 +52,4 @@ echo "  native-codegen/eidos-pkg [install|publish]"
 echo "  native-codegen/eidoc  <file.eide>          # extract eidoc docs -> Markdown"
 echo "  native-codegen/eidos-lint <file.eide>      # code-cleanliness diagnostics"
 echo "  native-codegen/eidos-fmt  [-w] <file.eide> # canonical gofmt-style formatting"
+echo "  native-codegen/eidos-lsp                     # language server (LSP over stdio)"

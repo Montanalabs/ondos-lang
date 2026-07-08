@@ -1,25 +1,42 @@
 # Eidos for VS Code
 
-Syntax highlighting for Eidos (`.eide`) — the trust/consequence keywords
-(`quarantined`, `privileged`, `commit`, `using`, `allow`, `budget`), the
-`fetch<T>` / `extract<T>` trust boundary, capability modifiers (`grant`,
-`confidence`, `cost`, …), and the usual declarations, literals, and comments.
+Syntax highlighting **and live checker diagnostics** for Eidos (`.eide`).
 
-Backed by the shared TextMate grammar (`source.eidos`).
+- **Highlighting** — the trust/consequence keywords (`quarantined`, `privileged`,
+  `commit`, `using`, `allow`, `budget`), the `fetch<T>` / `extract<T>` trust
+  boundary, capability modifiers (`grant`, `confidence`, `cost`, …), and the usual
+  declarations, literals, and comments. Backed by the shared TextMate grammar
+  (`source.eidos`).
+- **Diagnostics (LSP)** — as you type, the [`eidos-lsp`](../../native-codegen/eidos-lsp)
+  language server runs the Eidos checker and reports verdicts inline: `PARSE ERROR`
+  and `ILL-FORMED` (undefined names, wrong arity, base-type faults, non-exhaustive
+  `match`) land on the exact line; an `UNSAFE` program (a tainted value can reach a
+  sink or drive control flow) is flagged at file scope. A `SAFE` program shows no
+  diagnostics.
 
-## Install
+The server is a small native binary that shells out to `check` — it does not
+re-implement any analysis, so a diagnostic is exactly the checker's verdict. The
+same server works in any LSP editor (Neovim, Emacs, Zed, Helix); this extension is
+just the VS Code client.
 
-The [`install.sh`](../../scripts/install.sh) installer does this automatically —
-it copies this extension into every editor it detects (VS Code, Cursor, VSCodium,
-Windsurf, …). Just reload the editor afterward. The steps below are for installing
-it manually or when the installer didn't find your editor.
+## Setup
 
-Pick whichever fits — all three give the same highlighting.
+Two one-time steps: build the toolchain (for the server), and fetch the client dep.
+
+```sh
+# 1. build the native toolchain — produces native-codegen/build/eidos-lsp
+./native-codegen/bootstrap.sh
+
+# 2. fetch the VS Code language-client dependency
+cd editors/vscode && npm install
+```
+
+Then install the extension (pick one):
 
 **A. Symlink into your extensions folder (fastest, auto-updates with the repo)**
 
 ```sh
-ln -s "$(pwd)/editors/vscode" ~/.vscode/extensions/eidos-1.0.0
+ln -s "$(pwd)/editors/vscode" ~/.vscode/extensions/eidos-1.1.0
 # then reload VS Code (Cmd/Ctrl+Shift+P → "Developer: Reload Window")
 ```
 
@@ -30,27 +47,37 @@ VS Code Server / remote.)
 
 ```sh
 npm install -g @vscode/vsce
-cd editors/vscode
-vsce package                       # produces eidos-1.0.0.vsix
-code --install-extension eidos-1.0.0.vsix
+cd editors/vscode && npm install
+vsce package                       # produces eidos-1.1.0.vsix (bundles node_modules)
+code --install-extension eidos-1.1.0.vsix
 ```
 
-**C. Run it from source (for hacking on the grammar)**
+**C. Run it from source (for hacking)**
 
 Open the `editors/vscode` folder in VS Code and press `F5` — an Extension
-Development Host window launches with the extension loaded. Edit the grammar and
-reload to see changes.
+Development Host launches with the extension loaded.
+
+## Finding the server
+
+The client auto-detects the server in this order:
+
+1. the `eidos.server.path` setting, if set;
+2. `native-codegen/eidos-lsp` in the open workspace;
+3. `eidos-lsp` on your `PATH`.
+
+If you work on `.eide` files outside the repo, either put `native-codegen/eidos-lsp`
+on your `PATH` or set `eidos.server.path` to its absolute path. Set
+`eidos.diagnostics.enable` to `false` to keep highlighting but turn off the server.
 
 ## Verify
 
-Open any `.eide` file (e.g. `examples/agent_safe.eide`). The language indicator in
-the status bar should read **Eidos**, and keywords should be colored. If not, run
-"Change Language Mode" and pick Eidos, or check that the file extension is `.eide`.
+Open any `.eide` file. The status bar should read **Eidos**. Type a broken line —
+e.g. `privileged { emit(5 / 2) }` (integer division isn't allowed) — and a red
+squiggle with `type error: division '/' needs decimals` should appear on that line.
 
 ## Notes
 
-- Highlighting only — no language server (no completion, go-to-def, or diagnostics).
-  For safety/cleanliness feedback, run `check` and `eidos-lint` from the CLI.
-- Colors come from your active VS Code theme (the grammar assigns standard TextMate
-  scopes like `keyword.control`, `entity.name.type`, `string.quoted`), so Eidos
-  matches the look of every other language under your theme.
+- Diagnostics come from the same `check` the CLI runs; `eidos-lint` (cleanliness)
+  is still a separate CLI tool.
+- Colors come from your active VS Code theme (standard TextMate scopes), so Eidos
+  matches every other language under your theme.
