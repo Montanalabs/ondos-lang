@@ -407,32 +407,14 @@ static Value ei_read_file(const char *path) {
     buf[n] = 0; fclose(f); return ei_str(buf);
 }
 /* loadSource(name): "input.eide" -> the file named by $EIDOS_INPUT; otherwise
- * search $EIDOS_MODPATH (colon-separated dirs) then the cwd for <name>.eide. Each
- * search directory is walked RECURSIVELY (non-hidden subdirs, depth-capped), so a
- * project can organize its modules into folders — src/domain/, src/endpoints/, … —
- * and `import market` still resolves. A direct hit in a directory always wins over
- * one in a subdirectory, so a flat layout resolves exactly as it did before. */
-static Value _ei_find_rec(const char *dir, const char *nm, int depth) {
+ * search $EIDOS_MODPATH (colon-separated dirs) then the cwd for <name>.eide. `name`
+ * may be a slash PATH (e.g. "domain/market"), which locates <dir>/domain/market.eide
+ * within each search directory — so a project can nest its modules in folders while
+ * imports name them by path. */
+static Value ei_try_ext(const char *dir, int dlen, const char *nm) {
     char buf[4096];
-    snprintf(buf, sizeof buf, "%s/%s.eide", dir, nm);
-    Value v = ei_read_file(buf);            /* direct hit wins */
-    if (v.tag == EI_STR) return v;
-    if (depth <= 0) return ei_unit();
-    DIR *d = opendir(dir);
-    if (!d) return ei_unit();
-    struct dirent *e;
-    while ((e = readdir(d))) {
-        if (e->d_name[0] == '.') continue;  /* skip ., .., and hidden dirs (.git, …) */
-        char sub[4096];
-        snprintf(sub, sizeof sub, "%s/%s", dir, e->d_name);
-        struct stat st;
-        if (stat(sub, &st) == 0 && S_ISDIR(st.st_mode)) {
-            Value r = _ei_find_rec(sub, nm, depth - 1);
-            if (r.tag == EI_STR) { closedir(d); return r; }
-        }
-    }
-    closedir(d);
-    return ei_unit();
+    snprintf(buf, sizeof buf, "%.*s/%s.eide", dlen, dir, nm);
+    return ei_read_file(buf);   /* EI_STR on hit, EI_UNIT on miss */
 }
 static Value ei_loadSource(Value name) {
     const char *nm = _ei_cs(name);
@@ -447,12 +429,11 @@ static Value ei_loadSource(Value name) {
         while (*p) {
             const char *colon = strchr(p, ':');
             int len = colon ? (int)(colon - p) : (int)strlen(p);
-            char dir[2048]; snprintf(dir, sizeof dir, "%.*s", len, p);
-            Value v = _ei_find_rec(dir, nm, 32); if (v.tag == EI_STR) return v;
+            Value v = ei_try_ext(p, len, nm); if (v.tag == EI_STR) return v;
             if (!colon) break; p = colon + 1;
         }
     }
-    Value v = _ei_find_rec(".", nm, 32); if (v.tag == EI_STR) return v;
+    Value v = ei_try_ext(".", 1, nm); if (v.tag == EI_STR) return v;
     ei_die("loadSource: module not found"); return ei_unit();
 }
 

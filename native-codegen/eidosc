@@ -17,5 +17,5 @@ tmp="$(mktemp).c"; trap 'rm -f "$tmp"' EXIT
 # Resolve imports from the project's installed packages (eidos_modules/, next to
 # the input file), then the bundled examples + stdlib.
 dir="$(cd "$(dirname "$in")" && pwd)"
-EIDOS_INPUT="$in" EIDOS_MODPATH="$dir:$dir/eidos_modules:$ROOT/examples:$ROOT/stdlib" EIDOS_RAW_EMIT=1 "$EIDOSC" > "$tmp"
+EIDOS_INPUT="$in" EIDOS_MODPATH="$dir:$dir/src:$dir/eidos_modules:$ROOT/examples:$ROOT/stdlib" EIDOS_RAW_EMIT=1 "$EIDOSC" > "$tmp"
 cc -O2 -pthread -I "$RT" "$tmp" -o "$out"

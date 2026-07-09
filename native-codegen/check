@@ -9,6 +9,6 @@ CHECK="$ROOT/native-codegen/build/check"
 in="${1:-}"; [ -n "$in" ] || { echo "usage: check <file.eide>" >&2; exit 2; }
 # Resolve `import`s from the program's own dir + its eidos_modules, then examples/stdlib.
 dir="$(cd "$(dirname "$in")" && pwd)"
-v="$(EIDOS_INPUT="$in" EIDOS_MODPATH="$dir:$dir/eidos_modules:$ROOT/examples:$ROOT/stdlib" EIDOS_RAW_EMIT=1 "$CHECK" 2>/dev/null || true)"
+v="$(EIDOS_INPUT="$in" EIDOS_MODPATH="$dir:$dir/src:$dir/eidos_modules:$ROOT/examples:$ROOT/stdlib" EIDOS_RAW_EMIT=1 "$CHECK" 2>/dev/null || true)"
 echo "$v"
 case "$v" in SAFE) exit 0;; UNSAFE|"UNSAFE: "*) exit 1;; ILL-FORMED:*) exit 2;; "PARSE ERROR:"*) exit 2;; *) exit 3;; esac

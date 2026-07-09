@@ -198,7 +198,7 @@ fn parse_seq(toks, i, acc) {
 fn parse_stmt(toks, i) {
   let k = tok_val(toks, i)
   if k == "let" { return parse_let(toks, i) }
-  else { if k == "import" { return PR(Import(tok_val(toks, i + 1)), i + 2) }
+  else { if k == "import" { return parse_import(toks, i) }
   else { if k == "grant" { return parse_grant(toks, i) }
   else { if k == "budget" { return PR(Budget(tok_val(toks, i + 1)), i + 2) }
   else { if k == "allow" { return parse_allow(toks, i + 1, []) }
@@ -219,6 +219,18 @@ fn parse_stmt(toks, i) {
 fn parse_let(toks, i) {
   let name = tok_val(toks, i + 1)
   match parse_expr(toks, i + 3) { PR(e, ps) => { return PR(Let(name, e), ps) } }
+}
+
+# `import a/b/c` — a slash path locating the module file a/b/c.eide within each
+# search root. The name is assembled from IDENT tokens joined by `/`; a bare
+# `import lists` is the zero-slash case (fully backward compatible).
+fn parse_import(toks, i) { return parse_import_tail(toks, i + 1, tok_val(toks, i + 1)) }
+fn parse_import_tail(toks, i, acc) {
+  if tok_val(toks, i + 1) == "/" {
+    return parse_import_tail(toks, i + 2, acc + "/" + tok_val(toks, i + 2))
+  } else {
+    return PR(Import(acc), i + 1)
+  }
 }
 
 fn parse_block(toks, i, kind) {

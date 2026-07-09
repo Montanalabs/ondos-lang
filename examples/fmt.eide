@@ -249,6 +249,9 @@ fn sep(toks, a, i) {
   if c == "," or c == ")" or c == "]" or c == "." {
     return ""
   } else {
+    if (c == "/" or p == "/") and tok_val(toks, a) == "import" {
+      return ""
+    } else {
     if p == "(" or p == "[" or p == "." {
       return ""
     } else {
@@ -273,6 +276,7 @@ fn sep(toks, a, i) {
           }
         }
       }
+    }
     }
   }
 }

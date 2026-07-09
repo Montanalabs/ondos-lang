@@ -365,13 +365,29 @@ static char *path_to_uri(const char *path){
  * toolchain examples/ and stdlib/. Mirrors the check wrapper's module path. */
 static char *resolve_module(const char *docpath, const char *mod){
   char *dc=strdup(docpath); char *ddir=dirname(dc);
-  char c[4][5000];
-  snprintf(c[0],sizeof c[0],"%s/%s.eide",ddir,mod);
-  snprintf(c[1],sizeof c[1],"%s/eidos_modules/%s.eide",ddir,mod);
-  snprintf(c[2],sizeof c[2],"%s/examples/%s.eide",EROOT,mod);
-  snprintf(c[3],sizeof c[3],"%s/stdlib/%s.eide",EROOT,mod);
+  /* project root = nearest ancestor with an eidos.toml (fallback: the doc's dir), so a
+   * nested module's imports resolve from the root like the CLI does. `mod` may be a slash
+   * path (domain/market), which just extends any of these roots. */
+  char root[5000]; snprintf(root,sizeof root,"%s",ddir);
+  { char cur[5000]; snprintf(cur,sizeof cur,"%s",ddir);
+    for(int up=0; up<32; up++){
+      char toml[5200]; snprintf(toml,sizeof toml,"%s/eidos.toml",cur);
+      if(access(toml,R_OK)==0){ snprintf(root,sizeof root,"%s",cur); break; }
+      char *cc=strdup(cur); char *par=dirname(cc);
+      if(strcmp(par,cur)==0){ free(cc); break; }
+      snprintf(cur,sizeof cur,"%s",par); free(cc);
+    }
+  }
+  char c[7][5200];
+  snprintf(c[0],sizeof c[0],"%s/%s.eide",root,mod);
+  snprintf(c[1],sizeof c[1],"%s/src/%s.eide",root,mod);
+  snprintf(c[2],sizeof c[2],"%s/eidos_modules/%s.eide",root,mod);
+  snprintf(c[3],sizeof c[3],"%s/%s.eide",ddir,mod);
+  snprintf(c[4],sizeof c[4],"%s/src/%s.eide",ddir,mod);
+  snprintf(c[5],sizeof c[5],"%s/examples/%s.eide",EROOT,mod);
+  snprintf(c[6],sizeof c[6],"%s/stdlib/%s.eide",EROOT,mod);
   char *found=0;
-  for(int i=0;i<4;i++) if(access(c[i],R_OK)==0){ found=strdup(c[i]); break; }
+  for(int i=0;i<7;i++) if(access(c[i],R_OK)==0){ found=strdup(c[i]); break; }
   free(dc); return found;
 }
 /* Cache eidos-info output per module path (module files don't change mid-session). */

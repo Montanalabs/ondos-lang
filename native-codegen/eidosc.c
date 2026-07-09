@@ -53,6 +53,8 @@ Value f_parse_program(const Value *argv);
 Value f_parse_seq(const Value *argv);
 Value f_parse_stmt(const Value *argv);
 Value f_parse_let(const Value *argv);
+Value f_parse_import(const Value *argv);
+Value f_parse_import_tail(const Value *argv);
 Value f_parse_block(const Value *argv);
 Value f_parse_fn(const Value *argv);
 Value f_parse_params(const Value *argv);
@@ -754,7 +756,7 @@ Value f_parse_stmt(const Value *argv) {
   return f_parse_let((const Value[]){v_toks, v_i});
   } else {
   if (ei_truthy(ei_eq(v_k, ei_str("import")))) {
-  return ei_enumv("PR", (Value[]){ei_enumv("Import", (Value[]){f_tok_val((const Value[]){v_toks, ei_add(v_i, ei_int(1))})}, 1), ei_add(v_i, ei_int(2))}, 2);
+  return f_parse_import((const Value[]){v_toks, v_i});
   } else {
   if (ei_truthy(ei_eq(v_k, ei_str("grant")))) {
   return f_parse_grant((const Value[]){v_toks, v_i});
@@ -824,6 +826,25 @@ Value f_parse_let(const Value *argv) {
     Value v_ps = ei_payload(_m, 1);
   return ei_enumv("PR", (Value[]){ei_enumv("Let", (Value[]){v_name, v_e}, 2), v_ps}, 2);
   }
+  }
+  return ei_unit();
+}
+Value f_parse_import(const Value *argv) {
+  (void)argv;
+  Value v_toks = argv[0];
+  Value v_i = argv[1];
+  return f_parse_import_tail((const Value[]){v_toks, ei_add(v_i, ei_int(1)), f_tok_val((const Value[]){v_toks, ei_add(v_i, ei_int(1))})});
+  return ei_unit();
+}
+Value f_parse_import_tail(const Value *argv) {
+  (void)argv;
+  Value v_toks = argv[0];
+  Value v_i = argv[1];
+  Value v_acc = argv[2];
+  if (ei_truthy(ei_eq(f_tok_val((const Value[]){v_toks, ei_add(v_i, ei_int(1))}), ei_str("/")))) {
+  return f_parse_import_tail((const Value[]){v_toks, ei_add(v_i, ei_int(2)), ei_add(ei_add(v_acc, ei_str("/")), f_tok_val((const Value[]){v_toks, ei_add(v_i, ei_int(2))}))});
+  } else {
+  return ei_enumv("PR", (Value[]){ei_enumv("Import", (Value[]){v_acc}, 1), ei_add(v_i, ei_int(1))}, 2);
   }
   return ei_unit();
 }
