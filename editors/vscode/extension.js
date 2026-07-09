@@ -7,7 +7,7 @@
 
 const path = require("path");
 const fs = require("fs");
-const { workspace, window } = require("vscode");
+const { workspace, window, commands } = require("vscode");
 const { LanguageClient, TransportKind } = require("vscode-languageclient/node");
 
 let client;
@@ -58,10 +58,14 @@ function resolveServer() {
   return "eidos-lsp"; // last resort: rely on $PATH
 }
 
-function activate(context) {
-  if (!workspace.getConfiguration("eidos").get("diagnostics.enable")) return;
+let out;
 
+function start(context) {
   const command = resolveServer();
+  out.appendLine(`[eidos] activating; resolved server = ${command}`);
+  if (command !== "eidos-lsp" && !exists(command)) {
+    out.appendLine(`[eidos] WARNING: server path does not exist: ${command}`);
+  }
   const serverOptions = {
     run:   { command, transport: TransportKind.stdio },
     debug: { command, transport: TransportKind.stdio },
@@ -71,17 +75,39 @@ function activate(context) {
       { scheme: "file", language: "eidos" },
       { scheme: "untitled", language: "eidos" },
     ],
-    // The server needs the file saved-ish on disk to resolve imports; it writes a
-    // temp file itself, so full-text sync (the default) is all it needs.
+    outputChannel: out,   // route the client's own protocol log here too
   };
 
   client = new LanguageClient("eidos", "Eidos Language Server", serverOptions, clientOptions);
-  client.start().catch((err) => {
-    window.showErrorMessage(
-      `Eidos: could not start the language server (${command}). ` +
-      `Run native-codegen/bootstrap.sh, or set "eidos.server.path". (${err.message || err})`
-    );
-  });
+  client.start().then(
+    () => {
+      out.appendLine("[eidos] language server connected ✓");
+      window.setStatusBarMessage("$(check) Eidos LSP connected", 5000);
+    },
+    (err) => {
+      out.appendLine(`[eidos] FAILED to start: ${err && (err.stack || err.message || err)}`);
+      out.show(true);
+      window.showErrorMessage(
+        `Eidos: could not start the language server (${command}). ` +
+        `Build it with native-codegen/bootstrap.sh, or set "eidos.server.path". (${err.message || err})`
+      );
+    }
+  );
+}
+
+function activate(context) {
+  if (!workspace.getConfiguration("eidos").get("diagnostics.enable")) return;
+
+  out = window.createOutputChannel("Eidos");
+  context.subscriptions.push(out);
+  context.subscriptions.push(
+    commands.registerCommand("eidos.restartServer", async () => {
+      out.appendLine("[eidos] restart requested");
+      if (client) { try { await client.stop(); } catch (_) {} }
+      start(context);
+    })
+  );
+  start(context);
   context.subscriptions.push({ dispose: () => client && client.stop() });
 }
 

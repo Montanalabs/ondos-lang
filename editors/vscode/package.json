@@ -1,14 +1,24 @@
 {
   "name": "eidos",
   "displayName": "Eidos",
-  "description": "Eidos — the injection-safe language (.eide): syntax highlighting + live diagnostics from the Eidos checker (LSP).",
+  "description": "Eidos \u2014 the injection-safe language (.eide): syntax highlighting + live diagnostics from the Eidos checker (LSP).",
   "version": "1.2.0",
   "publisher": "montanalabs",
   "license": "Apache-2.0",
-  "repository": { "type": "git", "url": "https://github.com/Montanalabs/eidos-lang" },
-  "engines": { "vscode": "^1.82.0" },
-  "categories": ["Programming Languages", "Linters"],
-  "activationEvents": ["onLanguage:eidos"],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Montanalabs/eidos-lang"
+  },
+  "engines": {
+    "vscode": "^1.82.0"
+  },
+  "categories": [
+    "Programming Languages",
+    "Linters"
+  ],
+  "activationEvents": [
+    "onLanguage:eidos"
+  ],
   "main": "./extension.js",
   "dependencies": {
     "vscode-languageclient": "^9.0.1"
@@ -17,10 +27,19 @@
     "languages": [
       {
         "id": "eidos",
-        "aliases": ["Eidos", "eidos"],
-        "extensions": [".eide", ".eidos"],
+        "aliases": [
+          "Eidos",
+          "eidos"
+        ],
+        "extensions": [
+          ".eide",
+          ".eidos"
+        ],
         "configuration": "./language-configuration.json",
-        "icon": { "light": "./icons/eidos-mark-light.svg", "dark": "./icons/eidos-mark-dark.svg" }
+        "icon": {
+          "light": "./icons/eidos-mark-light.svg",
+          "dark": "./icons/eidos-mark-dark.svg"
+        }
       }
     ],
     "grammars": [
@@ -44,6 +63,12 @@
           "description": "Show live checker diagnostics (SAFE / UNSAFE / ILL-FORMED / PARSE ERROR) as you type."
         }
       }
-    }
+    },
+    "commands": [
+      {
+        "command": "eidos.restartServer",
+        "title": "Eidos: Restart Language Server"
+      }
+    ]
   }
 }
