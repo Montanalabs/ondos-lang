@@ -45,7 +45,7 @@ Then install the extension (pick one):
 **A. Symlink into your extensions folder (fastest, auto-updates with the repo)**
 
 ```sh
-ln -s "$(pwd)/editors/vscode" ~/.vscode/extensions/eidos-1.1.0
+ln -s "$(pwd)/editors/vscode" ~/.vscode/extensions/eidos-1.2.0
 # then reload VS Code (Cmd/Ctrl+Shift+P → "Developer: Reload Window")
 ```
 
@@ -57,8 +57,8 @@ VS Code Server / remote.)
 ```sh
 npm install -g @vscode/vsce
 cd editors/vscode && npm install
-vsce package                       # produces eidos-1.1.0.vsix (bundles node_modules)
-code --install-extension eidos-1.1.0.vsix
+vsce package                       # produces eidos-1.2.0.vsix (bundles node_modules)
+code --install-extension eidos-1.2.0.vsix
 ```
 
 **C. Run it from source (for hacking)**
@@ -68,15 +68,18 @@ Development Host launches with the extension loaded.
 
 ## Finding the server
 
-The client auto-detects the server in this order:
+The client finds the server automatically, even when your `.eide` files live in a
+different repo than eidos-lang. It resolves in this order:
 
 1. the `eidos.server.path` setting, if set;
-2. `native-codegen/eidos-lsp` in the open workspace;
-3. `eidos-lsp` on your `PATH`.
+2. walking up from the open file (and each workspace folder), looking for a
+   `native-codegen/eidos-lsp` checkout — or a sibling `eidos-lang/` one — at any
+   ancestor. So editing a service that sits next to your eidos-lang checkout just works;
+3. standard install locations (`~/.eidos/bin/eidos-lsp`, `/usr/local/bin/eidos-lsp`, …);
+4. `eidos-lsp` on your `PATH`.
 
-If you work on `.eide` files outside the repo, either put `native-codegen/eidos-lsp`
-on your `PATH` or set `eidos.server.path` to its absolute path. Set
-`eidos.diagnostics.enable` to `false` to keep highlighting but turn off the server.
+Only if none of those find it do you need to set `eidos.server.path` to the absolute
+path. Set `eidos.diagnostics.enable` to `false` to keep highlighting but turn off the server.
 
 ## Verify
 

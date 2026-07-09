@@ -12,17 +12,50 @@ const { LanguageClient, TransportKind } = require("vscode-languageclient/node");
 
 let client;
 
-/** Resolve the eidos-lsp executable: explicit setting, then the workspace's
- *  native-codegen/eidos-lsp, then bare "eidos-lsp" on PATH. */
+function exists(p) { try { return fs.existsSync(p); } catch (_) { return false; } }
+
+/** Walk up from `startDir`; at each ancestor look for the server inside a checkout
+ *  (`native-codegen/eidos-lsp`) or a sibling `eidos-lang/` checkout. Finds the server
+ *  even when the open file lives in a *different* repo than eidos-lang. */
+function findUpward(startDir) {
+  let dir = startDir;
+  for (let i = 0; i < 40 && dir; i++) {
+    for (const c of [
+      path.join(dir, "native-codegen", "eidos-lsp"),
+      path.join(dir, "eidos-lang", "native-codegen", "eidos-lsp"),
+    ]) {
+      if (exists(c)) return c;
+    }
+    const parent = path.dirname(dir);
+    if (parent === dir) break;
+    dir = parent;
+  }
+  return null;
+}
+
+/** Resolve the eidos-lsp executable: explicit setting → walk up from the open file
+ *  and each workspace folder → standard install locations → bare name on PATH. */
 function resolveServer() {
   const configured = workspace.getConfiguration("eidos").get("server.path");
   if (configured && configured.trim()) return configured.trim();
 
-  for (const folder of workspace.workspaceFolders || []) {
-    const p = path.join(folder.uri.fsPath, "native-codegen", "eidos-lsp");
-    if (fs.existsSync(p)) return p;
+  const starts = [];
+  const active = window.activeTextEditor;
+  if (active && active.document.uri.scheme === "file") {
+    starts.push(path.dirname(active.document.uri.fsPath));
   }
-  return "eidos-lsp"; // fall back to PATH
+  for (const folder of workspace.workspaceFolders || []) starts.push(folder.uri.fsPath);
+  for (const s of starts) { const hit = findUpward(s); if (hit) return hit; }
+
+  const home = process.env.HOME || "";
+  for (const c of [
+    path.join(home, ".eidos", "bin", "eidos-lsp"),
+    "/usr/local/bin/eidos-lsp",
+    "/opt/eidos/native-codegen/eidos-lsp",
+  ]) {
+    if (exists(c)) return c;
+  }
+  return "eidos-lsp"; // last resort: rely on $PATH
 }
 
 function activate(context) {
