@@ -841,7 +841,7 @@ Value f_parse_import_tail(const Value *argv) {
   Value v_toks = argv[0];
   Value v_i = argv[1];
   Value v_acc = argv[2];
-  if (ei_truthy(ei_eq(f_tok_val((const Value[]){v_toks, ei_add(v_i, ei_int(1))}), ei_str("/")))) {
+  if (ei_truthy(ei_eq(f_tok_val((const Value[]){v_toks, ei_add(v_i, ei_int(1))}), ei_str(".")))) {
   return f_parse_import_tail((const Value[]){v_toks, ei_add(v_i, ei_int(2)), ei_add(ei_add(v_acc, ei_str("/")), f_tok_val((const Value[]){v_toks, ei_add(v_i, ei_int(2))}))});
   } else {
   return ei_enumv("PR", (Value[]){ei_enumv("Import", (Value[]){v_acc}, 1), ei_add(v_i, ei_int(1))}, 2);

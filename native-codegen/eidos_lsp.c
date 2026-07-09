@@ -503,8 +503,38 @@ static void reply_hover(const char *id_raw, const char *uri, int line, int ch){
   send_raw(b.p); free(b.p);
 }
 
+/* If the cursor's line is `import <path>`, resolve that module to its file (so you
+ * can click an import and jump into it). Accepts dot or slash separators. */
+static char *import_target(const char *text, int line, const char *docpath){
+  const char *p=text; int cur=0;
+  while(*p && cur<line){ if(*p=='\n') cur++; p++; }
+  char buf[1024]; int n=0; while(p[n] && p[n]!='\n' && n<(int)sizeof buf-1){ buf[n]=p[n]; n++; } buf[n]=0;
+  char *q=buf; while(*q==' '||*q=='\t') q++;
+  if(strncmp(q,"import",6)!=0 || (q[6]!=' ' && q[6]!='\t')) return 0;
+  q+=6; while(*q==' '||*q=='\t') q++;
+  char mod[512]; int mi=0;
+  while(*q && mi<(int)sizeof mod-1 && (is_ident((unsigned char)*q) || *q=='.' || *q=='/')){
+    mod[mi++] = (*q=='.') ? '/' : *q;   /* dotted path -> slash path for resolution */
+    q++;
+  }
+  mod[mi]=0;
+  if(mi==0) return 0;
+  return resolve_module(docpath, mod);
+}
 static void reply_definition(const char *id_raw, const char *uri, int line, int ch){
   int defline=-1; char deffile[5000]=""; const char *text=doc_text(uri);
+  if(text){
+    char *dp=uri_to_path(uri); char *tgt=import_target(text,line,dp);
+    if(tgt){
+      char *turi=path_to_uri(tgt);
+      Buf ib; buf_init(&ib);
+      buf_puts(&ib,"{\"jsonrpc\":\"2.0\",\"id\":"); buf_puts(&ib,id_raw?id_raw:"null");
+      buf_puts(&ib,",\"result\":{\"uri\":\""); buf_json_str(&ib,turi);
+      buf_puts(&ib,"\",\"range\":{\"start\":{\"line\":0,\"character\":0},\"end\":{\"line\":0,\"character\":0}}}}");
+      send_raw(ib.p); free(ib.p); free(turi); free(tgt); free(dp); return;
+    }
+    free(dp);
+  }
   if(text){ char *id=ident_at(text,line,ch); if(id){ defline=lookup_def(doc_facts(uri),id,deffile,sizeof deffile); free(id); } }
   Buf b; buf_init(&b);
   buf_puts(&b,"{\"jsonrpc\":\"2.0\",\"id\":"); buf_puts(&b,id_raw?id_raw:"null");

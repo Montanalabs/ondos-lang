@@ -221,12 +221,12 @@ fn parse_let(toks, i) {
   match parse_expr(toks, i + 3) { PR(e, ps) => { return PR(Let(name, e), ps) } }
 }
 
-# `import a/b/c` — a slash path locating the module file a/b/c.eide within each
-# search root. The name is assembled from IDENT tokens joined by `/`; a bare
-# `import lists` is the zero-slash case (fully backward compatible).
+# `import a.b.c` — a dotted path locating the module file a/b/c.eide within each
+# search root. Assembled from IDENT tokens joined by `.` and stored as a slash path;
+# a bare `import lists` is the zero-separator case (fully backward compatible).
 fn parse_import(toks, i) { return parse_import_tail(toks, i + 1, tok_val(toks, i + 1)) }
 fn parse_import_tail(toks, i, acc) {
-  if tok_val(toks, i + 1) == "/" {
+  if tok_val(toks, i + 1) == "." {
     return parse_import_tail(toks, i + 2, acc + "/" + tok_val(toks, i + 2))
   } else {
     return PR(Import(acc), i + 1)
