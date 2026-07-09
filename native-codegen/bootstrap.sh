@@ -8,10 +8,11 @@
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"; cd "$ROOT"
 RT="native-codegen/runtime"; OUT="native-codegen/build"; MP="$ROOT/examples:$ROOT/stdlib"
+CC="${CC:-cc}"   # override to cross/universal-build, e.g. CC="cc -arch arm64 -arch x86_64"
 mkdir -p "$OUT"
 
 echo "[1/5] cc builds the native compiler from eidosc.c"
-cc -O2 -pthread -I "$RT" native-codegen/eidosc.c -o "$OUT/eidosc"
+$CC -O2 -pthread -I "$RT" native-codegen/eidosc.c -o "$OUT/eidosc"
 
 echo "[2/5] self-hosting fixpoint: eidosc recompiles its own source"
 EIDOS_INPUT=examples/compiler_c.eide EIDOS_MODPATH="$MP" EIDOS_RAW_EMIT=1 "$OUT/eidosc" > "$OUT/eidosc2.c"
@@ -20,23 +21,23 @@ else echo "      FAIL: fixpoint broken (eidosc.c != regenerated)" >&2; exit 1; f
 
 echo "[3/5] eidosc compiles the checker (checker3.eide) -> native 'check'"
 EIDOS_INPUT=examples/checker3.eide EIDOS_MODPATH="$MP" EIDOS_RAW_EMIT=1 "$OUT/eidosc" > "$OUT/checker.c"
-cc -O2 -pthread -I "$RT" "$OUT/checker.c" -o "$OUT/check"
+$CC -O2 -pthread -I "$RT" "$OUT/checker.c" -o "$OUT/check"
 if diff -q "$OUT/checker.c" native-codegen/checker.c >/dev/null; then echo "      OK: checker.c reproduces the checked-in source"
 else echo "      note: checker.c differs from the checked-in copy (sources changed?)"; fi
 
 echo "[4/5] eidosc compiles the package manager + doc generator + linter -> native binaries"
 EIDOS_INPUT=examples/pkg.eide EIDOS_MODPATH="$MP" EIDOS_RAW_EMIT=1 "$OUT/eidosc" > "$OUT/pkg.c"
-cc -O2 -pthread -I "$RT" "$OUT/pkg.c" -o "$OUT/eidos-pkg"
+$CC -O2 -pthread -I "$RT" "$OUT/pkg.c" -o "$OUT/eidos-pkg"
 EIDOS_INPUT=examples/eidoc.eide EIDOS_MODPATH="$MP" EIDOS_RAW_EMIT=1 "$OUT/eidosc" > "$OUT/eidoc.c"
-cc -O2 -pthread -I "$RT" "$OUT/eidoc.c" -o "$OUT/eidoc"
+$CC -O2 -pthread -I "$RT" "$OUT/eidoc.c" -o "$OUT/eidoc"
 EIDOS_INPUT=examples/lint.eide EIDOS_MODPATH="$MP" EIDOS_RAW_EMIT=1 "$OUT/eidosc" > "$OUT/lint.c"
-cc -O2 -pthread -I "$RT" "$OUT/lint.c" -o "$OUT/eidos-lint"
+$CC -O2 -pthread -I "$RT" "$OUT/lint.c" -o "$OUT/eidos-lint"
 EIDOS_INPUT=examples/fmt.eide EIDOS_MODPATH="$MP" EIDOS_RAW_EMIT=1 "$OUT/eidosc" > "$OUT/fmt.c"
-cc -O2 -pthread -I "$RT" "$OUT/fmt.c" -o "$OUT/eidos-fmt"
+$CC -O2 -pthread -I "$RT" "$OUT/fmt.c" -o "$OUT/eidos-fmt"
 EIDOS_INPUT=examples/info.eide EIDOS_MODPATH="$MP" EIDOS_RAW_EMIT=1 "$OUT/eidosc" > "$OUT/info.c"
-cc -O2 -pthread -I "$RT" "$OUT/info.c" -o "$OUT/eidos-info"
+$CC -O2 -pthread -I "$RT" "$OUT/info.c" -o "$OUT/eidos-info"
 # the LSP server is hand-written C (it shells out to `check`); no runtime/eidosc needed
-cc -O2 -o "$OUT/eidos-lsp" native-codegen/eidos_lsp.c
+$CC -O2 -o "$OUT/eidos-lsp" native-codegen/eidos_lsp.c
 
 echo "[5/5] smoke: native check + compile + run"
 safe="$(EIDOS_INPUT=examples/agent_safe.eide EIDOS_RAW_EMIT=1 "$OUT/check")"

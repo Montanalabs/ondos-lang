@@ -4,6 +4,11 @@ name: release
 # prebuilt binaries as release assets. The installer's opt-in fast path
 # (EIDOS_VERSION=<tag>|latest) downloads these instead of building from source; the
 # default install (tracking a branch) still builds from source.
+#
+# macOS ships a UNIVERSAL binary (arm64 + x86_64) built on the Apple-Silicon runner: it
+# runs natively there during the self-hosting bootstrap AND on Intel Macs, so we don't
+# depend on the scarce Intel runners. It's published under both the darwin-arm64 and
+# darwin-x64 asset names.
 on:
   push:
     tags: ['v*']
@@ -13,21 +18,19 @@ permissions:
 
 jobs:
   binaries:
-    name: ${{ matrix.os }}-${{ matrix.arch }}
+    name: ${{ matrix.os }}
     runs-on: ${{ matrix.runner }}
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { runner: macos-14,     os: darwin, arch: arm64 }
-          - { runner: macos-13,     os: darwin, arch: x64 }
-          - { runner: ubuntu-latest, os: linux,  arch: x64 }
+          - { runner: macos-14,      os: darwin }
+          - { runner: ubuntu-latest, os: linux }
     steps:
       - uses: actions/checkout@v4
 
       # Self-compiling the checker holds ~7 GB under glibc (no-GC runtime, O(n^2)
-      # codegen) — over a standard Linux runner's RAM. Add swap there. macOS
-      # runners use a different allocator and have ample RAM, so they don't need it.
+      # codegen) — over a standard Linux runner's RAM. Add swap there.
       - name: Add swap headroom (Linux)
         if: matrix.os == 'linux'
         run: |
@@ -41,7 +44,12 @@ jobs:
           free -h
 
       - name: Build the toolchain (cc only)
-        run: bash native-codegen/bootstrap.sh
+        run: |
+          if [ "${{ matrix.os }}" = darwin ]; then
+            CC="cc -arch arm64 -arch x86_64" bash native-codegen/bootstrap.sh
+          else
+            bash native-codegen/bootstrap.sh
+          fi
 
       - name: Smoke test the built binaries
         run: |
@@ -50,17 +58,24 @@ jobs:
 
       - name: Package prebuilt toolchain
         run: |
-          asset="eidos-${{ matrix.os }}-${{ matrix.arch }}.tar.gz"
-          # Everything the installed toolchain needs at run time, including the freshly
-          # built native-codegen/build/ binaries and the runtime headers eidosc uses.
-          tar czf "$asset" native-codegen VERSION stdlib examples editors README.md LICENSE
-          if command -v sha256sum >/dev/null; then sha256sum "$asset" > "$asset.sha256"
-          else shasum -a 256 "$asset" > "$asset.sha256"; fi
-          echo "ASSET=$asset" >> "$GITHUB_ENV"
+          pack() {   # pack <os-arch>
+            asset="eidos-$1.tar.gz"
+            # Everything the installed toolchain needs at run time, including the freshly
+            # built native-codegen/build/ binaries and the runtime headers eidosc uses.
+            tar czf "$asset" native-codegen VERSION stdlib examples editors README.md LICENSE
+            if command -v sha256sum >/dev/null; then sha256sum "$asset" > "$asset.sha256"
+            else shasum -a 256 "$asset" > "$asset.sha256"; fi
+          }
+          if [ "${{ matrix.os }}" = darwin ]; then
+            pack darwin-arm64
+            pack darwin-x64          # same universal build — also runs on Intel Macs
+          else
+            pack linux-x64
+          fi
 
       - name: Upload to the release
         uses: softprops/action-gh-release@v2
         with:
           files: |
-            ${{ env.ASSET }}
-            ${{ env.ASSET }}.sha256
+            eidos-*.tar.gz
+            eidos-*.tar.gz.sha256
