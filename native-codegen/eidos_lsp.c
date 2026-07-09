@@ -548,7 +548,7 @@ static void reply_definition(const char *id_raw, const char *uri, int line, int 
     buf_puts(&b,"\",\"range\":{\"start\":{\"line\":"); snprintf(num,sizeof num,"%d",defline); buf_puts(&b,num);
     buf_puts(&b,",\"character\":0},\"end\":{\"line\":"); buf_puts(&b,num);
     buf_puts(&b,",\"character\":"); snprintf(num,sizeof num,"%d",endc); buf_puts(&b,num);
-    buf_puts(&b,"}}}");
+    buf_puts(&b,"}}}}");
     free(turi); free(docpath);
   } else { buf_puts(&b,",\"result\":null}"); }
   send_raw(b.p); free(b.p);

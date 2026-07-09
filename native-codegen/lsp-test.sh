@@ -79,5 +79,13 @@ want "completion: provider advertised" '"completionProvider":'
 want "completion: returns items"       '"id":24,"result":{"isIncomplete":false,"items":[{'
 want "completion: includes local fn"   '"label":"dbl"'
 
+# every framed response MUST be well-formed JSON — a truncated/malformed message kills
+# the client connection (catches the missing-brace class that substring checks miss)
+if printf '%s' "$out" | "$ROOT/native-codegen/lsp-validate-json.py"; then
+  pass=$((pass+1)); printf '  ok     %s\n' "all responses are well-formed JSON"
+else
+  fail=$((fail+1)); printf '  FAIL   %s\n' "some responses are malformed JSON"
+fi
+
 echo "== lsp: $pass passed, $fail failed =="
 [ "$fail" -eq 0 ]
