@@ -1,6 +1,6 @@
-# Eidos threat model
+# Ondos threat model
 
-What the Eidos toolchain defends against, what it does *not*, and the trust
+What the Ondos toolchain defends against, what it does *not*, and the trust
 boundaries an operator must respect. Written for the **preview** — it will be
 revised before any "audited" claim.
 
@@ -21,7 +21,7 @@ regardless of any other quality.
 2. **The runtime confinement.** When a checked program runs, untrusted input must
    remain structurally confined to the declared closed type at each `extract`.
 3. **The trusted core.** The checker and compiler are checked in as generated C and
-   reproduce from Eidos source (self-hosting fixpoint, verified by
+   reproduce from Ondos source (self-hosting fixpoint, verified by
    `native-codegen/bootstrap.sh`) — not an opaque blob.
 
 ## Actors and trust boundaries
@@ -30,7 +30,7 @@ regardless of any other quality.
 |-------|----------|----------|
 | Program author | partially | May write any program; the checker is the gate. A program is *proven* safe or rejected — never trusted to be safe. |
 | Untrusted runtime input (`fetch`, tool results, `input` reads) | no | Enters as *tainted*; may reach effects only via `extract<ClosedType>`. |
-| The toolchain itself (checker/compiler) | yes | Written in Eidos, compiled to C, self-hosting and reproducible from source. |
+| The toolchain itself (checker/compiler) | yes | Written in Ondos, compiled to C, self-hosting and reproducible from source. |
 
 ## What the tool defends against
 
@@ -49,7 +49,7 @@ regardless of any other quality.
   then `RunShell` is, by definition, an allowed command. The type system enforces
   that only declared commands flow to the sink; choosing the *set* is the author's
   security-critical responsibility.
-- **The semantics of trusted effects.** Eidos governs *what data* may reach an
+- **The semantics of trusted effects.** Ondos governs *what data* may reach an
   effect, not what the effect does. A capability wired to a dangerous operation is
   dangerous.
 - **Independent assurance.** The safety claim rests on the checker's design and a
@@ -64,7 +64,7 @@ regardless of any other quality.
   tainted-returning *and* an unverifiable effect — i.e. it reports **UNSAFE**. This
   closes the former laundering gap (a light points-to over the program's function
   values, `smap.fvars`), at the cost of rejecting *benign* higher-order calls too.
-  Eidos programs are expected to call by name; route data, not behavior, through
+  Ondos programs are expected to call by name; route data, not behavior, through
   values. (The laundering attempts are asserted UNSAFE in `tests/redteam/attacks/`
   — `fnval_*` — and the named-call equivalent stays SAFE.)
 - **Runtime resource limits.** A *compiled* program runs under normal OS limits;

@@ -1,4 +1,4 @@
-# Eidos — GitHub Linguist language definition (upstream-ready stanza).
+# Ondos — GitHub Linguist language definition (upstream-ready stanza).
 #
 # This is the exact block to paste, in alphabetical position, into
 # `lib/linguist/languages.yml` in a github-linguist/linguist pull request.
@@ -7,13 +7,13 @@
 #
 # `language_id` below is a provisional value; Linguist's `script/update-ids`
 # assigns/validates the canonical unique integer at PR time. Everything else is
-# final and matches editors/vscode (scopeName `source.eidos`, extension `.eide`).
+# final and matches editors/vscode (scopeName `source.ondos`, extension `.os`).
 
-Eidos:
+Ondos:
   type: programming
   color: "#0f9d8c"
   extensions:
-  - ".eide"
-  tm_scope: source.eidos
+  - ".os"
+  tm_scope: source.ondos
   ace_mode: text
   language_id: 571890629

@@ -1,6 +1,6 @@
 ---
 name: Bug report
-about: Report a defect in the Eidos toolchain
+about: Report a defect in the Ondos toolchain
 title: ''
 labels: bug
 assignees: ''
@@ -12,19 +12,19 @@ assignees: ''
 A clear and concise description of what's wrong.
 
 **Minimal reproducer**
-The smallest `.eide` program that shows it, and the exact command:
-```eidos
+The smallest `.os` program that shows it, and the exact command:
+```ondos
 # program here
 ```
 ```
-$ check app.eide      # or eidosc / eidos-fmt / eidos-lint …
+$ check app.os      # or ondosc / ondos-fmt / ondos-lint …
 ```
 
 **Expected vs. actual**
 What you expected (e.g. `SAFE`/`UNSAFE`, formatted output) vs. what happened (include the verdict/output and any error).
 
 **Environment**
-- Eidos version / commit (or `EIDOS_VERSION`):
+- Ondos version / commit (or `ONDOS_VERSION`):
 - OS + arch (`uname -sm`):
 - C compiler (`cc --version` first line):
 

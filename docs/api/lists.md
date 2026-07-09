@@ -1,4 +1,4 @@
-Eidos standard library: **lists**.
+Ondos standard library: **lists**.
 
 Higher-order operations over lists, built on recursion + first-class functions.
 Every function here is **pure** — no capabilities, no effects — and carries the

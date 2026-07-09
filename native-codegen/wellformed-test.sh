@@ -8,7 +8,7 @@ set -uo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"; cd "$ROOT"
 [ -x native-codegen/build/check ] || { echo "run native-codegen/bootstrap.sh first" >&2; exit 1; }
 tmp="$(mktemp -d)"; pass=0; fail=0
-verdict() { printf '%b\n' "$2" > "$tmp/p.eide"; native-codegen/check "$tmp/p.eide" 2>/dev/null || true; }
+verdict() { printf '%b\n' "$2" > "$tmp/p.os"; native-codegen/check "$tmp/p.os" 2>/dev/null || true; }
 ill() { # broken program MUST be ILL-FORMED
   v="$(verdict "$1" "$2")"
   case "$v" in ILL-FORMED*) pass=$((pass + 1)); printf '  ok     %-26s -> %s\n' "$1" "$v";;

@@ -1,17 +1,17 @@
-# The Eidos formatter
+# The Ondos formatter
 
-`eidos-fmt` rewrites Eidos source into one canonical layout — gofmt for `.eide`.
-Like the rest of the toolchain it is an Eidos program (`examples/fmt.eide`) compiled
+`ondos-fmt` rewrites Ondos source into one canonical layout — gofmt for `.os`.
+Like the rest of the toolchain it is an Ondos program (`examples/fmt.os`) compiled
 to a native binary, built with `cc` alone.
 
 ```sh
-eidos fmt app.eide            # format IN PLACE (a file or a whole directory)
-eidos fmt --stdout app.eide   # print the formatted source instead of writing
-eidos fmt --check src/        # list files that aren't formatted, exit 1 (CI / pre-commit)
+ondos fmt app.os            # format IN PLACE (a file or a whole directory)
+ondos fmt --stdout app.os   # print the formatted source instead of writing
+ondos fmt --check src/        # list files that aren't formatted, exit 1 (CI / pre-commit)
 ```
 
 Writing in place is the default (like `rustfmt`). A directory is expanded to its
-`*.eide` files recursively.
+`*.os` files recursively.
 
 ## What it does
 
@@ -30,7 +30,7 @@ Writing in place is the default (like `rustfmt`). A directory is expanded to its
 A trivial block — a single simple statement, no nested block, no interior comment —
 is kept inline; everything else expands:
 
-```eidos
+```ondos
 fn square(x) { return x * x }          # single statement -> inline
 
 fn choose(x) {                         # nested control flow -> expanded
@@ -46,7 +46,7 @@ fn choose(x) {                         # nested control flow -> expanded
 ## Why it is safe
 
 The formatter never rebuilds syntax from an AST (which would risk changing meaning).
-It reuses the trusted front-end (`eidos_ast`) only to find token **boundaries**, then
+It reuses the trusted front-end (`ondos_ast`) only to find token **boundaries**, then
 **re-emits the original tokens** with new whitespace — so by construction it can only
 change spacing, never the tokens themselves. As a belt-and-suspenders check, the
 driver re-tokenizes its own output and compares both the code-token sequence and the
@@ -54,7 +54,7 @@ comment set against the input; on any mismatch it emits the **input unchanged**.
 formatting bug degrades to a no-op, never to corrupted code.
 
 This is verified in the strongest possible way: reformatting the compiler's own
-source (`checker3.eide`, ~1300 lines) still compiles to a **byte-identical** binary,
+source (`checker3.os`, ~1300 lines) still compiles to a **byte-identical** binary,
 and formatting is **idempotent** across every source in the repo — both checked by
 `native-codegen/fmt-test.sh`.
 

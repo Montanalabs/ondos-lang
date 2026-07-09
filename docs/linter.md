@@ -1,13 +1,13 @@
-# The Eidos linter
+# The Ondos linter
 
-`eidos-lint` reports **code-cleanliness** issues — the kind a compiler tolerates but
+`ondos-lint` reports **code-cleanliness** issues — the kind a compiler tolerates but
 a careful author would not. It is distinct from `check`, which proves
 *injection-safety*: the linter never comments on trust or capabilities, only on
-tidiness. Like the rest of the toolchain it is an Eidos program (`examples/lint.eide`)
+tidiness. Like the rest of the toolchain it is an Ondos program (`examples/lint.os`)
 compiled to a native binary, built with `cc` alone.
 
 ```sh
-native-codegen/eidos-lint app.eide     # prints diagnostics; exit 0 = clean, 1 = issues
+native-codegen/ondos-lint app.os     # prints diagnostics; exit 0 = clean, 1 = issues
 ```
 
 ## What it checks
@@ -19,7 +19,7 @@ native-codegen/eidos-lint app.eide     # prints diagnostics; exit 0 = clean, 1 =
 | **Unused parameter** | `fn g(y) { return 1 }` | `` fn g: unused parameter `y` `` |
 | **Unreachable code** | a statement after `return` | `` fn h: unreachable code after `return` `` |
 
-### Doc consistency (eidoc)
+### Doc consistency (ondoc)
 
 These fire **only when a `##` doc block exists** — the linter never requires a
 function to be documented, it only checks that the docs that *are* written agree
@@ -36,12 +36,12 @@ with the code:
 A function with no doc block, or a doc block with only a summary and no `@param`, is
 never flagged. This is a *consistency* check, not a coverage requirement.
 
-`else if` is special: Eidos has no such form, and feeding it to the parser triggers
+`else if` is special: Ondos has no such form, and feeding it to the parser triggers
 an exponential backtrack. The linter catches it with a **token scan before parsing**,
 so you get a clear one-line diagnostic (with a line number) instead of a hang. Write
 nested blocks instead:
 
-```eidos
+```ondos
 if a > 0 {
   ...
 } else {
@@ -51,7 +51,7 @@ if a > 0 {
 
 ## How it works
 
-The linter reuses the trusted front-end (`eidos_ast`) rather than duplicating it. A
+The linter reuses the trusted front-end (`ondos_ast`) rather than duplicating it. A
 linter-local, line-tracking lexer produces `{kind, value, line}` tokens that the
 pristine `parse_program` consumes unchanged (it reads only `kind`/`value`), so the
 token scan gets line numbers while the parser stays untouched. The remaining checks
@@ -66,7 +66,7 @@ are walks over the `Node` AST:
 ## Diagnostics and exit code
 
 Each issue is one line. The driver exits `1` if any issue is found and `0` when the
-file is clean, so `eidos-lint` slots into a pre-commit hook or CI check.
+file is clean, so `ondos-lint` slots into a pre-commit hook or CI check.
 
 The regression suite lives in `native-codegen/tests/lint/` and runs via
 `native-codegen/lint-test.sh`.

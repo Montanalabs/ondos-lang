@@ -1,4 +1,4 @@
-Eidos standard library: **strings**.
+Ondos standard library: **strings**.
 
 Higher-level string helpers built on the string builtins + recursion. Applied
 to trusted text they yield trusted results; over tainted text they are rejected

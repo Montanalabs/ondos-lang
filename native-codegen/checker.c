@@ -1,4 +1,4 @@
-#include "eidos_rt.h"
+#include "ondos_rt.h"
 Value f_map(const Value *argv);
 Value f__map_loop(const Value *argv);
 Value f_filter(const Value *argv);
@@ -7545,7 +7545,7 @@ Value f_wf_locate(const Value *argv) {
   return ei_unit();
 }
 static void _ei_top(void) {
-  Value v_src = ei_loadSource(ei_str("input.eide"));
+  Value v_src = ei_loadSource(ei_str("input.os"));
   Value v_pe = f_parse_gate((const Value[]){v_src});
   if (ei_truthy(ei_ne(v_pe, ei_str("")))) {
   { Value _args[] = { ei_add(ei_str("PARSE ERROR: "), v_pe) };

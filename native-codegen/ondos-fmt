@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+# ondos-fmt [--stdout | --check] <file.os | dir> ...  — canonically format Ondos source.
+# Default: rewrite each file IN PLACE (like rustfmt), printing what changed. Options:
+#   --stdout   print the formatted source instead of writing (`-` / `-p` are aliases)
+#   --check    don't write; list files that aren't already formatted, exit 1 if any (CI)
+#   -w         accepted for compatibility (writing is the default)
+# Accepts any mix of files and directories; a directory expands to its *.os files
+# (recursively). Surface-preserving: it only re-spaces preserved tokens and keeps every
+# comment; if it cannot do so safely it emits the input unchanged. cc only.
+set -euo pipefail
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+BIN="$ROOT/native-codegen/build/ondos-fmt"
+[ -x "$BIN" ] || { echo "ondos-fmt: run native-codegen/bootstrap.sh first" >&2; exit 1; }
+
+mode=write
+case "${1:-}" in
+  --check)            mode=check;  shift ;;
+  --stdout|-p|-)      mode=stdout; shift ;;
+  -w)                 mode=write;  shift ;;   # writing is already the default
+esac
+[ "$#" -ge 1 ] || { echo "usage: ondos-fmt [--stdout | --check] <file.os | dir> ..." >&2; exit 2; }
+
+rc=0
+fmt_one() {
+  local f="$1" out
+  out="$(ONDOS_INPUT="$f" ONDOS_RAW_EMIT=1 "$BIN" 2>/dev/null)"
+  case "$mode" in
+    stdout) printf '%s\n' "$out" ;;
+    check)  [ "$out" = "$(cat "$f")" ] || { echo "$f"; rc=1; } ;;
+    write)  [ "$out" = "$(cat "$f")" ] || { printf '%s\n' "$out" > "$f"; echo "formatted $f"; } ;;
+  esac
+}
+
+for arg in "$@"; do
+  if [ -d "$arg" ]; then
+    while IFS= read -r f; do fmt_one "$f"; done < <(find "$arg" -name '*.os' | sort)
+  elif [ -f "$arg" ]; then
+    fmt_one "$arg"
+  else
+    echo "ondos-fmt: no such file or directory: $arg" >&2; exit 2
+  fi
+done
+exit $rc

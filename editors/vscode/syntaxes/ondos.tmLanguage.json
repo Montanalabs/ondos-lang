@@ -1,0 +1,95 @@
+{
+  "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
+  "name": "Ondos",
+  "scopeName": "source.ondos",
+  "fileTypes": ["eide", "ondos"],
+  "patterns": [
+    { "include": "#comments" },
+    { "include": "#strings" },
+    { "include": "#trust" },
+    { "include": "#boundary" },
+    { "include": "#keywords" },
+    { "include": "#constants" },
+    { "include": "#types" },
+    { "include": "#numbers" },
+    { "include": "#calls" }
+  ],
+  "repository": {
+    "comments": {
+      "patterns": [
+        { "include": "#docComment" },
+        { "match": "#.*$", "name": "comment.line.number-sign.ondos" }
+      ]
+    },
+    "docComment": {
+      "comment": "ondoc doc comments: ## (item) and #! (module). Prose stays comment-colored; @tags are scoped like JSDoc so themes highlight them.",
+      "begin": "#(?:#|!)",
+      "beginCaptures": { "0": { "name": "comment.line.documentation.ondos punctuation.definition.comment.ondos" } },
+      "end": "$",
+      "contentName": "comment.line.documentation.ondos",
+      "patterns": [
+        {
+          "match": "(@)(param|returns|pure|effect|requires|sink|taint|confidence|cost|reversible|irreversible|example|invariant|panics|see|since|deprecated)\\b",
+          "name": "storage.type.class.doc.ondos",
+          "captures": {
+            "1": { "name": "punctuation.definition.block.tag.ondos" },
+            "2": { "name": "storage.type.class.doc.ondos" }
+          }
+        }
+      ]
+    },
+    "strings": {
+      "name": "string.quoted.double.ondos",
+      "begin": "\"",
+      "end": "\"",
+      "patterns": [
+        { "match": "\\\\[nt\\\\\"]", "name": "constant.character.escape.ondos" }
+      ]
+    },
+    "trust": {
+      "comment": "The trust/consequence blocks — the heart of the language.",
+      "match": "\\b(quarantined|privileged|commit|using|allow|budget)\\b",
+      "name": "keyword.control.trust.ondos"
+    },
+    "boundary": {
+      "comment": "Taint sources and the extract<T> trust boundary.",
+      "patterns": [
+        {
+          "match": "\\b(fetch|extract)\\s*(<)\\s*([A-Za-z_][A-Za-z0-9_]*)\\s*(>)",
+          "captures": {
+            "1": { "name": "keyword.operator.boundary.ondos" },
+            "2": { "name": "punctuation.definition.generic.begin.ondos" },
+            "3": { "name": "entity.name.type.ondos" },
+            "4": { "name": "punctuation.definition.generic.end.ondos" }
+          }
+        },
+        { "match": "\\b(grant|confidence|cost|input|trusted|irreversible|reversible)\\b", "name": "storage.modifier.ondos" }
+      ]
+    },
+    "keywords": {
+      "patterns": [
+        { "match": "\\b(let|fn|type|import|return|match)\\b", "name": "keyword.declaration.ondos" },
+        { "match": "\\b(if|else|while)\\b", "name": "keyword.control.ondos" },
+        { "match": "\\b(and|or|not)\\b", "name": "keyword.operator.logical.ondos" },
+        { "match": "=>", "name": "keyword.operator.arrow.ondos" }
+      ]
+    },
+    "constants": {
+      "match": "\\b(true|false)\\b",
+      "name": "constant.language.boolean.ondos"
+    },
+    "types": {
+      "comment": "Capitalized names are closed-type variants / ADT constructors.",
+      "match": "\\b([A-Z][A-Za-z0-9_]*)\\b",
+      "name": "entity.name.type.ondos"
+    },
+    "numbers": {
+      "match": "\\b[0-9]+\\b",
+      "name": "constant.numeric.ondos"
+    },
+    "calls": {
+      "match": "\\b([a-z_][A-Za-z0-9_]*)\\s*(?=\\()",
+      "name": "entity.name.function.ondos"
+    }
+  }
+}

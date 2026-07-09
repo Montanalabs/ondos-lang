@@ -1,0 +1,55 @@
+#!/usr/bin/env bash
+# ondos — the umbrella CLI. One entry point that routes to the self-hosted tools
+# (all built by native-codegen/bootstrap.sh). Cargo-style project workflow:
+#
+#   ondos new <name>         create a new project directory and scaffold it
+#   ondos init [name]        scaffold a project in the current directory
+#   ondos add <name> <ver>   add a dependency to ondos.toml
+#   ondos info               show project metadata (name, version, author, license, deps)
+#   ondos install            install dependencies -> ondos_modules/ + ondos.lock
+#   ondos publish            publish this package to the registry
+#   ondos check  <file>      prove a program injection-safe (SAFE / UNSAFE)
+#   ondos build  <file> [-o out]   compile to a native executable
+#   ondos run    <file>      check (gate on SAFE), compile, and run
+#   ondos serve  <file|dir> [--port N]   serve a service over HTTP (CGI-style; default 8080)
+#   ondos fmt   <file|dir>...  format in place (--stdout to print, --check for CI)
+#   ondos lint   <file>      code-cleanliness diagnostics
+#   ondos doc    <file>      extract ondoc docs -> Markdown
+#   ondos version            print the toolchain version
+#   ondos help               show this help
+set -euo pipefail
+ROOT="$(cd "$(dirname "$0")" && pwd)"    # native-codegen/
+REPO="$(cd "$ROOT/.." && pwd)"           # repo root (holds VERSION)
+
+usage() {
+  echo "ondos — the injection-safe language toolchain. Commands:"
+  grep -E '^#   ondos ' "$0" | sed 's/^#   //'
+}
+
+version() {
+  local v="unknown" sha
+  [ -f "$REPO/VERSION" ] && v="$(cat "$REPO/VERSION")"
+  sha="$(git -C "$REPO" rev-parse --short HEAD 2>/dev/null || true)"
+  if [ -n "$sha" ]; then echo "ondos $v ($sha)"; else echo "ondos $v"; fi
+}
+
+cmd="${1:-help}"; shift || true
+case "$cmd" in
+  new|init|add|info|install|publish) exec "$ROOT/ondos-pkg" "$cmd" "$@" ;;
+  check)   exec "$ROOT/check"      "$@" ;;
+  build)   exec "$ROOT/ondosc"     "$@" ;;
+  fmt)     exec "$ROOT/ondos-fmt"  "$@" ;;
+  lint)    exec "$ROOT/ondos-lint" "$@" ;;
+  doc)     exec "$ROOT/ondoc"      "$@" ;;
+  serve)   exec "$ROOT/ondos-serve" "$@" ;;
+  run)
+    in="${1:-}"; [ -n "$in" ] || { echo "usage: ondos run <file.os>" >&2; exit 2; }
+    verdict="$("$ROOT/check" "$in")" || { echo "ondos: $in is $verdict — refusing to run" >&2; exit 3; }
+    bin="$(mktemp)"; trap 'rm -f "$bin"' EXIT
+    "$ROOT/ondosc" "$in" -o "$bin"
+    "$bin"
+    ;;
+  version|--version|-v|-V) version ;;
+  help|-h|--help|"") usage ;;
+  *) echo "ondos: unknown command '$cmd'" >&2; echo >&2; usage >&2; exit 2 ;;
+esac

@@ -1,10 +1,10 @@
-# The compiler and checker are GENERATED from the Eidos sources (examples/*.eide):
+# The compiler and checker are GENERATED from the Ondos sources (examples/*.os):
 # exclude them from GitHub's language stats and collapse them in diffs.
-native-codegen/eidosc.c   linguist-generated=true
+native-codegen/ondosc.c   linguist-generated=true
 native-codegen/checker.c  linguist-generated=true
 
-# Eidos source uses the `.eide` extension, which GitHub's Linguist does not yet know.
-# Until the linguist/ submission in this repo lands upstream, `.eide` files are left
-# uncounted (the language bar shows C + Shell) rather than mislabeled. `.eide` is
+# Ondos source uses the `.os` extension, which GitHub's Linguist does not yet know.
+# Until the linguist/ submission in this repo lands upstream, `.os` files are left
+# uncounted (the language bar shows C + Shell) rather than mislabeled. `.os` is
 # unclaimed by Linguist, so there is no wrong language to fall back to — a correct
-# "Eidos" label simply requires the github/linguist pull request.
+# "Ondos" label simply requires the github/linguist pull request.

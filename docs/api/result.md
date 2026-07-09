@@ -1,4 +1,4 @@
-Eidos standard library: **result**.
+Ondos standard library: **result**.
 
 A fallible outcome: `Ok(v)` or `Err(e)` — idiomatic error handling over the
 payload-carrying variant type. Helpers are prefixed `res_` (flat imports have no

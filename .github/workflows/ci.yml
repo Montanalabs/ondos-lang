@@ -13,8 +13,8 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-      # eidosc is self-hosting and the runtime is arena-allocated with no GC, so
-      # compiling the large checker (checker3.eide) transiently holds ~7 GB — just
+      # ondosc is self-hosting and the runtime is arena-allocated with no GC, so
+      # compiling the large checker (checker3.os) transiently holds ~7 GB — just
       # over a standard runner's RAM, which OOM-killed the build. Add swap for
       # headroom. (The proper fix is reducing codegen's O(n^2) string churn.)
       - name: Add swap headroom

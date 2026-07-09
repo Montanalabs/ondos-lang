@@ -1,5 +1,5 @@
-// Eidos VS Code client — launches the `eidos-lsp` language server (a small native
-// binary that shells out to the Eidos checker) and wires its diagnostics into the
+// Ondos VS Code client — launches the `ondos-lsp` language server (a small native
+// binary that shells out to the Ondos checker) and wires its diagnostics into the
 // editor. The server does all the work; this file is only the glue VS Code requires
 // (its extension host is Node, so the client must be JS — the server itself is C).
 //
@@ -15,14 +15,14 @@ let client;
 function exists(p) { try { return fs.existsSync(p); } catch (_) { return false; } }
 
 /** Walk up from `startDir`; at each ancestor look for the server inside a checkout
- *  (`native-codegen/eidos-lsp`) or a sibling `eidos-lang/` checkout. Finds the server
- *  even when the open file lives in a *different* repo than eidos-lang. */
+ *  (`native-codegen/ondos-lsp`) or a sibling `ondos-lang/` checkout. Finds the server
+ *  even when the open file lives in a *different* repo than ondos-lang. */
 function findUpward(startDir) {
   let dir = startDir;
   for (let i = 0; i < 40 && dir; i++) {
     for (const c of [
-      path.join(dir, "native-codegen", "eidos-lsp"),
-      path.join(dir, "eidos-lang", "native-codegen", "eidos-lsp"),
+      path.join(dir, "native-codegen", "ondos-lsp"),
+      path.join(dir, "ondos-lang", "native-codegen", "ondos-lsp"),
     ]) {
       if (exists(c)) return c;
     }
@@ -33,10 +33,10 @@ function findUpward(startDir) {
   return null;
 }
 
-/** Resolve the eidos-lsp executable: explicit setting → walk up from the open file
+/** Resolve the ondos-lsp executable: explicit setting → walk up from the open file
  *  and each workspace folder → standard install locations → bare name on PATH. */
 function resolveServer() {
-  const configured = workspace.getConfiguration("eidos").get("server.path");
+  const configured = workspace.getConfiguration("ondos").get("server.path");
   if (configured && configured.trim()) return configured.trim();
 
   const starts = [];
@@ -49,22 +49,22 @@ function resolveServer() {
 
   const home = process.env.HOME || "";
   for (const c of [
-    path.join(home, ".eidos", "bin", "eidos-lsp"),
-    "/usr/local/bin/eidos-lsp",
-    "/opt/eidos/native-codegen/eidos-lsp",
+    path.join(home, ".ondos", "bin", "ondos-lsp"),
+    "/usr/local/bin/ondos-lsp",
+    "/opt/ondos/native-codegen/ondos-lsp",
   ]) {
     if (exists(c)) return c;
   }
-  return "eidos-lsp"; // last resort: rely on $PATH
+  return "ondos-lsp"; // last resort: rely on $PATH
 }
 
 let out;
 
 function start(context) {
   const command = resolveServer();
-  out.appendLine(`[eidos] activating; resolved server = ${command}`);
-  if (command !== "eidos-lsp" && !exists(command)) {
-    out.appendLine(`[eidos] WARNING: server path does not exist: ${command}`);
+  out.appendLine(`[ondos] activating; resolved server = ${command}`);
+  if (command !== "ondos-lsp" && !exists(command)) {
+    out.appendLine(`[ondos] WARNING: server path does not exist: ${command}`);
   }
   const serverOptions = {
     run:   { command, transport: TransportKind.stdio },
@@ -72,37 +72,37 @@ function start(context) {
   };
   const clientOptions = {
     documentSelector: [
-      { scheme: "file", language: "eidos" },
-      { scheme: "untitled", language: "eidos" },
+      { scheme: "file", language: "ondos" },
+      { scheme: "untitled", language: "ondos" },
     ],
     outputChannel: out,   // route the client's own protocol log here too
   };
 
-  client = new LanguageClient("eidos", "Eidos Language Server", serverOptions, clientOptions);
+  client = new LanguageClient("ondos", "Ondos Language Server", serverOptions, clientOptions);
   client.start().then(
     () => {
-      out.appendLine("[eidos] language server connected ✓");
-      window.setStatusBarMessage("$(check) Eidos LSP connected", 5000);
+      out.appendLine("[ondos] language server connected ✓");
+      window.setStatusBarMessage("$(check) Ondos LSP connected", 5000);
     },
     (err) => {
-      out.appendLine(`[eidos] FAILED to start: ${err && (err.stack || err.message || err)}`);
+      out.appendLine(`[ondos] FAILED to start: ${err && (err.stack || err.message || err)}`);
       out.show(true);
       window.showErrorMessage(
-        `Eidos: could not start the language server (${command}). ` +
-        `Build it with native-codegen/bootstrap.sh, or set "eidos.server.path". (${err.message || err})`
+        `Ondos: could not start the language server (${command}). ` +
+        `Build it with native-codegen/bootstrap.sh, or set "ondos.server.path". (${err.message || err})`
       );
     }
   );
 }
 
 function activate(context) {
-  if (!workspace.getConfiguration("eidos").get("diagnostics.enable")) return;
+  if (!workspace.getConfiguration("ondos").get("diagnostics.enable")) return;
 
-  out = window.createOutputChannel("Eidos");
+  out = window.createOutputChannel("Ondos");
   context.subscriptions.push(out);
   context.subscriptions.push(
-    commands.registerCommand("eidos.restartServer", async () => {
-      out.appendLine("[eidos] restart requested");
+    commands.registerCommand("ondos.restartServer", async () => {
+      out.appendLine("[ondos] restart requested");
       if (client) { try { await client.stop(); } catch (_) {} }
       start(context);
     })

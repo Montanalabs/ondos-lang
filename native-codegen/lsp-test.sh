@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# lsp-test.sh — drive the Eidos language server (eidos-lsp) through one JSON-RPC
+# lsp-test.sh — drive the Ondos language server (ondos-lsp) through one JSON-RPC
 # session over stdio and assert it reports the right diagnostics. The server only
 # surfaces `check` verdicts, so this also guards the verdict->diagnostic mapping.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-LSP="$ROOT/native-codegen/eidos-lsp"
-[ -x "$ROOT/native-codegen/build/eidos-lsp" ] || { echo "lsp: run native-codegen/bootstrap.sh first" >&2; exit 1; }
+LSP="$ROOT/native-codegen/ondos-lsp"
+[ -x "$ROOT/native-codegen/build/ondos-lsp" ] || { echo "lsp: run native-codegen/bootstrap.sh first" >&2; exit 1; }
 
 tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT
 
@@ -13,12 +13,12 @@ tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT
 python3 - "$tmp" > "$tmp/session.bin" <<'PY'
 import sys, json
 tmp = sys.argv[1]
-uri = "file://%s/doc.eide" % tmp
+uri = "file://%s/doc.os" % tmp
 def frame(o):
     s = json.dumps(o); return "Content-Length: %d\r\n\r\n%s" % (len(s), s)
 def opendoc(text, ver):
     return {"jsonrpc":"2.0","method":"textDocument/didOpen",
-            "params":{"textDocument":{"uri":uri,"languageId":"eidos","version":ver,"text":text}}}
+            "params":{"textDocument":{"uri":uri,"languageId":"ondos","version":ver,"text":text}}}
 def hover(i, l, c):
     return {"jsonrpc":"2.0","id":i,"method":"textDocument/hover",
             "params":{"textDocument":{"uri":uri},"position":{"line":l,"character":c}}}
@@ -38,11 +38,11 @@ msgs = [
     definition(20, 2, 15),  # use of runTool on line 2 -> declared line 0
     # cross-file: import stdlib/strings and jump to a function defined there
     opendoc('grant emit\nimport strings\nprivileged { emit(join(["a"], "-")) }\n', 5),
-    definition(21, 2, 20),  # use of join -> stdlib/strings.eide
-    # polish: doc-comment hover, transitive import (eidos_ast -> strings), completion
-    opendoc('grant emit\n## Doubles its argument.\nfn dbl(x) { return x * 2 }\nimport eidos_ast\nprivileged { emit(join([dbl(1)], "-")) }\n', 6),
+    definition(21, 2, 20),  # use of join -> stdlib/strings.os
+    # polish: doc-comment hover, transitive import (ondos_ast -> strings), completion
+    opendoc('grant emit\n## Doubles its argument.\nfn dbl(x) { return x * 2 }\nimport ondos_ast\nprivileged { emit(join([dbl(1)], "-")) }\n', 6),
     hover(22, 2, 4),         # dbl -> signature + doc comment
-    definition(23, 4, 20),   # join -> transitively via eidos_ast -> strings.eide
+    definition(23, 4, 20),   # join -> transitively via ondos_ast -> strings.os
     {"jsonrpc":"2.0","id":24,"method":"textDocument/completion","params":{"textDocument":{"uri":uri},"position":{"line":4,"character":0}}},
     {"jsonrpc":"2.0","id":2,"method":"shutdown"},
     {"jsonrpc":"2.0","method":"exit"},
@@ -57,7 +57,7 @@ want() {  # want <label> <needle>
   if printf '%s' "$out" | grep -qF -- "$2"; then pass=$((pass+1)); printf '  ok     %s\n' "$1"
   else fail=$((fail+1)); printf '  FAIL   %s — missing: %s\n' "$1" "$2"; fi
 }
-want "initialize advertises server"   '"name":"eidos-lsp"'
+want "initialize advertises server"   '"name":"ondos-lsp"'
 want "textDocumentSync capability"     '"textDocumentSync":1'
 want "ILL-FORMED positioned at line 2" '"line":1'                       # 0-based
 want "division diagnostic message"     "division '/' needs decimals"
@@ -72,7 +72,7 @@ want "go-to-def: definitionProvider"   '"definitionProvider":true'
 want "go-to-def: jumps to declaration" '"id":20,"result":{"uri":'
 want "go-to-def: target line 0"        '"start":{"line":0'
 want "cross-file: def -> module file"  '"id":21,"result":{"uri":'
-want "cross-file: resolves stdlib"     'strings.eide'
+want "cross-file: resolves stdlib"     'strings.os'
 want "hover: shows doc comment"        'Doubles its argument'
 want "transitive: def via re-import"   '"id":23,"result":{"uri":'
 want "completion: provider advertised" '"completionProvider":'

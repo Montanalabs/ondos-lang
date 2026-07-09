@@ -1,4 +1,4 @@
-Eidos standard library: **option**.
+Ondos standard library: **option**.
 
 An optional value: `Some(v)` or `None` — idiomatic absence handling over the
 payload-carrying variant type. Helpers are prefixed `opt_` (flat imports have no

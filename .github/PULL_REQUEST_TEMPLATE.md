@@ -11,10 +11,10 @@ Briefly describe the change and the motivation. Link any related issue (`Closes 
 
 ## Checklist
 
-- [ ] `native-codegen/bootstrap.sh` passes — including **`OK: eidosc.c reproduces itself byte-for-byte`** (I regenerated the committed C if I touched the compiler/checker sources)
+- [ ] `native-codegen/bootstrap.sh` passes — including **`OK: ondosc.c reproduces itself byte-for-byte`** (I regenerated the committed C if I touched the compiler/checker sources)
 - [ ] `native-codegen/test.sh` is green (native regression + linter + formatter)
 - [ ] I preserved **THE INVARIANT** — no path lets tainted data reach a sink/branch/trusted position without crossing `extract` (no soundness hole)
-- [ ] Sources are formatted (`native-codegen/eidos-fmt -w`) and lint-clean (`native-codegen/eidos-lint`)
+- [ ] Sources are formatted (`native-codegen/ondos-fmt -w`) and lint-clean (`native-codegen/ondos-lint`)
 - [ ] Docs updated if behavior, flags, or the language changed; `CHANGELOG.md` noted for user-facing changes
 
 ## Notes for reviewers

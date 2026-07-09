@@ -2,7 +2,7 @@ name: release
 
 # On a version tag, build the toolchain with cc on each target platform and upload the
 # prebuilt binaries as release assets. The installer's opt-in fast path
-# (EIDOS_VERSION=<tag>|latest) downloads these instead of building from source; the
+# (ONDOS_VERSION=<tag>|latest) downloads these instead of building from source; the
 # default install (tracking a branch) still builds from source.
 #
 # macOS ships a UNIVERSAL binary (arm64 + x86_64) built on the Apple-Silicon runner: it
@@ -53,15 +53,15 @@ jobs:
 
       - name: Smoke test the built binaries
         run: |
-          native-codegen/check examples/agent_safe.eide
-          native-codegen/eidos version
+          native-codegen/check examples/agent_safe.os
+          native-codegen/ondos version
 
       - name: Package prebuilt toolchain
         run: |
           pack() {   # pack <os-arch>
-            asset="eidos-$1.tar.gz"
+            asset="ondos-$1.tar.gz"
             # Everything the installed toolchain needs at run time, including the freshly
-            # built native-codegen/build/ binaries and the runtime headers eidosc uses.
+            # built native-codegen/build/ binaries and the runtime headers ondosc uses.
             tar czf "$asset" native-codegen VERSION stdlib examples editors README.md LICENSE
             if command -v sha256sum >/dev/null; then sha256sum "$asset" > "$asset.sha256"
             else shasum -a 256 "$asset" > "$asset.sha256"; fi
@@ -77,5 +77,5 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           files: |
-            eidos-*.tar.gz
-            eidos-*.tar.gz.sha256
+            ondos-*.tar.gz
+            ondos-*.tar.gz.sha256

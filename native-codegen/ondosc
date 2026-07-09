@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# ondosc <file.os> [-o out] — compile an Ondos program to a native executable
+# using ONLY the native `ondosc` compiler and `cc` (no Rust VM, no Python).
+#
+# Safety note: this is the CODEGEN step. Prove the program safe first with
+# `ondos check <file.os>` (the checker gates codegen, exactly as on the VM path).
+set -euo pipefail
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+ONDOSC="$ROOT/native-codegen/build/ondosc"
+RT="$ROOT/native-codegen/runtime"
+[ -x "$ONDOSC" ] || { echo "ondosc: run native-codegen/bootstrap.sh first" >&2; exit 1; }
+
+in="${1:-}"; [ -n "$in" ] || { echo "usage: ondosc <file.os> [-o out]" >&2; exit 2; }
+out="a.out"; [ "${2:-}" = "-o" ] && out="${3:?-o needs a path}"
+
+tmp="$(mktemp).c"; trap 'rm -f "$tmp"' EXIT
+# Resolve imports from the project's installed packages (ondos_modules/, next to
+# the input file), then the bundled examples + stdlib.
+dir="$(cd "$(dirname "$in")" && pwd)"
+ONDOS_INPUT="$in" ONDOS_MODPATH="$dir:$dir/src:$dir/ondos_modules:$ROOT/examples:$ROOT/stdlib" ONDOS_RAW_EMIT=1 "$ONDOSC" > "$tmp"
+cc -O2 -pthread -I "$RT" "$tmp" -o "$out"

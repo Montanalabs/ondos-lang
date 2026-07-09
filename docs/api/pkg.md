@@ -1,6 +1,6 @@
-The Eidos package manager (`eidos-pkg`), written in Eidos. Resolves path,
+The Ondos package manager (`ondos-pkg`), written in Ondos. Resolves path,
 versioned/registry, and git dependencies (with caret semver + transitive
-resolution) into `eidos_modules/` and writes `eidos.lock`; also `publish`.
+resolution) into `ondos_modules/` and writes `ondos.lock`; also `publish`.
 - **@requires** loadSource, writeFile — read manifests, write modules + lockfile
 - **@effect** io — filesystem
 - **@effect** net — fetches registry/git dependencies (curl/git via runCmd)
@@ -34,8 +34,8 @@ Parse a manifest's `dep` lines into dependency records `{name, kind, val, rev}`.
 ### `fn _install_deps(deps, i, st, registry)`
 
 Transitively install a list of dependencies (DFS): resolve each (path / registry
-version / git), copy its modules into `eidos_modules/`, dedup by name, detect
-version conflicts, and recurse into each installed package's own `eidos.toml`.
+version / git), copy its modules into `ondos_modules/`, dedup by name, detect
+version conflicts, and recurse into each installed package's own `ondos.toml`.
 - **@param** deps — dependency records to install
 - **@param** st — the running state `PkgSt(names, vers, lock, err)`
 - **@param** registry — the registry path or http URL

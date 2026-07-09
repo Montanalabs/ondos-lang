@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# ondos-info <file.os> — emit hover facts (type domains, grants, variants) for the
+# language server. One tab-separated fact per line. cc only.
+set -euo pipefail
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+BIN="$ROOT/native-codegen/build/ondos-info"
+[ -x "$BIN" ] || { echo "ondos-info: run native-codegen/bootstrap.sh first" >&2; exit 1; }
+in="${1:-}"; [ -n "$in" ] || { echo "usage: ondos-info <file.os>" >&2; exit 2; }
+dir="$(cd "$(dirname "$in")" && pwd)"
+ONDOS_INPUT="$in" ONDOS_MODPATH="$dir:$dir/ondos_modules:$ROOT/examples:$ROOT/stdlib" ONDOS_RAW_EMIT=1 "$BIN"

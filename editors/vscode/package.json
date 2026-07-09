@@ -1,13 +1,13 @@
 {
-  "name": "eidos",
-  "displayName": "Eidos",
-  "description": "Eidos \u2014 the injection-safe language (.eide): syntax highlighting + live diagnostics from the Eidos checker (LSP).",
-  "version": "1.2.0",
+  "name": "ondos",
+  "displayName": "Ondos",
+  "description": "Ondos — the injection-safe language (.os): syntax highlighting + live diagnostics from the Ondos checker (LSP).",
+  "version": "1.6.0",
   "publisher": "montanalabs",
   "license": "Apache-2.0",
   "repository": {
     "type": "git",
-    "url": "https://github.com/Montanalabs/eidos-lang"
+    "url": "https://github.com/Montanalabs/ondos-lang"
   },
   "engines": {
     "vscode": "^1.82.0"
@@ -17,7 +17,7 @@
     "Linters"
   ],
   "activationEvents": [
-    "onLanguage:eidos"
+    "onLanguage:ondos"
   ],
   "main": "./extension.js",
   "dependencies": {
@@ -26,38 +26,37 @@
   "contributes": {
     "languages": [
       {
-        "id": "eidos",
+        "id": "ondos",
         "aliases": [
-          "Eidos",
-          "eidos"
+          "Ondos",
+          "ondos"
         ],
         "extensions": [
-          ".eide",
-          ".eidos"
+          ".os"
         ],
         "configuration": "./language-configuration.json",
         "icon": {
-          "light": "./icons/eidos-mark-light.svg",
-          "dark": "./icons/eidos-mark-dark.svg"
+          "light": "./icons/ondos-mark-light.svg",
+          "dark": "./icons/ondos-mark-dark.svg"
         }
       }
     ],
     "grammars": [
       {
-        "language": "eidos",
-        "scopeName": "source.eidos",
-        "path": "./syntaxes/eidos.tmLanguage.json"
+        "language": "ondos",
+        "scopeName": "source.ondos",
+        "path": "./syntaxes/ondos.tmLanguage.json"
       }
     ],
     "configuration": {
-      "title": "Eidos",
+      "title": "Ondos",
       "properties": {
-        "eidos.server.path": {
+        "ondos.server.path": {
           "type": "string",
           "default": "",
-          "markdownDescription": "Path to the `eidos-lsp` language-server executable. Leave empty to auto-detect: `native-codegen/eidos-lsp` in the workspace, then `eidos-lsp` on your `PATH`."
+          "markdownDescription": "Path to the `ondos-lsp` language-server executable. Leave empty to auto-detect: `native-codegen/ondos-lsp` in the workspace, then `ondos-lsp` on your `PATH`."
         },
-        "eidos.diagnostics.enable": {
+        "ondos.diagnostics.enable": {
           "type": "boolean",
           "default": true,
           "description": "Show live checker diagnostics (SAFE / UNSAFE / ILL-FORMED / PARSE ERROR) as you type."
@@ -66,8 +65,8 @@
     },
     "commands": [
       {
-        "command": "eidos.restartServer",
-        "title": "Eidos: Restart Language Server"
+        "command": "ondos.restartServer",
+        "title": "Ondos: Restart Language Server"
       }
     ]
   }

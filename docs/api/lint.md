@@ -1,4 +1,4 @@
-The Eidos linter: reports code-cleanliness issues (NOT safety — that is `check`).
+The Ondos linter: reports code-cleanliness issues (NOT safety — that is `check`).
 Reads a program via `loadSource`, scans for the `else if` footgun at the token
 level (before parsing, which would otherwise hang), then walks the AST for
 unused bindings, unused parameters, and unreachable code after `return`.

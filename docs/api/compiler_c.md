@@ -1,4 +1,4 @@
-The compiler driver: reads a program from `loadSource("input.eide")`, resolves its
-`import`s, and emits the C translation (via `codegen_c`). Compiled to `eidosc`.
+The compiler driver: reads a program from `loadSource("input.os")`, resolves its
+`import`s, and emits the C translation (via `codegen_c`). Compiled to `ondosc`.
 - **@requires** loadSource — reads the input program + its modules
 - **@effect** io — emits the generated C

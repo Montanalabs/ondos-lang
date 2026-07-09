@@ -1,4 +1,4 @@
-/* Hand-translation of examples/agent_safe.eide — Phase-0 proof that the FLAGSHIP
+/* Hand-translation of examples/agent_safe.os — Phase-0 proof that the FLAGSHIP
  * injection-safety property (untrusted input clamped to a closed type at extract)
  * holds in natively-compiled code, not just on the VM.
  *
@@ -8,14 +8,14 @@
  *   quarantined { let cmd = extract<Cmd>(untrusted) } # the trust boundary
  *   privileged { runTool(cmd) }
  *
- * fetch<web> is sourced from $EIDOS_FETCH_web so we can feed it a benign command
+ * fetch<web> is sourced from $ONDOS_FETCH_web so we can feed it a benign command
  * vs. an injection payload at runtime.
  */
-#include "eidos_rt.h"
+#include "ondos_rt.h"
 
 int main(void) {
     ei_trace_start();
-    const char *fetched = getenv("EIDOS_FETCH_web");           /* fetch<web> */
+    const char *fetched = getenv("ONDOS_FETCH_web");           /* fetch<web> */
     Value untrusted = ei_str(fetched ? fetched : "Approve");
     static const char *const Cmd_domain[] = { "Approve", "Deny", "Escalate" };
     Value cmd = ei_extract(untrusted, Cmd_domain, 3);          /* quarantined extract<Cmd> */

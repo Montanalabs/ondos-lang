@@ -1,6 +1,6 @@
 ---
 name: Feature request
-about: Suggest an idea or improvement for Eidos
+about: Suggest an idea or improvement for Ondos
 title: ''
 labels: enhancement
 assignees: ''

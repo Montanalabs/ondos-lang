@@ -1,5 +1,5 @@
-The native (C) back-end: walks the eidos_ast AST and emits C against the runtime
-shim (native-codegen/runtime/eidos_rt.h), plus module-import resolution.
+The native (C) back-end: walks the ondos_ast AST and emits C against the runtime
+shim (native-codegen/runtime/ondos_rt.h), plus module-import resolution.
 - **@pure**
 
 ### `fn gen_expr(nd, cx)`
@@ -32,7 +32,7 @@ runs the top-level body on a large-stack thread.
 
 ### `fn compile_c(src)`
 
-Compile Eidos source to a complete C program: resolve `import`s, then emit.
+Compile Ondos source to a complete C program: resolve `import`s, then emit.
 The top-level entry of the C back-end.
 - **@param** src — the program source (with its imports resolvable via loadSource)
 - **@returns** — the generated C, as a string

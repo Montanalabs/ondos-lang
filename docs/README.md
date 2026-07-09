@@ -1,6 +1,6 @@
-# Eidos documentation
+# Ondos documentation
 
-Eidos is a language where **trust (information-flow taint)** and **capabilities /
+Ondos is a language where **trust (information-flow taint)** and **capabilities /
 consequences** are first-class in the type system, so prompt-injection is
 *unrepresentable* rather than merely detected. These pages document the language,
 its toolchain, and its safety model.
@@ -10,18 +10,18 @@ its toolchain, and its safety model.
 - **[Injection-safe agents](injection-safe-agent.md)** — the motivating example:
   build an agent whose untrusted input structurally cannot reach a tool, proven at
   compile time and clamped again at run time.
-- **[Packages](package-manager.md)** — `eidos-pkg`, the native, self-hosted
+- **[Packages](package-manager.md)** — `ondos-pkg`, the native, self-hosted
   dependency manager: manifests, path/registry/git deps, and the registry layout.
-- **[Linter](linter.md)** — `eidos-lint`, code-cleanliness diagnostics (unused
+- **[Linter](linter.md)** — `ondos-lint`, code-cleanliness diagnostics (unused
   bindings/parameters, unreachable code, and the `else if` footgun).
-- **[Formatter](formatter.md)** — `eidos-fmt`, canonical gofmt-style layout that
+- **[Formatter](formatter.md)** — `ondos-fmt`, canonical gofmt-style layout that
   preserves comments and can never change meaning.
 
 ## Reference
 
 - **[API reference](api/README.md)** — the standard library and the self-hosted
   toolchain, generated from their source.
-- **[eidoc](eidoc.md)** — the documentation convention (comment forms and safety
+- **[ondoc](ondoc.md)** — the documentation convention (comment forms and safety
   tags) and the generator that turns it into Markdown.
 
 ## Security

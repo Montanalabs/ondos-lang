@@ -1,4 +1,4 @@
-Eidos standard library: **math**.
+Ondos standard library: **math**.
 
 Pure integer math built on recursion + the arithmetic builtins (`abs`/`min`/
 `max`/`mod`). Public API: `square`, `cube`, `pow`, `factorial`, `gcd`,

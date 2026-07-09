@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+# ondos serve <main.os | project-dir> [--port N] — serve an Ondos service over HTTP.
+# Maps each request's URL path -> route and body -> untrusted input, running the compiled
+# service in a FRESH process per request (CGI-style). The untrusted body is passed via an
+# env var, never the command line, so the injection-safety boundary holds. Refuses to serve
+# a program that is not SAFE. Default port 8080 (override with --port or $ONDOS_PORT).
+set -euo pipefail
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+CC="${CC:-}"; [ -n "$CC" ] || { for c in cc gcc clang; do command -v "$c" >/dev/null && { CC="$c"; break; }; done; }
+[ -n "$CC" ] || { echo "ondos serve: need a C compiler (cc/gcc/clang)" >&2; exit 1; }
+
+target=""; port="${ONDOS_PORT:-8080}"
+while [ "$#" -gt 0 ]; do
+  case "$1" in
+    --port|-p) port="${2:?--port needs a number}"; shift 2 ;;
+    *) target="$1"; shift ;;
+  esac
+done
+[ -n "$target" ] || { echo "usage: ondos serve <main.os | dir> [--port N]" >&2; exit 2; }
+if [ -d "$target" ]; then main="$target/main.os"; else main="$target"; fi
+[ -f "$main" ] || { echo "ondos serve: no such file: $main" >&2; exit 2; }
+
+OUT="$ROOT/native-codegen/build"; mkdir -p "$OUT"
+httpd="$OUT/ondos-httpd"; src="$ROOT/native-codegen/ondos_httpd.c"
+if [ ! -x "$httpd" ] || [ "$src" -nt "$httpd" ]; then "$CC" -O2 "$src" -o "$httpd"; fi
+
+# Gate on SAFE (like `ondos run`), then compile the service to a native binary.
+verdict="$("$ROOT/native-codegen/check" "$main")" || { echo "ondos serve: $main is $verdict — refusing to serve" >&2; exit 3; }
+bin="$OUT/.serve-$(basename "$(dirname "$main")").bin"
+"$ROOT/native-codegen/ondosc" "$main" -o "$bin"
+
+echo "ondos serve: $main is $verdict"
+echo "  curl -X POST http://127.0.0.1:$port/<route> -d '<input>'"
+exec "$httpd" "$port" "$bin"

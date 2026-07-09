@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# ondos-lsp — the Ondos Language Server (LSP, JSON-RPC over stdio).
+# Editors launch this; it surfaces `ondos check` verdicts as live diagnostics.
+# Point your editor's Ondos server command at this script. cc only — no Node in
+# the server itself (the VS Code client is the only JS, under editors/vscode).
+set -euo pipefail
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+BIN="$ROOT/native-codegen/build/ondos-lsp"
+[ -x "$BIN" ] || { echo "ondos-lsp: run native-codegen/bootstrap.sh first" >&2; exit 1; }
+exec env ONDOS_CHECK="$ROOT/native-codegen/check" ONDOS_INFO="$ROOT/native-codegen/ondos-info" ONDOS_ROOT="$ROOT" "$BIN" "$@"

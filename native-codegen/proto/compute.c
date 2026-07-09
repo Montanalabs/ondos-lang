@@ -1,12 +1,12 @@
-/* Hand-translation of examples/compute.eide — Phase-0 proof that an Eidos program
+/* Hand-translation of examples/compute.os — Phase-0 proof that an Ondos program
  * compiles to a standalone native executable (no Rust VM, no Python) with a trace
- * byte-identical to `eidos run`. The Eidos->C generator will emit exactly this.
+ * byte-identical to `ondos run`. The Ondos->C generator will emit exactly this.
  *
  *   grant emit
  *   let a = 21
  *   privileged { emit(a + a) }
  */
-#include "eidos_rt.h"
+#include "ondos_rt.h"
 
 int main(void) {
     ei_trace_start();

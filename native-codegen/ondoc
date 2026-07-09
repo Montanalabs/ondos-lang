@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# ondoc <file.os> — extract ondoc documentation comments to Markdown (stdout).
+# The generator (examples/ondoc.os) is compiled to a native binary; cc only.
+set -euo pipefail
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+BIN="$ROOT/native-codegen/build/ondoc"
+[ -x "$BIN" ] || { echo "ondoc: run native-codegen/bootstrap.sh first" >&2; exit 1; }
+in="${1:-}"; [ -n "$in" ] || { echo "usage: ondoc <file.os>" >&2; exit 2; }
+ONDOS_INPUT="$in" ONDOS_RAW_EMIT=1 "$BIN"

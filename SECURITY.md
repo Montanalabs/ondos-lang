@@ -2,7 +2,7 @@
 
 ## Status: preview — not externally audited
 
-Eidos is a **preview**. Its central safety claim — that a program which passes
+Ondos is a **preview**. Its central safety claim — that a program which passes
 `check` cannot launder untrusted (tainted) data to a sink, control-flow decision,
 or trusted position without crossing an `extract<ClosedType>` boundary — is backed
 by the checker's design and a native regression suite. It has **not** been reviewed
@@ -17,11 +17,11 @@ and is not defended.
 Please report suspected vulnerabilities **privately**. Do not open a public issue
 for a security problem.
 
-- Email: **info@montanalabs.ai** with subject `eidos security`.
+- Email: **info@montanalabs.ai** with subject `ondos security`.
 - Include: the program or input, the observed behavior, and the expected behavior.
 
 The highest-severity class is a **soundness hole**: a program that launders tainted
-data to an effect/sink/branch yet is reported `SAFE`. A minimal `.eide` reproducer
+data to an effect/sink/branch yet is reported `SAFE`. A minimal `.os` reproducer
 plus the `native-codegen/check` output is ideal.
 
 We aim to acknowledge reports within a few business days.
@@ -29,10 +29,10 @@ We aim to acknowledge reports within a few business days.
 ## Reproducibility of the trusted core
 
 The checker and compiler are checked in as generated C (`native-codegen/checker.c`,
-`native-codegen/eidosc.c`) and are **self-hosting**: `native-codegen/bootstrap.sh`
-builds the compiler with `cc`, then confirms it recompiles its own Eidos source to
-a byte-identical `eidosc.c` and reproduces the checked-in `checker.c`. So the
-trusted core is not an opaque blob — it reproduces from Eidos source.
+`native-codegen/ondosc.c`) and are **self-hosting**: `native-codegen/bootstrap.sh`
+builds the compiler with `cc`, then confirms it recompiles its own Ondos source to
+a byte-identical `ondosc.c` and reproduces the checked-in `checker.c`. So the
+trusted core is not an opaque blob — it reproduces from Ondos source.
 
 ## Hardening in place
 

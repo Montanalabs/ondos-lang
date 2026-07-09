@@ -1,0 +1,58 @@
+#!/usr/bin/env bash
+# ondos-pkg — the Ondos project/package manager. Scaffold a project, add deps, install
+# them into ./ondos_modules/ (+ ./ondos.lock), or publish to a registry. It is itself an
+# Ondos program compiled to a native binary (examples/pkg.os -> build/ondos-pkg); no
+# Rust VM, no Python. Run it from a project directory (the one holding ondos.toml).
+#
+#   ondos-pkg new  <name>        create ./<name>/ and scaffold a project inside it
+#   ondos-pkg init [name]        scaffold in the current dir (name = dir): ondos.toml + main.os + .gitignore
+#   ondos-pkg add <name> <ver>   add a registry dep (or: add <name> path <dir> | git <url> <rev>)
+#   ondos-pkg install            resolve + install deps -> ondos_modules/ + ondos.lock
+#   ondos-pkg publish            publish this package to $ONDOS_REGISTRY
+set -euo pipefail
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+PKG="$ROOT/native-codegen/build/ondos-pkg"
+[ -x "$PKG" ] || { echo "ondos-pkg: run native-codegen/bootstrap.sh first" >&2; exit 1; }
+# Registry: $ONDOS_REGISTRY (file-based index or http URL), default ~/.ondos/registry.
+: "${ONDOS_REGISTRY:=$HOME/.ondos/registry}"
+# ONDOS_RAW_EMIT: print emit()s as plain text, not the trace-JSON wrapper.
+export ONDOS_REGISTRY ONDOS_RAW_EMIT=1 ONDOS_PKG_CMD ONDOS_PKG_NAME ONDOS_PKG_ADD ONDOS_PKG_AUTHOR
+# Author default for scaffolding (init/new): derive from git config if present.
+if [ -z "${ONDOS_PKG_AUTHOR:-}" ]; then
+  gn="$(git config user.name 2>/dev/null || true)"; ge="$(git config user.email 2>/dev/null || true)"
+  if [ -n "$gn" ] && [ -n "$ge" ]; then ONDOS_PKG_AUTHOR="$gn <$ge>"; elif [ -n "$gn" ]; then ONDOS_PKG_AUTHOR="$gn"; fi
+fi
+
+cmd="${1:-install}"; shift || true
+name=""
+case "$cmd" in
+  new)
+    name="${1:-}"; [ -n "$name" ] || { echo "usage: ondos-pkg new <name>" >&2; exit 2; }
+    if [ -e "$name" ] && [ -n "$(ls -A -- "$name" 2>/dev/null)" ]; then
+      echo "ondos-pkg: '$name' already exists and is not empty" >&2; exit 2
+    fi
+    mkdir -p -- "$name" && cd -- "$name"
+    ONDOS_PKG_CMD=init ONDOS_PKG_NAME="$name"
+    ;;
+  init)
+    ONDOS_PKG_CMD=init
+    ONDOS_PKG_NAME="${1:-$(basename "$(pwd)")}"
+    ;;
+  add)
+    [ -n "${1:-}" ] || { echo "usage: ondos-pkg add <name> <version> | <name> path <dir> | <name> git <url> <rev>" >&2; exit 2; }
+    ONDOS_PKG_CMD=add
+    ONDOS_PKG_ADD="$*"
+    ;;
+  info|install|publish)
+    [ -f ondos.toml ] || { echo "ondos-pkg: no ondos.toml in $(pwd) — run 'ondos init' first" >&2; exit 2; }
+    ONDOS_PKG_CMD="$cmd"
+    ;;
+  *) echo "usage: ondos-pkg [new <name> | init [name] | add <spec> | info | install | publish]" >&2; exit 2 ;;
+esac
+if [ "$cmd" = new ]; then
+  "$PKG" >/dev/null   # the "initialized" detail is subsumed by the "created" line below
+  printf 'ondos: created %s/ — cd %s && ondos run main.os\n' "$name" "$name"
+else
+  out="$("$PKG")"                                   # emit() has no trailing newline; add one
+  if [ -n "$out" ]; then printf '%s\n' "$out"; fi
+fi
