@@ -7,7 +7,7 @@ other language icon (Python, TypeScript, Rust, …). Material icons are the "off
 path — `contributes.languages.icon` in our own extension is only a *fallback* VS Code
 shows when the active file-icon theme has no icon for the file type.
 
-- [`ondos.svg`](ondos.svg) — the icon: an **O** mark in the Ondos teal `#4A9EAB`,
+- [`ondos.svg`](ondos.svg) — the icon: the Ondos wave mark in the brand teal `#4A9EAB`,
   24×24 viewBox, per Material's icon spec.
 
 ## How to submit the PR
@@ -32,5 +32,5 @@ Once merged, every Material Icon Theme user gets a correctly-sized, natively-pla
 ## Meanwhile
 
 Until that lands, our VS Code extension ships a language-icon **fallback**
-(`editors/vscode/icons/ondos-mark-{light,dark}.svg`) — a clean, centered O that VS Code
+(`editors/vscode/icons/ondos-mark-{light,dark}.svg`) — the clean wave mark that VS Code
 positions itself. It only appears for users whose file-icon theme lacks a `.os` icon.
