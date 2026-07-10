@@ -309,7 +309,7 @@ static char *lookup_fact(const char *facts, const char *id){
       if(rank<best_rank){
         free(best);
         Buf mb; buf_init(&mb);
-        if(rank==0){ buf_puts(&mb,"**type "); buf_puts(&mb,name); buf_puts(&mb,"**\n\n```eide\n"); buf_puts(&mb,name); buf_puts(&mb," = "); buf_puts(&mb,info); buf_puts(&mb,"\n```\n\nA closed type is the only valid `extract<T>` target — extraction confines untrusted input to this finite domain."); }
+        if(rank==0){ buf_puts(&mb,"**type "); buf_puts(&mb,name); buf_puts(&mb,"**\n\n```wave\n"); buf_puts(&mb,name); buf_puts(&mb," = "); buf_puts(&mb,info); buf_puts(&mb,"\n```\n\nA closed type is the only valid `extract<T>` target — extraction confines untrusted input to this finite domain."); }
         else if(rank==1){ buf_puts(&mb,"**capability `"); buf_puts(&mb,name); buf_puts(&mb,"`**\n\n"); if(*info){ buf_puts(&mb,"Modifiers: `"); buf_puts(&mb,info); buf_puts(&mb,"`"); } else buf_puts(&mb,"No modifiers — a plain effect."); buf_puts(&mb,"\n\nCallable only inside a `privileged` (or `commit`) block."); }
         else if(rank==2){ buf_puts(&mb,"**function** `"); buf_puts(&mb,info); buf_puts(&mb,"`"); }
         else { buf_puts(&mb,"**`"); buf_puts(&mb,name); buf_puts(&mb,"`** — variant of type `"); buf_puts(&mb,info); buf_puts(&mb,"`"); }

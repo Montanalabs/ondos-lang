@@ -18,7 +18,7 @@ shows when the active file-icon theme has no icon for the file type.
 3. Register the file icon — add an entry to `src/icons/fileIcons.ts`:
 
    ```ts
-   { name: 'ondos', fileExtensions: ['eide'] },
+   { name: 'ondos', fileExtensions: ['wave'] },
    ```
 
    (Optionally also map the language id: `languageIds: ['ondos']`.)
