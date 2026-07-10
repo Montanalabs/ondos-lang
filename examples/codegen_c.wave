@@ -73,7 +73,7 @@ fn quoted_join(xs, i) {
     else { return ", " + cstr(xs[i]) + quoted_join(xs, i + 1) }
   }
 }
-# Flat name domains for ALL-NULLARY closed types (the fast `ei_extract` path).
+# Flat name domains for ALL-NULLARY closed types (the fast `on_extract` path).
 fn emit_domains(ss, i, acc) {
   if i >= len(ss) { return acc }
   else {
@@ -89,7 +89,7 @@ fn emit_domains(ss, i, acc) {
 }
 
 # --- typed closed-type descriptors (for extract<T> where T carries payloads) ---
-# A closed type's variants and payload TYPES are emitted as EiType/EiVariant tables
+# A closed type's variants and payload TYPES are emitted as OnType/OnVariant tables
 # so the runtime can parse `Head(a, b)` and validate each payload recursively. Only
 # genuinely CLOSED types get a descriptor: every transitive payload must itself be a
 # declared closed type. That excludes ordinary ADTs (whose payload slots are field
@@ -144,7 +144,7 @@ fn payloads_closed(ss, pl, j, seen) {
     else { return false }
   }
 }
-# The closed types with payloads that may be extract targets (-> ei_extract_typed).
+# The closed types with payloads that may be extract targets (-> on_extract_typed).
 fn payload_roots(ss, i, acc) {
   if i >= len(ss) { return acc }
   else {
@@ -192,7 +192,7 @@ fn add_payloads(ss, pl, j, set) {
 # Emit forward declarations, then the descriptor definitions, for the whole set.
 fn emit_fwds(set, i) {
   if i >= len(set) { return "" }
-  else { return "static const EiType " + set[i] + "_type;\n" + emit_fwds(set, i + 1) }
+  else { return "static const OnType " + set[i] + "_type;\n" + emit_fwds(set, i + 1) }
 }
 fn ptype_refs(pl, i) {
   if i >= len(pl) { return "" }
@@ -206,7 +206,7 @@ fn arg_arrays(tname, vnames, ptypess, i) {
   else {
     if len(ptypess[i]) == 0 { return arg_arrays(tname, vnames, ptypess, i + 1) }
     else {
-      return "static const EiType *const " + tname + "_" + vnames[i] + "_args[] = { " + ptype_refs(ptypess[i], 0) + " };\n"
+      return "static const OnType *const " + tname + "_" + vnames[i] + "_args[] = { " + ptype_refs(ptypess[i], 0) + " };\n"
            + arg_arrays(tname, vnames, ptypess, i + 1)
     }
   }
@@ -229,25 +229,25 @@ fn emit_descs(ss, set, i) {
     let vnames = get_vnames(ss, tname, 0)
     let ptypess = get_ptypes(ss, tname, 0)
     return arg_arrays(tname, vnames, ptypess, 0)
-         + "static const EiVariant " + tname + "_vs[] = { " + variant_rows(tname, vnames, ptypess, 0) + "};\n"
-         + "static const EiType " + tname + "_type = { " + int_str(len(vnames)) + ", " + tname + "_vs };\n"
+         + "static const OnVariant " + tname + "_vs[] = { " + variant_rows(tname, vnames, ptypess, 0) + "};\n"
+         + "static const OnType " + tname + "_type = { " + int_str(len(vnames)) + ", " + tname + "_vs };\n"
          + emit_descs(ss, set, i + 1)
   }
 }
 
 # --- expressions --------------------------------------------------------------
 fn c_binop(op) {
-  if op == "+" { return "ei_add" }
-  else { if op == "-" { return "ei_sub" }
-  else { if op == "*" { return "ei_mul" }
-  else { if op == "/" { return "ei_div" }
-  else { if op == "==" { return "ei_eq" }
-  else { if op == "!=" { return "ei_ne" }
-  else { if op == "<" { return "ei_lt" }
-  else { if op == "<=" { return "ei_le" }
-  else { if op == ">" { return "ei_gt" }
-  else { if op == ">=" { return "ei_ge" }
-  else { return "ei_add" } } } } } } } } } }
+  if op == "+" { return "on_add" }
+  else { if op == "-" { return "on_sub" }
+  else { if op == "*" { return "on_mul" }
+  else { if op == "/" { return "on_div" }
+  else { if op == "==" { return "on_eq" }
+  else { if op == "!=" { return "on_ne" }
+  else { if op == "<" { return "on_lt" }
+  else { if op == "<=" { return "on_le" }
+  else { if op == ">" { return "on_gt" }
+  else { if op == ">=" { return "on_ge" }
+  else { return "on_add" } } } } } } } } } }
 }
 # Scale a decimal literal like "10.50" to its fixed-point int string "105000"
 # (scale 4). Built with string ops (no str_to_int here) and leading zeros
@@ -272,56 +272,56 @@ fn dec_scaled(v) {
 ## @pure
 fn gen_expr(nd, cx) {
   match nd {
-    IntLit(v) => { return "ei_int(" + v + ")" }
-    DecLit(v) => { return "ei_dec(" + dec_scaled(v) + ")" }
-    StrLit(sv) => { return "ei_str(" + cstr(sv) + ")" }
-    BoolLit(bv) => { if bv == "true" { return "ei_bool(1)" } else { return "ei_bool(0)" } }
+    IntLit(v) => { return "on_int(" + v + ")" }
+    DecLit(v) => { return "on_dec(" + dec_scaled(v) + ")" }
+    StrLit(sv) => { return "on_str(" + cstr(sv) + ")" }
+    BoolLit(bv) => { if bv == "true" { return "on_bool(1)" } else { return "on_bool(0)" } }
     VarRef(nm) => {
-      if is_variant(nm) { return "ei_enum(" + cstr(nm) + ")" }
+      if is_variant(nm) { return "on_enum(" + cstr(nm) + ")" }
       else {
         # a bare function name used as a VALUE -> a first-class function value
-        if includes(cx.fns, nm) { return "ei_fn(" + cstr(nm) + ", (void*)f_" + nm + ")" }
+        if includes(cx.fns, nm) { return "on_fn(" + cstr(nm) + ", (void*)f_" + nm + ")" }
         else { return "v_" + nm }
       }
     }
     Bin(op, l, r) => {
       # `and`/`or` map to C &&/|| so short-circuit evaluation is preserved.
-      if op == "and" { return "ei_bool(ei_truthy(" + gen_expr(l, cx) + ") && ei_truthy(" + gen_expr(r, cx) + "))" }
+      if op == "and" { return "on_bool(on_truthy(" + gen_expr(l, cx) + ") && on_truthy(" + gen_expr(r, cx) + "))" }
       else {
-        if op == "or" { return "ei_bool(ei_truthy(" + gen_expr(l, cx) + ") || ei_truthy(" + gen_expr(r, cx) + "))" }
+        if op == "or" { return "on_bool(on_truthy(" + gen_expr(l, cx) + ") || on_truthy(" + gen_expr(r, cx) + "))" }
         else { return c_binop(op) + "(" + gen_expr(l, cx) + ", " + gen_expr(r, cx) + ")" }
       }
     }
     Call(nm, ar) => {
       if is_variant(nm) {
         # enum construction with payloads (nullary variants arrive as VarRef)
-        if len(ar) == 0 { return "ei_enum(" + cstr(nm) + ")" }
-        else { return "ei_enumv(" + cstr(nm) + ", (Value[]){" + gen_arglist(ar, 0, cx) + "}, " + int_str(len(ar)) + ")" }
+        if len(ar) == 0 { return "on_enum(" + cstr(nm) + ")" }
+        else { return "on_enumv(" + cstr(nm) + ", (Value[]){" + gen_arglist(ar, 0, cx) + "}, " + int_str(len(ar)) + ")" }
       } else { return gen_callexpr(nm, ar, cx) }
     }
     RecLit(fnames, fvals) => {
-      if len(fnames) == 0 { return "ei_rec(0, 0, 0)" }
-      else { return "ei_rec((const char*[]){" + quoted_join(fnames, 0) + "}, (Value[]){" + gen_arglist(fvals, 0, cx) + "}, " + int_str(len(fnames)) + ")" }
+      if len(fnames) == 0 { return "on_rec(0, 0, 0)" }
+      else { return "on_rec((const char*[]){" + quoted_join(fnames, 0) + "}, (Value[]){" + gen_arglist(fvals, 0, cx) + "}, " + int_str(len(fnames)) + ")" }
     }
-    FieldAcc(rec, fname) => { return "ei_field(" + gen_expr(rec, cx) + ", " + cstr(fname) + ")" }
+    FieldAcc(rec, fname) => { return "on_field(" + gen_expr(rec, cx) + ", " + cstr(fname) + ")" }
     ListLit(elems) => {
-      if len(elems) == 0 { return "ei_list(0, 0)" }
-      else { return "ei_list((Value[]){" + gen_arglist(elems, 0, cx) + "}, " + int_str(len(elems)) + ")" }
+      if len(elems) == 0 { return "on_list(0, 0)" }
+      else { return "on_list((Value[]){" + gen_arglist(elems, 0, cx) + "}, " + int_str(len(elems)) + ")" }
     }
-    IndexAcc(cont, idx) => { return "ei_index(" + gen_expr(cont, cx) + ", " + gen_expr(idx, cx) + ")" }
+    IndexAcc(cont, idx) => { return "on_index(" + gen_expr(cont, cx) + ", " + gen_expr(idx, cx) + ")" }
     MapLit(kexprs, vexprs) => {
-      if len(kexprs) == 0 { return "ei_map(0, 0, 0)" }
-      else { return "ei_map((Value[]){" + gen_arglist(kexprs, 0, cx) + "}, (Value[]){" + gen_arglist(vexprs, 0, cx) + "}, " + int_str(len(kexprs)) + ")" }
+      if len(kexprs) == 0 { return "on_map(0, 0, 0)" }
+      else { return "on_map((Value[]){" + gen_arglist(kexprs, 0, cx) + "}, (Value[]){" + gen_arglist(vexprs, 0, cx) + "}, " + int_str(len(kexprs)) + ")" }
     }
-    Fetch(src) => { return "ei_fetch(" + cstr(src) + ")" }
+    Fetch(src) => { return "on_fetch(" + cstr(src) + ")" }
     Extract(ty, e, conf) => {
       if includes(cx.payload_types, ty) {
-        return "ei_extract_typed(" + gen_expr(e, cx) + ", &" + ty + "_type)"
+        return "on_extract_typed(" + gen_expr(e, cx) + ", &" + ty + "_type)"
       } else {
-        return "ei_extract(" + gen_expr(e, cx) + ", " + ty + "_domain, (int)(sizeof(" + ty + "_domain)/sizeof(*" + ty + "_domain)))"
+        return "on_extract(" + gen_expr(e, cx) + ", " + ty + "_domain, (int)(sizeof(" + ty + "_domain)/sizeof(*" + ty + "_domain)))"
       }
     }
-    _ => { return "ei_unit() /* expr Phase 2 */" }
+    _ => { return "on_unit() /* expr Phase 2 */" }
   }
 }
 
@@ -331,7 +331,7 @@ fn call_args(ar, cx) {
   if len(ar) == 0 { return "0" }
   else { return "(const Value[]){" + gen_arglist(ar, 0, cx) + "}" }
 }
-# Builtins we have runtime support for. Each maps to `ei_<name>(args...)` with the
+# Builtins we have runtime support for. Each maps to `on_<name>(args...)` with the
 # same positional args, so dispatch is uniform.
 fn is_builtin_c(nm) {
   return nm == "len" or nm == "append" or nm == "has_key" or nm == "get_or"
@@ -347,10 +347,10 @@ fn is_builtin_c(nm) {
 # A non-variant call in expression position: builtin, else a direct user-fn call
 # (name is a known function) or an indirect call through a value (a fn-valued var).
 fn gen_callexpr(nm, ar, cx) {
-  if is_builtin_c(nm) { return "ei_" + nm + "(" + gen_arglist(ar, 0, cx) + ")" }
+  if is_builtin_c(nm) { return "on_" + nm + "(" + gen_arglist(ar, 0, cx) + ")" }
   else {
     if includes(cx.fns, nm) { return "f_" + nm + "(" + call_args(ar, cx) + ")" }
-    else { return "ei_call(v_" + nm + ", " + call_args(ar, cx) + ", " + int_str(len(ar)) + ")" }
+    else { return "on_call(v_" + nm + ", " + call_args(ar, cx) + ", " + int_str(len(ar)) + ")" }
   }
 }
 
@@ -362,14 +362,14 @@ fn gen_arglist(ar, i, cx) {
   }
 }
 fn gen_call_stmt(nm, ar, cx) {
-  # I/O + pure builtins (writeFile, loadSource, ...) dispatch to their real ei_<name>
+  # I/O + pure builtins (writeFile, loadSource, ...) dispatch to their real on_<name>
   # even in statement position -- checked before the trace-effect (sink) path.
   if is_builtin_c(nm) { return "  " + gen_callexpr(nm, ar, cx) + ";\n" }
   else {
     if includes(cx.sinks, nm) {
-      if len(ar) == 0 { return "  ei_effect(" + cstr(nm) + ", 0, 0);\n" }
+      if len(ar) == 0 { return "  on_effect(" + cstr(nm) + ", 0, 0);\n" }
       else {
-        return "  { Value _args[] = { " + gen_arglist(ar, 0, cx) + " };\n    ei_effect(" + cstr(nm) + ", " + int_str(len(ar)) + ", _args); }\n"
+        return "  { Value _args[] = { " + gen_arglist(ar, 0, cx) + " };\n    on_effect(" + cstr(nm) + ", " + int_str(len(ar)) + ", _args); }\n"
       }
     } else {
       if is_variant(nm) { return "  /* enum ctor stmt */\n" }
@@ -397,10 +397,10 @@ fn gen_stmt(nd, cx) {
     Call(nm, ar) => { return gen_call_stmt(nm, ar, cx) }
     Ret(e) => { return "  return " + gen_expr(e, cx) + ";\n" }
     If(c, tb, eb) => {
-      return "  if (ei_truthy(" + gen_expr(c, cx) + ")) {\n" + gen_stmts(tb, 0, "", cx) + "  } else {\n" + gen_stmts(eb, 0, "", cx) + "  }\n"
+      return "  if (on_truthy(" + gen_expr(c, cx) + ")) {\n" + gen_stmts(tb, 0, "", cx) + "  } else {\n" + gen_stmts(eb, 0, "", cx) + "  }\n"
     }
     While(c, wb) => {
-      return "  while (ei_truthy(" + gen_expr(c, cx) + ")) {\n" + gen_stmts(wb, 0, "", cx) + "  }\n"
+      return "  while (on_truthy(" + gen_expr(c, cx) + ")) {\n" + gen_stmts(wb, 0, "", cx) + "  }\n"
     }
     Match(scrut, arms) => { return gen_match(scrut, arms, cx) }
     Quar(bd) => { return gen_stmts(bd, 0, "", cx) }
@@ -412,12 +412,12 @@ fn gen_stmt(nd, cx) {
 }
 
 # --- match (lowered to a tag-dispatch if/else chain) --------------------------
-# arm = { pname, binds, body }. Payload vars bind via ei_payload(_m, idx). A `_`
+# arm = { pname, binds, body }. Payload vars bind via on_payload(_m, idx). A `_`
 # arm is the else. Each match scopes its scrutinee as `_m` in its own C block, so
 # nested matches shadow safely.
 fn gen_binds(binds, i) {
   if i >= len(binds) { return "" }
-  else { return "    Value v_" + binds[i] + " = ei_payload(_m, " + int_str(i) + ");\n" + gen_binds(binds, i + 1) }
+  else { return "    Value v_" + binds[i] + " = on_payload(_m, " + int_str(i) + ");\n" + gen_binds(binds, i + 1) }
 }
 fn gen_arm(arm, i, cx) {
   if arm.pname == "_" {
@@ -425,9 +425,9 @@ fn gen_arm(arm, i, cx) {
     else { return "  else {\n" + gen_stmts(arm.body, 0, "", cx) + "  }\n" }
   } else {
     if i == 0 {
-      return "  if (strcmp(ei_enum_tag(_m), " + cstr(arm.pname) + ") == 0) {\n" + gen_binds(arm.binds, 0) + gen_stmts(arm.body, 0, "", cx) + "  }\n"
+      return "  if (strcmp(on_enum_tag(_m), " + cstr(arm.pname) + ") == 0) {\n" + gen_binds(arm.binds, 0) + gen_stmts(arm.body, 0, "", cx) + "  }\n"
     } else {
-      return "  else if (strcmp(ei_enum_tag(_m), " + cstr(arm.pname) + ") == 0) {\n" + gen_binds(arm.binds, 0) + gen_stmts(arm.body, 0, "", cx) + "  }\n"
+      return "  else if (strcmp(on_enum_tag(_m), " + cstr(arm.pname) + ") == 0) {\n" + gen_binds(arm.binds, 0) + gen_stmts(arm.body, 0, "", cx) + "  }\n"
     }
   }
 }
@@ -467,7 +467,7 @@ fn gen_fndefs(ss, i, acc, cx) {
   else {
     match ss[i] {
       FnDef(fname, ps, body) => {
-        return gen_fndefs(ss, i + 1, acc + "Value f_" + fname + "(const Value *argv) {\n  (void)argv;\n" + unpack_params(ps, 0) + gen_stmts(body, 0, "", cx) + "  return ei_unit();\n}\n", cx)
+        return gen_fndefs(ss, i + 1, acc + "Value f_" + fname + "(const Value *argv) {\n  (void)argv;\n" + unpack_params(ps, 0) + gen_stmts(body, 0, "", cx) + "  return on_unit();\n}\n", cx)
       }
       _ => { return gen_fndefs(ss, i + 1, acc, cx) }
     }
@@ -491,8 +491,8 @@ fn emit_program(ss) {
   let fns = gen_fndefs(ss, 0, "", cx)
   let body = gen_stmts(ss, 0, "", cx)
   return "#include \"ondos_rt.h\"\n" + fwds + doms + descs + protos + fns
-       + "static void _ei_top(void) {\n" + body + "}\n"
-       + "int main(void) {\n  ei_trace_start();\n  ei_run_big_stack(_ei_top);\n  ei_trace_end();\n  return 0;\n}\n"
+       + "static void _on_top(void) {\n" + body + "}\n"
+       + "int main(void) {\n  on_trace_start();\n  on_run_big_stack(_on_top);\n  on_trace_end();\n  return 0;\n}\n"
 }
 # --- module resolution (mirrors codegen.wave's compile_resolved) ----------------
 # Transitively load each `import`ed module's source via loadSource, dedup by name,
