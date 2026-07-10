@@ -2,7 +2,7 @@
   "name": "ondos",
   "displayName": "Ondos",
   "description": "Ondos — the injection-safe language (.wave): syntax highlighting + live diagnostics from the Ondos checker (LSP).",
-  "version": "1.6.2",
+  "version": "1.6.3",
   "publisher": "montanalabs",
   "license": "Apache-2.0",
   "repository": {

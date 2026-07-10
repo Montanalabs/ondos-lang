@@ -202,13 +202,38 @@ static Value on_len(Value v) {
     if (v.tag == ON_STR) return on_int((long)strlen(v.s ? v.s : ""));
     on_die("len expects a list, map, or string"); return on_unit();
 }
+/* A GROWABLE list buffer carries a [cap][used] header just before its element data;
+ * `used` is the shared high-water mark across every Value that shares the buffer.
+ * `list.i == 1` flags such a buffer; plain buffers (from on_list/concat/keys/…) are
+ * `i == 0` and header-less (treated as immutable). */
+static Value *_lbuf(long cap, long used) {
+    char *base = (char *)malloc(2 * sizeof(long) + (size_t)cap * sizeof(Value));
+    if (!base) on_die("out of memory");
+    long *h = (long *)base; h[0] = cap; h[1] = used;
+    return (Value *)(base + 2 * sizeof(long));
+}
+#define _LCAP(a)  (((long *)(a))[-2])
+#define _LUSED(a) (((long *)(a))[-1])
+/* Amortized-O(1) append. If `list` is the TIP of a growable buffer with room
+ * (its length equals the buffer's high-water mark), extend in place. Otherwise —
+ * a plain buffer, a STALE alias (someone else already appended past us), or full —
+ * copy into a fresh growable buffer. The high-water mark keeps aliased appends
+ * correct: `a = append(xs,1); b = append(xs,2)` gives a=[…,1], b=[…,2], never a shared
+ * clobber. This turns building a list of N from O(N^2) allocation down to O(N). */
 static Value on_append(Value list, Value x) {
     if (list.tag != ON_LIST) on_die("append expects a list");
-    Value *buf = (Value *)malloc(sizeof(Value) * (list.n + 1));
-    if (!buf) on_die("out of memory");
+    if (list.i == 1) {
+        long cap = _LCAP(list.a), used = _LUSED(list.a);
+        if ((long)list.n == used && used < cap) {
+            list.a[used] = x; _LUSED(list.a) = used + 1;
+            list.n = (int)(used + 1); return list;
+        }
+    }
+    long ncap = list.n < 4 ? 8 : (long)list.n * 2;
+    Value *buf = _lbuf(ncap, (long)list.n + 1);
     for (int i = 0; i < list.n; i++) buf[i] = list.a[i];
     buf[list.n] = x;
-    Value v = {ON_LIST, 0, 0}; v.n = list.n + 1; v.a = buf; return v;
+    Value v = {ON_LIST, 1, 0}; v.n = list.n + 1; v.a = buf; return v;
 }
 static Value on_has_key(Value m, Value k) {
     if (m.tag != ON_MAP) on_die("has_key expects a map");
