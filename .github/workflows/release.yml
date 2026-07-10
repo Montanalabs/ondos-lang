@@ -18,7 +18,7 @@ permissions:
 
 jobs:
   binaries:
-    name: ${{ matrix.wave }}
+    name: ${{ matrix.os }}
     runs-on: ${{ matrix.runner }}
     strategy:
       fail-fast: false
@@ -32,7 +32,7 @@ jobs:
       # Self-compiling the checker holds ~7 GB under glibc (no-GC runtime, O(n^2)
       # codegen) — over a standard Linux runner's RAM. Add swap there.
       - name: Add swap headroom (Linux)
-        if: matrix.wave == 'linux'
+        if: matrix.os == 'linux'
         run: |
           sudo swapoff -a || true
           sudo rm -f /swapfile /mnt/swapfile || true
@@ -45,7 +45,7 @@ jobs:
 
       - name: Build the toolchain (cc only)
         run: |
-          if [ "${{ matrix.wave }}" = darwin ]; then
+          if [ "${{ matrix.os }}" = darwin ]; then
             CC="cc -arch arm64 -arch x86_64" bash native-codegen/bootstrap.sh
           else
             bash native-codegen/bootstrap.sh
@@ -66,7 +66,7 @@ jobs:
             if command -v sha256sum >/dev/null; then sha256sum "$asset" > "$asset.sha256"
             else shasum -a 256 "$asset" > "$asset.sha256"; fi
           }
-          if [ "${{ matrix.wave }}" = darwin ]; then
+          if [ "${{ matrix.os }}" = darwin ]; then
             pack darwin-arm64
             pack darwin-x64          # same universal build — also runs on Intel Macs
           else
