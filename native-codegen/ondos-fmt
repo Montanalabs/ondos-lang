@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# ondos-fmt [--stdout | --check] <file.os | dir> ...  — canonically format Ondos source.
+# ondos-fmt [--stdout | --check] <file.wave | dir> ...  — canonically format Ondos source.
 # Default: rewrite each file IN PLACE (like rustfmt), printing what changed. Options:
 #   --stdout   print the formatted source instead of writing (`-` / `-p` are aliases)
 #   --check    don't write; list files that aren't already formatted, exit 1 if any (CI)
 #   -w         accepted for compatibility (writing is the default)
-# Accepts any mix of files and directories; a directory expands to its *.os files
+# Accepts any mix of files and directories; a directory expands to its *.wave files
 # (recursively). Surface-preserving: it only re-spaces preserved tokens and keeps every
 # comment; if it cannot do so safely it emits the input unchanged. cc only.
 set -euo pipefail
@@ -18,7 +18,7 @@ case "${1:-}" in
   --stdout|-p|-)      mode=stdout; shift ;;
   -w)                 mode=write;  shift ;;   # writing is already the default
 esac
-[ "$#" -ge 1 ] || { echo "usage: ondos-fmt [--stdout | --check] <file.os | dir> ..." >&2; exit 2; }
+[ "$#" -ge 1 ] || { echo "usage: ondos-fmt [--stdout | --check] <file.wave | dir> ..." >&2; exit 2; }
 
 rc=0
 fmt_one() {
@@ -33,7 +33,7 @@ fmt_one() {
 
 for arg in "$@"; do
   if [ -d "$arg" ]; then
-    while IFS= read -r f; do fmt_one "$f"; done < <(find "$arg" -name '*.os' | sort)
+    while IFS= read -r f; do fmt_one "$f"; done < <(find "$arg" -name '*.wave' | sort)
   elif [ -f "$arg" ]; then
     fmt_one "$arg"
   else

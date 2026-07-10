@@ -94,10 +94,10 @@ The default (no `ONDOS_VERSION`) tracks `main` and builds from source. Either wa
 ## Start a project
 
 ```bash
-ondos new myapp && cd myapp    # scaffolds ondos.toml + an injection-safe main.os + .gitignore
+ondos new myapp && cd myapp    # scaffolds ondos.toml + an injection-safe main.wave + .gitignore
 ondos add mathx 1.2.0          # record a dependency (caret ^1.2.0)
 ondos info                     # project metadata (author, license, …) + dependencies
-ondos run main.os            # check (gate on SAFE), compile, and run
+ondos run main.wave            # check (gate on SAFE), compile, and run
 ondos serve service/           # serve a multi-module service over HTTP (path → route, body → input)
 ```
 
@@ -106,10 +106,10 @@ ondos serve service/           # serve a multi-module service over HTTP (path �
 `ondos` is the umbrella CLI over the whole toolchain:
 
 ```bash
-ondos check app.os           # prove injection-safe -> SAFE / UNSAFE
-ondos build app.os -o app    # compile to a standalone native executable
-ondos fmt  app.os            # format in place — a file or a whole dir (--check for CI)
-ondos lint app.os            # cleanliness + ondoc doc-consistency
+ondos check app.wave           # prove injection-safe -> SAFE / UNSAFE
+ondos build app.wave -o app    # compile to a standalone native executable
+ondos fmt  app.wave            # format in place — a file or a whole dir (--check for CI)
+ondos lint app.wave            # cleanliness + ondoc doc-consistency
 ondos version                  # print the toolchain version
 ondos help                     # list all commands
 ```
@@ -120,7 +120,7 @@ prefer calling them directly.
 ## Self-hosted and native
 
 Ondos is **self-hosted**: its lexer, parser, injection-safety checker, compiler,
-package manager, linter, and formatter are all written **in Ondos** (`examples/*.os`).
+package manager, linter, and formatter are all written **in Ondos** (`examples/*.wave`).
 The compiler emits **C**, so an Ondos program becomes a standalone native executable,
 and the whole toolchain builds with a **C compiler alone**. The compiler and checker
 are checked in as generated C (`native-codegen/ondosc.c`, `native-codegen/checker.c`)

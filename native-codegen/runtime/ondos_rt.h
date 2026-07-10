@@ -406,19 +406,19 @@ static Value ei_read_file(const char *path) {
     if (!buf || (long)fread(buf, 1, n, f) != n) { fclose(f); ei_die("read error"); }
     buf[n] = 0; fclose(f); return ei_str(buf);
 }
-/* loadSource(name): "input.os" -> the file named by $ONDOS_INPUT; otherwise
- * search $ONDOS_MODPATH (colon-separated dirs) then the cwd for <name>.os. `name`
- * may be a slash PATH (e.g. "domain/market"), which locates <dir>/domain/market.os
+/* loadSource(name): "input.wave" -> the file named by $ONDOS_INPUT; otherwise
+ * search $ONDOS_MODPATH (colon-separated dirs) then the cwd for <name>.wave. `name`
+ * may be a slash PATH (e.g. "domain/market"), which locates <dir>/domain/market.wave
  * within each search directory — so a project can nest its modules in folders while
  * imports name them by path. */
 static Value ei_try_ext(const char *dir, int dlen, const char *nm) {
     char buf[4096];
-    snprintf(buf, sizeof buf, "%.*s/%s.os", dlen, dir, nm);
+    snprintf(buf, sizeof buf, "%.*s/%s.wave", dlen, dir, nm);
     return ei_read_file(buf);   /* EI_STR on hit, EI_UNIT on miss */
 }
 static Value ei_loadSource(Value name) {
     const char *nm = _ei_cs(name);
-    if (strcmp(nm, "input.os") == 0) {
+    if (strcmp(nm, "input.wave") == 0) {
         const char *ip = getenv("ONDOS_INPUT");
         if (ip) { Value v = ei_read_file(ip); if (v.tag == EI_STR) return v; }
         ei_die("loadSource: $ONDOS_INPUT unset or unreadable");

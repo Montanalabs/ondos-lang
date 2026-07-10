@@ -1,4 +1,4 @@
-#! The Ondos formatter: canonical, gofmt-style layout for `.os` source.
+#! The Ondos formatter: canonical, gofmt-style layout for `.wave` source.
 #! Reads a program via `loadSource`, reflows it (2-space indent, one statement per
 #! line, canonical spacing, brace expansion), and preserves every comment. It is
 #! surface-preserving by construction: it re-emits the ORIGINAL tokens with new
@@ -9,7 +9,7 @@
 #! @effect io — emits the formatted source
 #! @taint flows loadSource
 
-# fmt.os — a native, self-hosted formatter (compiled to `ondos-fmt` via ondosc).
+# fmt.wave — a native, self-hosted formatter (compiled to `ondos-fmt` via ondosc).
 # It reuses the trusted front-end (`ondos_ast`) as a boundary-finder: `parse_expr`
 # and `parse_stmt` give exact token positions, so the recognizer below builds a
 # layout tree of token spans + block nesting without reconstructing syntax. The
@@ -527,7 +527,7 @@ fn cms_equal(a, b, i) {
 grant loadSource trusted
 grant emit
 
-let src = loadSource("input.os")
+let src = loadSource("input.wave")
 let out = format_source(src)
 let sl = fmt_lex(src)
 let ol = fmt_lex(out)

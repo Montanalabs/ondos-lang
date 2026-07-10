@@ -1,7 +1,7 @@
 # Ondos packages
 
 Ondos has its own package manager, **`ondos-pkg`** — and, on brand, it is itself an
-Ondos program compiled to a standalone native binary (`examples/pkg.os` →
+Ondos program compiled to a standalone native binary (`examples/pkg.wave` →
 `ondos-pkg`). It supports **path** and **versioned/registry** dependencies with
 **transitive resolution**, caret version selection, and conflict detection — the
 resolver and semver logic are all written in Ondos.
@@ -40,11 +40,11 @@ carried verbatim by `publish` and shown by `ondos info`):
 
 **Dependencies** (in the `[dependencies]` table):
 
-- `name = { path = "<dir>" }` — a **path dependency**: every `*.os` file in `<dir>`.
+- `name = { path = "<dir>" }` — a **path dependency**: every `*.wave` file in `<dir>`.
 - `name = "<X.Y.Z>"` — a **registry dependency**, caret-resolved: the highest available
   version with the same major that is `>= X.Y.Z`.
 - `name = { git = "<url>", rev = "<rev>" }` — a **git dependency**: `git clone <url>` and
-  `checkout <rev>`, then install its `*.os` files (via the `runCmd` effect).
+  `checkout <rev>`, then install its `*.wave` files (via the `runCmd` effect).
 
 Unknown keys (and anything after `#`) are ignored, so the format stays forward-compatible.
 
@@ -52,11 +52,11 @@ Unknown keys (and anything after `#`) are ignored, so the format stays forward-c
 
 ```
 ondos-pkg new <name>       # create ./<name>/ and scaffold a project inside it
-ondos-pkg init [name]      # scaffold a project in the current dir: ondos.toml + main.os + .gitignore
+ondos-pkg init [name]      # scaffold a project in the current dir: ondos.toml + main.wave + .gitignore
 ondos-pkg add <name> <ver> # add a dependency line to ondos.toml (also: add <name> path <dir> | git <url> <rev>)
 ondos-pkg info       # print project metadata (name, version, author, license) + dependencies
 ondos-pkg            # (= install) resolve + install deps into ondos_modules/ + ondos.lock
-ondos-pkg publish    # copy this package's *.os + manifest into $ONDOS_REGISTRY/<name>/<version>/
+ondos-pkg publish    # copy this package's *.wave + manifest into $ONDOS_REGISTRY/<name>/<version>/
 ```
 
 These are also the front half of the umbrella **`ondos`** CLI — `ondos new`, `ondos init`,
@@ -64,7 +64,7 @@ These are also the front half of the umbrella **`ondos`** CLI — `ondos new`, `
 `fmt` / `lint` / `doc`).
 
 `init`/`new` is idempotent: it writes an `ondos.toml` (with `name`/`version` +
-scaffolded metadata), an injection-safe starter `main.os` (the canonical
+scaffolded metadata), an injection-safe starter `main.wave` (the canonical
 `fetch → quarantined { extract } → privileged` pattern), and a `.gitignore` (ignoring
 `ondos_modules/` and build output) — never clobbering files that already exist. `add`
 inserts a dependency under `[dependencies]` if it isn't already present.
@@ -76,7 +76,7 @@ inserts a dependency under `[dependencies]` if it isn't already present.
 
 ```
 <registry>/<name>/index             # newline-separated available versions
-<registry>/<name>/<version>.tar.gz  # a tarball of that version's *.os + ondos.toml
+<registry>/<name>/<version>.tar.gz  # a tarball of that version's *.wave + ondos.toml
 <registry>/<name>/<version>/…        # (local only) the same files, unpacked
 ```
 
@@ -96,13 +96,13 @@ that too — and does not write a partial lockfile as success.
 
 ```
 native-codegen/ondos-pkg              # install deps -> ondos_modules/ + ondos.lock
-native-codegen/check   app.os         # prove injection-safe (native checker)
-native-codegen/ondosc  app.os -o app  # compile to native (auto-resolves ondos_modules/)
+native-codegen/check   app.wave         # prove injection-safe (native checker)
+native-codegen/ondosc  app.wave -o app  # compile to native (auto-resolves ondos_modules/)
 ./app                                 # run
 ```
 
 - **`ondos_modules/`** — the installed dependency modules (like `node_modules`).
-  `import mathx` in your program resolves to `ondos_modules/mathx.os`.
+  `import mathx` in your program resolves to `ondos_modules/mathx.wave`.
 - **`ondos.lock`** — the resolved set, regenerated on install:
 
   ```

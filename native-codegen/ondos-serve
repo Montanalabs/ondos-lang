@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# ondos serve <main.os | project-dir> [--port N] — serve an Ondos service over HTTP.
+# ondos serve <main.wave | project-dir> [--port N] — serve an Ondos service over HTTP.
 # Maps each request's URL path -> route and body -> untrusted input, running the compiled
 # service in a FRESH process per request (CGI-style). The untrusted body is passed via an
 # env var, never the command line, so the injection-safety boundary holds. Refuses to serve
@@ -16,8 +16,8 @@ while [ "$#" -gt 0 ]; do
     *) target="$1"; shift ;;
   esac
 done
-[ -n "$target" ] || { echo "usage: ondos serve <main.os | dir> [--port N]" >&2; exit 2; }
-if [ -d "$target" ]; then main="$target/main.os"; else main="$target"; fi
+[ -n "$target" ] || { echo "usage: ondos serve <main.wave | dir> [--port N]" >&2; exit 2; }
+if [ -d "$target" ]; then main="$target/main.wave"; else main="$target"; fi
 [ -f "$main" ] || { echo "ondos serve: no such file: $main" >&2; exit 2; }
 
 OUT="$ROOT/native-codegen/build"; mkdir -p "$OUT"

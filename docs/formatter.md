@@ -1,17 +1,17 @@
 # The Ondos formatter
 
-`ondos-fmt` rewrites Ondos source into one canonical layout — gofmt for `.os`.
-Like the rest of the toolchain it is an Ondos program (`examples/fmt.os`) compiled
+`ondos-fmt` rewrites Ondos source into one canonical layout — gofmt for `.wave`.
+Like the rest of the toolchain it is an Ondos program (`examples/fmt.wave`) compiled
 to a native binary, built with `cc` alone.
 
 ```sh
-ondos fmt app.os            # format IN PLACE (a file or a whole directory)
-ondos fmt --stdout app.os   # print the formatted source instead of writing
+ondos fmt app.wave            # format IN PLACE (a file or a whole directory)
+ondos fmt --stdout app.wave   # print the formatted source instead of writing
 ondos fmt --check src/        # list files that aren't formatted, exit 1 (CI / pre-commit)
 ```
 
 Writing in place is the default (like `rustfmt`). A directory is expanded to its
-`*.os` files recursively.
+`*.wave` files recursively.
 
 ## What it does
 
@@ -54,7 +54,7 @@ comment set against the input; on any mismatch it emits the **input unchanged**.
 formatting bug degrades to a no-op, never to corrupted code.
 
 This is verified in the strongest possible way: reformatting the compiler's own
-source (`checker3.os`, ~1300 lines) still compiles to a **byte-identical** binary,
+source (`checker3.wave`, ~1300 lines) still compiles to a **byte-identical** binary,
 and formatting is **idempotent** across every source in the repo — both checked by
 `native-codegen/fmt-test.sh`.
 

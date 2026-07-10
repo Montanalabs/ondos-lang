@@ -1,4 +1,4 @@
-# agent_safe.os — an INJECTION-SAFE agent, in Ondos.
+# agent_safe.wave — an INJECTION-SAFE agent, in Ondos.
 #
 # The agent ingests UNTRUSTED content (fetch<web> — imagine a web page, an email,
 # or a tool result that may contain a prompt-injection payload). In Ondos that

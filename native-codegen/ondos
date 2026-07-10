@@ -43,7 +43,7 @@ case "$cmd" in
   doc)     exec "$ROOT/ondoc"      "$@" ;;
   serve)   exec "$ROOT/ondos-serve" "$@" ;;
   run)
-    in="${1:-}"; [ -n "$in" ] || { echo "usage: ondos run <file.os>" >&2; exit 2; }
+    in="${1:-}"; [ -n "$in" ] || { echo "usage: ondos run <file.wave>" >&2; exit 2; }
     verdict="$("$ROOT/check" "$in")" || { echo "ondos: $in is $verdict — refusing to run" >&2; exit 3; }
     bin="$(mktemp)"; trap 'rm -f "$bin"' EXIT
     "$ROOT/ondosc" "$in" -o "$bin"

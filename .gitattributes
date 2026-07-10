@@ -1,10 +1,10 @@
-# The compiler and checker are GENERATED from the Ondos sources (examples/*.os):
+# The compiler and checker are GENERATED from the Ondos sources (examples/*.wave):
 # exclude them from GitHub's language stats and collapse them in diffs.
 native-codegen/ondosc.c   linguist-generated=true
 native-codegen/checker.c  linguist-generated=true
 
-# Ondos source uses the `.os` extension, which GitHub's Linguist does not yet know.
-# Until the linguist/ submission in this repo lands upstream, `.os` files are left
-# uncounted (the language bar shows C + Shell) rather than mislabeled. `.os` is
+# Ondos source uses the `.wave` extension, which GitHub's Linguist does not yet know.
+# Until the linguist/ submission in this repo lands upstream, `.wave` files are left
+# uncounted (the language bar shows C + Shell) rather than mislabeled. `.wave` is
 # unclaimed by Linguist, so there is no wrong language to fall back to — a correct
 # "Ondos" label simply requires the github/linguist pull request.

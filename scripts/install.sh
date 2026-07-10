@@ -212,6 +212,6 @@ esac
 
 printf '\n%sGet started:%s\n' "$bold" "$reset"
 printf '  %sondos init%s myapp %s&&%s cd myapp   scaffold a new injection-safe project\n' "$bold" "$reset" "$dim" "$reset"
-printf '  %sondos run%s   main.os          check (gate on SAFE), compile, and run\n' "$bold" "$reset"
-printf '  %sondos check%s main.os          prove a program injection-safe (SAFE / UNSAFE)\n' "$bold" "$reset"
+printf '  %sondos run%s   main.wave          check (gate on SAFE), compile, and run\n' "$bold" "$reset"
+printf '  %sondos check%s main.wave          prove a program injection-safe (SAFE / UNSAFE)\n' "$bold" "$reset"
 printf '\n%sDocs: https://github.com/%s%s\n' "$dim" "$REPO" "$reset"

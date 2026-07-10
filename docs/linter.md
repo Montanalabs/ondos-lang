@@ -3,11 +3,11 @@
 `ondos-lint` reports **code-cleanliness** issues — the kind a compiler tolerates but
 a careful author would not. It is distinct from `check`, which proves
 *injection-safety*: the linter never comments on trust or capabilities, only on
-tidiness. Like the rest of the toolchain it is an Ondos program (`examples/lint.os`)
+tidiness. Like the rest of the toolchain it is an Ondos program (`examples/lint.wave`)
 compiled to a native binary, built with `cc` alone.
 
 ```sh
-native-codegen/ondos-lint app.os     # prints diagnostics; exit 0 = clean, 1 = issues
+native-codegen/ondos-lint app.wave     # prints diagnostics; exit 0 = clean, 1 = issues
 ```
 
 ## What it checks

@@ -95,7 +95,7 @@ fn program_stmts(tree) {
   match tree { Prog(ss) => { return ss } _ => { return [] } }
 }
 
-let src = loadSource("input.os")
+let src = loadSource("input.wave")
 let tree = parse_program(lex(src))
 let lines = split(src, "\n")
 privileged { emit(info_stmts(program_stmts(tree), 0, lines)) }

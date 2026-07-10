@@ -1,8 +1,8 @@
 {
   "name": "ondos",
   "displayName": "Ondos",
-  "description": "Ondos — the injection-safe language (.os): syntax highlighting + live diagnostics from the Ondos checker (LSP).",
-  "version": "1.6.0",
+  "description": "Ondos — the injection-safe language (.wave): syntax highlighting + live diagnostics from the Ondos checker (LSP).",
+  "version": "1.6.1",
   "publisher": "montanalabs",
   "license": "Apache-2.0",
   "repository": {
@@ -32,7 +32,7 @@
           "ondos"
         ],
         "extensions": [
-          ".os"
+          ".wave"
         ],
         "configuration": "./language-configuration.json",
         "icon": {

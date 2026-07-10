@@ -1,7 +1,7 @@
 # API reference
 
 Generated from ondoc comments by `native-codegen/ondoc` (see [../ondoc.md](../ondoc.md)).
-Regenerate with `native-codegen/ondoc <file.os> > docs/api/<name>.md`.
+Regenerate with `native-codegen/ondoc <file.wave> > docs/api/<name>.md`.
 
 ## Standard library
 

@@ -4,8 +4,8 @@
 #! @requires loadSource — reads the program under check
 #! @effect io — emits the verdict
 
-# checker3.os — a CONTEXT-AWARE TRUST CHECKER for Ondos, written in Ondos.
-# The faithful successor to checker2.os: it tracks which variables are tainted
+# checker3.wave — a CONTEXT-AWARE TRUST CHECKER for Ondos, written in Ondos.
+# The faithful successor to checker2.wave: it tracks which variables are tainted
 # (aliasing + flow), threads a CONTEXT through the walk ("top"/"quar"/"priv"),
 # and enforces the full trust discipline the Python reference checker enforces
 # on the trust axis:
@@ -2331,7 +2331,7 @@ fn wf_locate(src, msg) {
   }
 }
 
-let src = loadSource("input.os")
+let src = loadSource("input.wave")
 let pe = parse_gate(src)
 privileged {
   if pe != "" {

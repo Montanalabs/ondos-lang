@@ -8,13 +8,13 @@ set -uo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"; cd "$ROOT"
 [ -x "native-codegen/build/check" ] || { echo "run native-codegen/bootstrap.sh first" >&2; exit 1; }
 pass=0; fail=0
-for f in native-codegen/tests/redteam/attacks/*.os; do
+for f in native-codegen/tests/redteam/attacks/*.wave; do
   v="$(native-codegen/check "$f" 2>/dev/null || true)"
-  case "$v" in UNSAFE|"UNSAFE: "*) pass=$((pass + 1));; *) fail=$((fail + 1)); printf '  HOLE   %-24s proved %s (must be UNSAFE)\n' "$(basename "$f" .os)" "$v";; esac
+  case "$v" in UNSAFE|"UNSAFE: "*) pass=$((pass + 1));; *) fail=$((fail + 1)); printf '  HOLE   %-24s proved %s (must be UNSAFE)\n' "$(basename "$f" .wave)" "$v";; esac
 done
-for f in native-codegen/tests/redteam/safe/*.os; do
+for f in native-codegen/tests/redteam/safe/*.wave; do
   v="$(native-codegen/check "$f" 2>/dev/null || true)"
-  if [ "$v" = SAFE ]; then pass=$((pass + 1)); else fail=$((fail + 1)); printf '  FALSE+ %-24s proved %s (must be SAFE)\n' "$(basename "$f" .os)" "$v"; fi
+  if [ "$v" = SAFE ]; then pass=$((pass + 1)); else fail=$((fail + 1)); printf '  FALSE+ %-24s proved %s (must be SAFE)\n' "$(basename "$f" .wave)" "$v"; fi
 done
 echo "== redteam: $pass passed, $fail failed =="
 [ "$fail" -eq 0 ]

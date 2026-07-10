@@ -13,7 +13,7 @@ Everything below uses the native toolchain (`native-codegen/check` and
 ## The agent
 
 ```ondos
-# examples/agent_safe.os
+# examples/agent_safe.wave
 grant runTool
 type Cmd = Approve | Deny | Escalate
 
@@ -31,17 +31,17 @@ represented as a `Cmd`.
 Feed untrusted content straight to the tool, with no extraction:
 
 ```ondos
-# examples/agent_unsafe.os
+# examples/agent_unsafe.wave
 grant runTool
 let untrusted = fetch<web>
 privileged { runTool(untrusted) }                 # tainted -> tool
 ```
 
 ```
-$ native-codegen/check examples/agent_unsafe.os
+$ native-codegen/check examples/agent_unsafe.wave
 UNSAFE                       # exit code 1
 
-$ native-codegen/check examples/agent_safe.os
+$ native-codegen/check examples/agent_safe.wave
 SAFE                         # exit code 0
 ```
 
@@ -59,7 +59,7 @@ Compile the safe agent to a native binary, then run it on a benign command vs. a
 injection payload (`fetch<web>` is sourced from `$ONDOS_FETCH_web`):
 
 ```
-$ native-codegen/ondosc examples/agent_safe.os -o agent
+$ native-codegen/ondosc examples/agent_safe.wave -o agent
 
 $ ONDOS_FETCH_web=Approve ./agent
 {"trace":[["runTool",["Approve"]]]}                       # tool ran

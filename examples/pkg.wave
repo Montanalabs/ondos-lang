@@ -5,7 +5,7 @@
 #! @effect io — filesystem
 #! @effect net — fetches registry/git dependencies (curl/git via runCmd)
 
-# pkg.os — the Ondos package manager, written in Ondos (compiled natively via
+# pkg.wave — the Ondos package manager, written in Ondos (compiled natively via
 # ondosc). Increment 2: PATH deps + VERSIONED registry deps with caret semantics,
 # transitive resolution (deps-of-deps), dedup, and conflict detection.
 #
@@ -15,14 +15,14 @@
 #     utils = { path = "<dir>" }   # path dependency (vendored)
 #     mathx = "<X.Y.Z>"            # registry dependency, ^X.Y.Z (>=X.Y.Z, same major)
 #
-# Registry (file-based): $ONDOS_REGISTRY/<name>/<version>/  (its *.os files + its
+# Registry (file-based): $ONDOS_REGISTRY/<name>/<version>/  (its *.wave files + its
 # own ondos.toml). Installs into ondos_modules/ and writes ondos.lock.
 grant writeFile
 grant emit
 
 type PkgSt = PkgSt(names, vers, lock, err)
 
-# --- tiny list helpers (pkg.os imports nothing) ---
+# --- tiny list helpers (pkg.wave imports nothing) ---
 fn has(xs, x, i) { if i >= len(xs) { return false } else { if xs[i] == x { return true } else { return has(xs, x, i + 1) } } }
 fn idx_of(xs, x, i) { if i >= len(xs) { return 0 } else { if xs[i] == x { return i } else { return idx_of(xs, x, i + 1) } } }
 
@@ -67,7 +67,7 @@ fn _pick_version(vers, i, req, best) {
 # --- registry access: local directory OR remote HTTP (curl) ---
 # A hosted registry serves, per package `<name>`:
 #     <registry>/<name>/index            newline-separated available versions
-#     <registry>/<name>/<version>.tar.gz a tarball of that version's *.os + ondos.toml
+#     <registry>/<name>/<version>.tar.gz a tarball of that version's *.wave + ondos.toml
 # A local registry is a directory with the same layout (plus <name>/<version>/ dirs).
 fn is_http(url) { return starts_with(url, "http") }
 fn fetch_versions(registry, name) {
@@ -86,12 +86,12 @@ fn pkg_dir(registry, name, version) {
   } else { return registry + "/" + name + "/" + version }
 }
 
-# --- copy a package's *.os files into ondos_modules/ ---
+# --- copy a package's *.wave files into ondos_modules/ ---
 fn copy_do(files, i, srcdir) {
   if i >= len(files) { return 0 }
   else {
     let fname = files[i]
-    if ends_with(fname, ".os") { writeFile("ondos_modules/" + fname, readPath(srcdir + "/" + fname))  return copy_do(files, i + 1, srcdir) }
+    if ends_with(fname, ".wave") { writeFile("ondos_modules/" + fname, readPath(srcdir + "/" + fname))  return copy_do(files, i + 1, srcdir) }
     else { return copy_do(files, i + 1, srcdir) }
   }
 }
@@ -245,12 +245,12 @@ fn _install_deps(deps, i, st, registry) {
   }
 }
 
-# --- publish: copy this package's *.os + manifest into the registry ---
+# --- publish: copy this package's *.wave + manifest into the registry ---
 fn copy_to(files, i, srcdir, destdir) {
   if i >= len(files) { return 0 }
   else {
     let f = files[i]
-    if ends_with(f, ".os") { writeFile(destdir + "/" + f, readPath(srcdir + "/" + f))  return copy_to(files, i + 1, srcdir, destdir) }
+    if ends_with(f, ".wave") { writeFile(destdir + "/" + f, readPath(srcdir + "/" + f))  return copy_to(files, i + 1, srcdir, destdir) }
     else { return copy_to(files, i + 1, srcdir, destdir) }
   }
 }
@@ -306,9 +306,9 @@ if cmd == "init" {
   let name = getEnv("ONDOS_PKG_NAME")
   if readPath("ondos.toml") == "" {
     writeFile("ondos.toml", starter_manifest(name, getEnv("ONDOS_PKG_AUTHOR")))
-    write_new("main.os", starter_main(name))
+    write_new("main.wave", starter_main(name))
     write_new(".gitignore", starter_gitignore())
-    privileged { emit("ondos-pkg: initialized project '" + name + "' — wrote ondos.toml, main.os, .gitignore") }
+    privileged { emit("ondos-pkg: initialized project '" + name + "' — wrote ondos.toml, main.wave, .gitignore") }
   } else { privileged { emit("ondos-pkg: ondos.toml already exists here — leaving the project untouched") } }
 } else {
 if cmd == "add" {
@@ -352,7 +352,7 @@ if getEnv("ONDOS_PKG_CMD") == "publish" {
     copy_to(listDir("."), 0, ".", dest)
     writeFile(dest + "/ondos.toml", readPath("ondos.toml"))
     # also emit the HTTP-serveable form: a tarball + an index entry
-    runCmd("cd " + dest + " && tar czf ../" + pver + ".tar.gz *.os ondos.toml")
+    runCmd("cd " + dest + " && tar czf ../" + pver + ".tar.gz *.wave ondos.toml")
     let idxp = registry + "/" + pname + "/index"
     let cur = readPath(idxp)
     if contains(cur, pver) { writeFile(idxp, cur) } else { writeFile(idxp, cur + pver + "\n") }

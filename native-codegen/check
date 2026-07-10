@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# check <file.os> — prove a program injection-safe using ONLY the native checker
+# check <file.wave> — prove a program injection-safe using ONLY the native checker
 # (checker3 compiled to a native binary via ondosc). No Rust VM, no Python.
 # Prints SAFE/UNSAFE; exit 0 = SAFE, 1 = UNSAFE, 3 = checker error.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 CHECK="$ROOT/native-codegen/build/check"
 [ -x "$CHECK" ] || { echo "check: run native-codegen/bootstrap.sh first" >&2; exit 3; }
-in="${1:-}"; [ -n "$in" ] || { echo "usage: check <file.os>" >&2; exit 2; }
+in="${1:-}"; [ -n "$in" ] || { echo "usage: check <file.wave>" >&2; exit 2; }
 # Resolve `import`s from the program's own dir + its ondos_modules, then examples/stdlib.
 dir="$(cd "$(dirname "$in")" && pwd)"
 v="$(ONDOS_INPUT="$in" ONDOS_MODPATH="$dir:$dir/src:$dir/ondos_modules:$ROOT/examples:$ROOT/stdlib" ONDOS_RAW_EMIT=1 "$CHECK" 2>/dev/null || true)"

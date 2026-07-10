@@ -14,8 +14,8 @@ native-codegen/test.sh        # native regression + linter + formatter suites
 
 The compiler and checker are checked in as generated C (`native-codegen/ondosc.c`,
 `native-codegen/checker.c`) and reproduce byte-for-byte from their Ondos source. If
-you change `examples/compiler_c.os`, `examples/codegen_c.os`,
-`examples/ondos_ast.os`, or `examples/checker3.os`, you must **regenerate** the
+you change `examples/compiler_c.wave`, `examples/codegen_c.wave`,
+`examples/ondos_ast.wave`, or `examples/checker3.wave`, you must **regenerate** the
 committed C and confirm the fixpoint still holds:
 
 ```bash
@@ -29,7 +29,7 @@ native-codegen/bootstrap.sh   # must print "OK: ondosc.c reproduces itself byte-
 
 All work is test-driven — add or update a fixture, watch it fail, then implement.
 
-- **Native regression** (`native-codegen/tests/*.os` + `expected/*.txt`): compile
+- **Native regression** (`native-codegen/tests/*.wave` + `expected/*.txt`): compile
   and run each program, compare output.
 - **Linter** (`native-codegen/tests/lint/`): each fixture's diagnostics.
 - **Formatter** (`native-codegen/tests/fmt/`): each fixture formats to its expected
@@ -50,18 +50,18 @@ PR. CI runs exactly these.
 - **ondoc comments** — `##` documents the following `fn`/`type`; `#!` documents the
   module (top of file); a plain `#` is an ordinary note. Keep docs consistent with the
   code (`ondos-lint` checks this).
-- **Format before committing** — `native-codegen/ondos-fmt -w <file.os>`.
+- **Format before committing** — `native-codegen/ondos-fmt -w <file.wave>`.
 
 ## Project layout
 
 ```
 examples/          the toolchain + demos, all written in Ondos:
-  ondos_ast.os     lexer, parser, the Node AST
-  checker3.os      the injection-safety checker (trust / cost / confidence)
-  codegen_c.os     the C code generator      compiler_c.os  the compiler driver
-  pkg.os           the package manager       ondoc.os       the doc generator
-  lint.os          the linter                fmt.os         the formatter
-  agent_safe.os / agent_unsafe.os          the flagship injection-safe agent
+  ondos_ast.wave     lexer, parser, the Node AST
+  checker3.wave      the injection-safety checker (trust / cost / confidence)
+  codegen_c.wave     the C code generator      compiler_c.wave  the compiler driver
+  pkg.wave           the package manager       ondoc.wave       the doc generator
+  lint.wave          the linter                fmt.wave         the formatter
+  agent_safe.wave / agent_unsafe.wave          the flagship injection-safe agent
 stdlib/            lists · strings · math · option · result
 native-codegen/
   runtime/ondos_rt.h   the ~300-line C runtime shim (the only non-Ondos code)

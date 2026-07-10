@@ -194,7 +194,7 @@ static char *run_tool_path(const char *tool, const char *filepath){
 }
 static char *run_tool(const char *tool, const char *path, const char *text){
   char *dir_c=strdup(path); char *base_dir=dirname(dir_c);
-  char tmp[4096]; snprintf(tmp,sizeof tmp,"%s/.ondos-lsp.%d.os",base_dir,(int)getpid());
+  char tmp[4096]; snprintf(tmp,sizeof tmp,"%s/.ondos-lsp.%d.wave",base_dir,(int)getpid());
   FILE *f=fopen(tmp,"w"); if(!f){ free(dir_c); return strdup(""); }
   fputs(text,f); fclose(f);
   char *out=run_tool_path(tool,tmp);
@@ -379,13 +379,13 @@ static char *resolve_module(const char *docpath, const char *mod){
     }
   }
   char c[7][5200];
-  snprintf(c[0],sizeof c[0],"%s/%s.os",root,mod);
-  snprintf(c[1],sizeof c[1],"%s/src/%s.os",root,mod);
-  snprintf(c[2],sizeof c[2],"%s/ondos_modules/%s.os",root,mod);
-  snprintf(c[3],sizeof c[3],"%s/%s.os",ddir,mod);
-  snprintf(c[4],sizeof c[4],"%s/src/%s.os",ddir,mod);
-  snprintf(c[5],sizeof c[5],"%s/examples/%s.os",EROOT,mod);
-  snprintf(c[6],sizeof c[6],"%s/stdlib/%s.os",EROOT,mod);
+  snprintf(c[0],sizeof c[0],"%s/%s.wave",root,mod);
+  snprintf(c[1],sizeof c[1],"%s/src/%s.wave",root,mod);
+  snprintf(c[2],sizeof c[2],"%s/ondos_modules/%s.wave",root,mod);
+  snprintf(c[3],sizeof c[3],"%s/%s.wave",ddir,mod);
+  snprintf(c[4],sizeof c[4],"%s/src/%s.wave",ddir,mod);
+  snprintf(c[5],sizeof c[5],"%s/examples/%s.wave",EROOT,mod);
+  snprintf(c[6],sizeof c[6],"%s/stdlib/%s.wave",EROOT,mod);
   char *found=0;
   for(int i=0;i<7;i++) if(access(c[i],R_OK)==0){ found=strdup(c[i]); break; }
   free(dc); return found;

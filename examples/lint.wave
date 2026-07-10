@@ -6,7 +6,7 @@
 #! @effect io — emits the diagnostic report
 #! @taint flows loadSource
 
-# lint.os — a native, self-hosted linter. Compiled to `ondos-lint` via ondosc.
+# lint.wave — a native, self-hosted linter. Compiled to `ondos-lint` via ondosc.
 # It reuses the trusted front-end (`ondos_ast`): a linter-local, line-tracking
 # lexer produces {kind, value, line} tokens that `parse_program` consumes unchanged
 # (it only reads .kind/.value), so the pristine parser stays untouched while the
@@ -403,7 +403,7 @@ fn doc_check(src) { return dwalk(split(src, "\n"), 0, [], []) }
 grant loadSource trusted
 grant emit
 
-let src = loadSource("input.os")
+let src = loadSource("input.wave")
 let toks = lex_lines(src)
 let eif = scan_else_if(toks, 0, [])
 let docd = doc_check(src)

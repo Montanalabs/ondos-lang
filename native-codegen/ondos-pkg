@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # ondos-pkg — the Ondos project/package manager. Scaffold a project, add deps, install
 # them into ./ondos_modules/ (+ ./ondos.lock), or publish to a registry. It is itself an
-# Ondos program compiled to a native binary (examples/pkg.os -> build/ondos-pkg); no
+# Ondos program compiled to a native binary (examples/pkg.wave -> build/ondos-pkg); no
 # Rust VM, no Python. Run it from a project directory (the one holding ondos.toml).
 #
 #   ondos-pkg new  <name>        create ./<name>/ and scaffold a project inside it
-#   ondos-pkg init [name]        scaffold in the current dir (name = dir): ondos.toml + main.os + .gitignore
+#   ondos-pkg init [name]        scaffold in the current dir (name = dir): ondos.toml + main.wave + .gitignore
 #   ondos-pkg add <name> <ver>   add a registry dep (or: add <name> path <dir> | git <url> <rev>)
 #   ondos-pkg install            resolve + install deps -> ondos_modules/ + ondos.lock
 #   ondos-pkg publish            publish this package to $ONDOS_REGISTRY
@@ -51,7 +51,7 @@ case "$cmd" in
 esac
 if [ "$cmd" = new ]; then
   "$PKG" >/dev/null   # the "initialized" detail is subsumed by the "created" line below
-  printf 'ondos: created %s/ — cd %s && ondos run main.os\n' "$name" "$name"
+  printf 'ondos: created %s/ — cd %s && ondos run main.wave\n' "$name" "$name"
 else
   out="$("$PKG")"                                   # emit() has no trailing newline; add one
   if [ -n "$out" ]; then printf '%s\n' "$out"; fi

@@ -7545,7 +7545,7 @@ Value f_wf_locate(const Value *argv) {
   return ei_unit();
 }
 static void _ei_top(void) {
-  Value v_src = ei_loadSource(ei_str("input.os"));
+  Value v_src = ei_loadSource(ei_str("input.wave"));
   Value v_pe = f_parse_gate((const Value[]){v_src});
   if (ei_truthy(ei_ne(v_pe, ei_str("")))) {
   { Value _args[] = { ei_add(ei_str("PARSE ERROR: "), v_pe) };

@@ -1,4 +1,4 @@
-/* Hand-translation of examples/compute.os — Phase-0 proof that an Ondos program
+/* Hand-translation of examples/compute.wave — Phase-0 proof that an Ondos program
  * compiles to a standalone native executable (no Rust VM, no Python) with a trace
  * byte-identical to `ondos run`. The Ondos->C generator will emit exactly this.
  *

@@ -1,6 +1,6 @@
 # Ondos for VS Code
 
-Syntax highlighting **and live checker diagnostics** for Ondos (`.os`).
+Syntax highlighting **and live checker diagnostics** for Ondos (`.wave`).
 
 - **Highlighting** — the trust/consequence keywords (`quarantined`, `privileged`,
   `commit`, `using`, `allow`, `budget`), the `fetch<T>` / `extract<T>` trust
@@ -68,7 +68,7 @@ Development Host launches with the extension loaded.
 
 ## Finding the server
 
-The client finds the server automatically, even when your `.os` files live in a
+The client finds the server automatically, even when your `.wave` files live in a
 different repo than ondos-lang. It resolves in this order:
 
 1. the `ondos.server.path` setting, if set;
@@ -83,7 +83,7 @@ path. Set `ondos.diagnostics.enable` to `false` to keep highlighting but turn of
 
 ## Verify
 
-Open any `.os` file. The status bar should read **Ondos**. Type a broken line —
+Open any `.wave` file. The status bar should read **Ondos**. Type a broken line —
 e.g. `privileged { emit(5 / 2) }` (integer division isn't allowed) — and a red
 squiggle with `type error: division '/' needs decimals` should appear on that line.
 

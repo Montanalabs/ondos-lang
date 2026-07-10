@@ -13,7 +13,7 @@ tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT
 python3 - "$tmp" > "$tmp/session.bin" <<'PY'
 import sys, json
 tmp = sys.argv[1]
-uri = "file://%s/doc.os" % tmp
+uri = "file://%s/doc.wave" % tmp
 def frame(o):
     s = json.dumps(o); return "Content-Length: %d\r\n\r\n%s" % (len(s), s)
 def opendoc(text, ver):
@@ -38,11 +38,11 @@ msgs = [
     definition(20, 2, 15),  # use of runTool on line 2 -> declared line 0
     # cross-file: import stdlib/strings and jump to a function defined there
     opendoc('grant emit\nimport strings\nprivileged { emit(join(["a"], "-")) }\n', 5),
-    definition(21, 2, 20),  # use of join -> stdlib/strings.os
+    definition(21, 2, 20),  # use of join -> stdlib/strings.wave
     # polish: doc-comment hover, transitive import (ondos_ast -> strings), completion
     opendoc('grant emit\n## Doubles its argument.\nfn dbl(x) { return x * 2 }\nimport ondos_ast\nprivileged { emit(join([dbl(1)], "-")) }\n', 6),
     hover(22, 2, 4),         # dbl -> signature + doc comment
-    definition(23, 4, 20),   # join -> transitively via ondos_ast -> strings.os
+    definition(23, 4, 20),   # join -> transitively via ondos_ast -> strings.wave
     {"jsonrpc":"2.0","id":24,"method":"textDocument/completion","params":{"textDocument":{"uri":uri},"position":{"line":4,"character":0}}},
     {"jsonrpc":"2.0","id":2,"method":"shutdown"},
     {"jsonrpc":"2.0","method":"exit"},
@@ -72,7 +72,7 @@ want "go-to-def: definitionProvider"   '"definitionProvider":true'
 want "go-to-def: jumps to declaration" '"id":20,"result":{"uri":'
 want "go-to-def: target line 0"        '"start":{"line":0'
 want "cross-file: def -> module file"  '"id":21,"result":{"uri":'
-want "cross-file: resolves stdlib"     'strings.os'
+want "cross-file: resolves stdlib"     'strings.wave'
 want "hover: shows doc comment"        'Doubles its argument'
 want "transitive: def via re-import"   '"id":23,"result":{"uri":'
 want "completion: provider advertised" '"completionProvider":'

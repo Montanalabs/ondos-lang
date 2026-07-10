@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# ondos-lint <file.os> — report code-cleanliness issues (unused bindings/params,
+# ondos-lint <file.wave> — report code-cleanliness issues (unused bindings/params,
 # unreachable code, the `else if` footgun). NOT a safety check — that is `check`.
 # Prints diagnostics; exit 0 = clean, 1 = issues found. The linter (examples/
-# lint.os) is compiled to a native binary; cc only.
+# lint.wave) is compiled to a native binary; cc only.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 BIN="$ROOT/native-codegen/build/ondos-lint"
 [ -x "$BIN" ] || { echo "ondos-lint: run native-codegen/bootstrap.sh first" >&2; exit 1; }
-in="${1:-}"; [ -n "$in" ] || { echo "usage: ondos-lint <file.os>" >&2; exit 2; }
+in="${1:-}"; [ -n "$in" ] || { echo "usage: ondos-lint <file.wave>" >&2; exit 2; }
 out="$(ONDOS_INPUT="$in" ONDOS_RAW_EMIT=1 "$BIN" 2>/dev/null || true)"
 if [ -n "$out" ]; then printf '%s\n' "$out"; exit 1; else exit 0; fi

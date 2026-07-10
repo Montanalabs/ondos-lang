@@ -1,4 +1,4 @@
-/* Hand-translation of examples/agent_safe.os — Phase-0 proof that the FLAGSHIP
+/* Hand-translation of examples/agent_safe.wave — Phase-0 proof that the FLAGSHIP
  * injection-safety property (untrusted input clamped to a closed type at extract)
  * holds in natively-compiled code, not just on the VM.
  *

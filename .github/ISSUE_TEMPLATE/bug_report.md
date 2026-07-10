@@ -12,12 +12,12 @@ assignees: ''
 A clear and concise description of what's wrong.
 
 **Minimal reproducer**
-The smallest `.os` program that shows it, and the exact command:
+The smallest `.wave` program that shows it, and the exact command:
 ```ondos
 # program here
 ```
 ```
-$ check app.os      # or ondosc / ondos-fmt / ondos-lint …
+$ check app.wave      # or ondosc / ondos-fmt / ondos-lint …
 ```
 
 **Expected vs. actual**

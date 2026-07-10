@@ -108,7 +108,7 @@ fn _walk(lines, i, st) {
   }
 }
 
-let src = loadSource("input.os")
+let src = loadSource("input.wave")
 match _walk(split(src, "\n"), 0, St([], [], "")) {
   St(pending, modlines, out) => {
     privileged { emit(_render_doc(modlines, 0, "") + out) }

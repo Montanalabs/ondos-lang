@@ -1,4 +1,4 @@
-The Ondos formatter: canonical, gofmt-style layout for `.os` source.
+The Ondos formatter: canonical, gofmt-style layout for `.wave` source.
 Reads a program via `loadSource`, reflows it (2-space indent, one statement per
 line, canonical spacing, brace expansion), and preserves every comment. It is
 surface-preserving by construction: it re-emits the ORIGINAL tokens with new

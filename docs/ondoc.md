@@ -110,12 +110,12 @@ fn run_agent(src) { ... }
 ## The tool
 
 `native-codegen/ondoc` is the extractor — an Ondos program compiled to a native
-binary (`examples/ondoc.os` → `ondoc`), so, like the rest of the toolchain, it
+binary (`examples/ondoc.wave` → `ondoc`), so, like the rest of the toolchain, it
 runs with `cc` alone.
 
 ```sh
-native-codegen/ondoc stdlib/lists.os > lists.md      # one module -> Markdown
-native-codegen/ondoc examples/pkg.os  > pkg.md
+native-codegen/ondoc stdlib/lists.wave > lists.md      # one module -> Markdown
+native-codegen/ondoc examples/pkg.wave  > pkg.md
 ```
 
 It reads the module doc (`#!`), then each documented item (`##` block + its
